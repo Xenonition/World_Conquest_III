@@ -4,6 +4,10 @@
 local config = {}
 
 -- Enemy economy
+-- starting gold on top of the map file's 300 (350 on map 5):
+-- (base + per_map × map) × multiplier × difficulty scale × variance
+config.enemy_start_gold_base = 100
+config.enemy_start_gold_per_map = 75   -- 25 before 0.20.0
 config.enemy_gold_multiplier = 0.5
 config.enemy_gold_variance = { 0.7, 1.3 }    -- random multiplier on starting gold per side
 config.enemy_min_gold_per_turn = 10

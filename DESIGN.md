@@ -25,13 +25,14 @@ playtest defaults, not final balance.
 ### Enemy economy: income, not a lump sum
 
 WC2 gives enemies a large starting gold pile and pre-places most of their army. WC3 gives
-each enemy side the map file's gold (300; 350 on map 5) plus (100 + 25 × map) ×
-`enemy_gold_multiplier` (0.5) × difficulty scale (0.8–1.5×) × a random 0.7–1.3, a base
+each enemy side the map file's gold (300; 350 on map 5) plus (`enemy_start_gold_base` 100 +
+`enemy_start_gold_per_map` 75 × map) × `enemy_gold_multiplier` (0.5) × difficulty scale (0.8–1.5×) × a random 0.7–1.3, a base
 income of max(10 × players, 10 × players × difficulty scale) per turn that grows by
 `enemy_income_growth_pct` (20%) per map after the first, 5 gold per village (players get
 2), and pre-captures 30% of villages (+10% per scenario, max 80%, never within 4 hexes of a
 player). For 3 players on Normal (×1.2) that is 36 / 44 / 51 / 58 / 65 gold per turn on
-maps 1–5: start gold stays modest, but income keeps pace with the players' between-map
+maps 1–5. Start gold on Normal averages 405 / 450 / 495 / 540 / 635 (the per-map step was
+25 until 0.20.0, which left it nearly flat at 375–485). It stays modest, but income keeps pace with the players' between-map
 gains (heroes, upgrades, XP bottles, war chests). Growth went from 15% to 20% with the
 war chest (0.16.0), which pays teams that finish normally gold they didn't get before. The default AI
 already contests villages and recruits from income, so territory matters without custom AI.

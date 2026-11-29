@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Enemies start each map with more gold, and the gap grows map by map: on Lieutenant about
+  405 / 450 / 495 / 540 / 635 on maps 1–5 (was 375 / 390 / 405 / 420 / 485). Other
+  difficulties scale the same way.
+
 ## 0.19.1 — 2026-11-28
 
 - Fixed Lua error messages (from the final boss, legend, item-drop, commander and terrain

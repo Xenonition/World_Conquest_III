@@ -261,7 +261,7 @@ function enemy.do_gold(cfg, side)
 		local difficulty_scale = wc2x_cfg.difficulty_gold_scale[enemy_power] or 1.0
 		local nplayers = cfg.nplayers or 1
 		local scenario_num = wc2_scenario.scenario_num()
-		local avg_player_gold = 100 + (scenario_num * 25)
+		local avg_player_gold = wc2x_cfg.enemy_start_gold_base + scenario_num * wc2x_cfg.enemy_start_gold_per_map
 		local variance = 1.0
 		if wc2x_cfg.enemy_gold_variance then
 			local lo, hi = wc2x_cfg.enemy_gold_variance[1], wc2x_cfg.enemy_gold_variance[2]
