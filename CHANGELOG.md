@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.20.0 — 2026-12-01
 
 - Enemies start each map with more gold, and the gap grows map by map: on Lieutenant about
   405 / 450 / 495 / 540 / 635 on maps 1–5 (was 375 / 390 / 405 / 420 / 485). Other
