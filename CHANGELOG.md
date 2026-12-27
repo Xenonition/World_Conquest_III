@@ -22,6 +22,7 @@
   hero traits, like invest heroes).
 - WC2 artifacts' "makes the holder loyal" is now an ordinary effect of those items, listed on
   their card.
+- Every player starts the campaign with 2 random items in their stash.
 - New point of interest, the **Trading Post**: three items for sale; buy one and it packs up.
 - Build a Hero and Invest have the new look: one list with the selected line explained.
   Build a Hero lists the hero's bonuses, abilities and weapon specials and says what each

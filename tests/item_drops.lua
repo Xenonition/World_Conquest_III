@@ -39,6 +39,17 @@ t.run(function()
 	t.check(late > early + 10, "later scenarios roll dearer items")
 	scen = 1
 
+	-- campaign start: 2 items each, once even if wc2_start fires twice
+	wml.variables.wc2_scenario = 1
+	local start_before = #items.stash(1)
+	wesnoth.game_events.fire("wc2_start")
+	wesnoth.game_events.fire("wc2_start")
+	t.check(#items.stash(1) == start_before + config.start_items, "campaign start gives " .. config.start_items
+		.. " items once, got " .. (#items.stash(1) - start_before))
+	t.check(#items.stash(2) == 0, "not to a non-player side")
+	for _ = 1, #items.stash(1) - start_before do items.take(1, items.stash(1)[#items.stash(1)]) end
+	wml.variables.wc2_scenario = nil
+
 	-- a quest reward goes to the stash
 	local before = #items.stash(1)
 	local got = drops.reward(1, 3, 3)

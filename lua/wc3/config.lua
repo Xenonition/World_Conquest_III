@@ -72,6 +72,8 @@ config.shop_slots_per_category = 2
 config.wc3_shop_item_slots = 5 -- 0.23: one list (was 3 + 2 artifact rows)
 -- invest: items offered each scenario (rolled like shop items; was WC2's 9 artifacts + 1 a map)
 config.invest_item_offers = 5
+-- campaign start: random items (scaled to scenario 1) put in every player's stash
+config.start_items = 2
 -- Enemy items (lua/wc3/item_drops.lua): when an enemy recruits a unit (level 1+), % chance by
 -- scenario that it carries an item, then % chance for each further item, up to its slots.
 -- Items are rolled by drop weight, worth at most enemy_item_max_points (by scenario).

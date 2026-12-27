@@ -591,6 +591,10 @@ So far:
   **quest rewards** (`drops.reward`): Guarded Hoards, caravans and bonus points roll from
   every item, consumables included, into the finder's stash. They used to give only WC2
   artifacts, picked evenly (40 items, mostly 0–20 points).
+- **Starting items** (0.23): at campaign start (`wc2_start`, scenario 1) every player gets
+  `config.start_items` (2) different rolls, scaled to scenario 1, in their stash. Side
+  variable `wc3_start_items` marks it done (`wc2_start` can fire twice); the start event's
+  narrator message lists what each player got.
 - **Equipped item** = one `[object]` on the unit with the item's `[effect]`s and
   `wc3_item`, `wc3_slot`, `wc3_attack`. Slots = level, at most 4. Equipping into a full unit
   replaces (destroys) the chosen item.

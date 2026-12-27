@@ -10,6 +10,7 @@ and buffs, and a final boss. 1–4 players, five random maps.
   turn, and each AI rolls its own personality and switches tactics mid-map (rushes,
   turtling, raids on your leader, forest ambushes, assassins). Their leaders stay cautious
   and always keep two guards close.
+- **Starting items:** every player begins with 2 random items in their stash.
 - **Points of interest** on every map: Guarded Hoards (kill the guardian standing on the hoard to take its gold or an item), unguarded shrines
   that grant a unit a permanent random buff, mercenary camps hiring off-faction heroes, trading posts
   selling three items, and merchant caravans to escort.

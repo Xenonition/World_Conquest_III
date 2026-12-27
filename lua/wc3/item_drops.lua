@@ -157,6 +157,47 @@ function drops.init(items_mod, config_mod)
 		wesnoth.allow_undo(false)
 	end)
 
+	-- campaign start: every player gets config.start_items scaled rolls (scenario 1, so mostly
+	-- cheap) in their stash. wc2_start runs in prestart and can fire twice (after the
+	-- difficulty pick), so the side variable wc3_start_items marks it done; the start event
+	-- says what everyone got.
+	on_event("wc2_start", function()
+		if wml.variables.wc2_scenario ~= 1 then return end
+		for s, side in ipairs(wesnoth.sides) do
+			if wc2_scenario.is_human_side(s) and not side.variables.wc3_start_items then
+				local got, taken = {}, {}
+				for _i = 1, config.start_items or 2 do
+					local id = drops.roll(function(item) return not taken[item.id] end)
+					if not id then break end
+					taken[id] = true
+					items.give(s, id)
+					got[#got + 1] = id
+				end
+				side.variables.wc3_start_items = table.concat(got, ",")
+			end
+		end
+	end)
+	on_event("start", function()
+		if wml.variables.wc2_scenario ~= 1 then return end
+		local lines = {}
+		for s, side in ipairs(wesnoth.sides) do
+			local ids = side.variables.wc3_start_items
+			if wc2_scenario.is_human_side(s) and ids and ids ~= "" then
+				local names = {}
+				for _i, id in ipairs(stringx.split(ids)) do
+					if items.get(id) then names[#names + 1] = tostring(items.get(id).name) end
+				end
+				lines[#lines + 1] = string.format("%s: %s", tostring(side.current_player or ("Side " .. s)), table.concat(names, ", "))
+			end
+		end
+		if #lines == 0 then return end
+		wesnoth.wml_actions.message {
+			speaker = "narrator", image = "items/chest.png", caption = _ "Starting items",
+			message = tostring(_ "Each player starts with these in their stash (equip them from a unit's Items menu):")
+				.. "\n\n" .. table.concat(lines, "\n"),
+		}
+	end)
+
 	-- fired by game_mechanics/dropping.lua when a unit stops on a map [item]
 	on_event("wc2_drop_pickup", function(ec)
 		local it = wc2_dropping.current_item
