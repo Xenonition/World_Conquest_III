@@ -3,6 +3,7 @@
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
 local ui = wesnoth.dofile("./common.lua")
+local short = wesnoth.dofile("./short.lua")
 
 local M = {}
 
@@ -11,13 +12,14 @@ local function strip(s) return (str(s):gsub("<[^>]*>", "")) end
 
 -- { { name=, desc= }, ... } of a WML [abilities] or [specials] block: named entries only,
 -- once each (LotI repeats some per level)
-local function named(block, out, seen)
+local function named(block, out, seen, kind)
 	for _i, c in ipairs(block or {}) do
 		local cfg = c[2]
 		local name = strip(cfg.name)
 		if c[1] ~= "filter" and name ~= "" and not seen[name] then
 			seen[name] = true
-			out[#out + 1] = { name = name, desc = strip(cfg.description) }
+			-- the short stat line where there is one (ui/short.lua), else the WML description
+			out[#out + 1] = { name = name, desc = short.of(kind, c[1], cfg) or strip(cfg.description) }
 		end
 	end
 	return out
@@ -26,9 +28,9 @@ end
 -- The unit's abilities, and its weapon specials with the attacks that have them
 function M.parts(u)
 	local cfg = u.__cfg
-	local abilities = named(wml.get_child(cfg, "abilities"), {}, {})
+	local abilities = named(wml.get_child(cfg, "abilities"), {}, {}, "ability")
 	local specials, seen = {}, {}
-	for atk in wml.child_range(cfg, "attack") do named(wml.get_child(atk, "specials"), specials, seen) end
+	for atk in wml.child_range(cfg, "attack") do named(wml.get_child(atk, "specials"), specials, seen, "special") end
 	return abilities, specials
 end
 
@@ -50,7 +52,7 @@ function M.unit(u)
 	local atk = {}
 	for a in wml.child_range(u.__cfg, "attack") do
 		local sp = {}
-		for _i, p in ipairs(named(wml.get_child(a, "specials"), {}, {})) do sp[#sp + 1] = p.name end
+		for _i, p in ipairs(named(wml.get_child(a, "specials"), {}, {}, "special")) do sp[#sp + 1] = p.name end
 		atk[#atk + 1] = string.format("%s %d-%d %s, %s%s", str(a.description or a.name), a.damage or 0, a.number or 0,
 			str(a.type), str(a.range), #sp > 0 and (" (" .. table.concat(sp, ", ") .. ")") or "")
 	end
@@ -76,8 +78,8 @@ local function buff_parts(buff)
 	local abil, spec, seen = {}, {}, {}
 	local function scan(cfg)
 		for _i, child in ipairs(cfg) do
-			if child[1] == "abilities" then named(child[2], abil, seen)
-			elseif child[1] == "specials" or child[1] == "set_specials" then named(child[2], spec, seen)
+			if child[1] == "abilities" then named(child[2], abil, seen, "ability")
+			elseif child[1] == "specials" or child[1] == "set_specials" then named(child[2], spec, seen, "special")
 			elseif type(child[2]) == "table" then scan(child[2]) end
 		end
 	end
@@ -110,8 +112,8 @@ function M.buff(buff, items, overlap)
 	local seen = {}
 	local function scan(cfg)
 		for _i, child in ipairs(cfg) do
-			if child[1] == "abilities" then named(child[2], abil, seen)
-			elseif child[1] == "specials" or child[1] == "set_specials" then named(child[2], spec, seen)
+			if child[1] == "abilities" then named(child[2], abil, seen, "ability")
+			elseif child[1] == "specials" or child[1] == "set_specials" then named(child[2], spec, seen, "special")
 			elseif type(child[2]) == "table" then scan(child[2]) end
 		end
 	end

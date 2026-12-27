@@ -21,7 +21,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 
 | Test | Covers |
 |---|---|
-| `wc3_items_catalog` | Every generated item is described and equips or is used without an error; magic vs non-magic targets, armour, set bonus, penetration, merge; one backstab from an artifact or a shrine buff on a unit that already backstabs; every added attack has damage |
+| `wc3_items_catalog` | Every generated item is described and equips or is used without an error; magic vs non-magic targets, armour, set bonus, penetration, merge; one backstab from an artifact or a shrine buff on a unit that already backstabs; every added attack has damage; a melee weapon stays off a same-named ranged attack and each attack name is offered once; cards explain specials in numbers |
 | `wc3_artifact_items` | WC2 artifacts map to WC3 items; deliveries go to the stash; loyal holder |
 | `wc3_item_drops` | Enemy recruits carry items (count, cap, no books, level 0 none); a carrier drops one of its own, owned by the killer; others and players' units drop nothing; pickup popup; victory sweep |
 | `wc3_items_slice` | LotI's Lua loads; the stat builder's replacement (legacy, resistance caps, build-up abilities through a rebuild); LotI bonus attacks; WC3 items through level-up, transform, `[update_stats]` and save/load; slots, replacing, level 0 |
@@ -36,7 +36,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
 | `wc3_wildcard` | The Wildcard: in the era, every role has 2+ units, 20 rolls each give 8 pairs of 16 different level 0-1 recruits with a healer |
-| `wc3_ui_catalogue` | WoCopedia catalogue: no two different weapon specials share a name, every category filled, every entry's text builds and its links resolve, search, following a link and Back, a setting's Change, the built-in help button reopening at the entry, the 12 legacies with their steps, max-level units listing AMLAs without book-only ones |
+| `wc3_ui_catalogue` | WoCopedia catalogue: no two different weapon specials share a name, every category filled, every entry's text builds and its links resolve, search, following a link and Back, a setting's Change, the built-in help button reopening at the entry, the 12 legacies with their steps, max-level units listing AMLAs without book-only ones, every ability and special has a short stat line |
 | `wc3_ui_unit_finder` | Unit finder: ability and item search, XP / HP / MP sort, Go to |
 | `wc3_ui_unit_items` | Unit items dialog: equip, counter-attack ticks through a rebuild, book, filter, send, replace |
 

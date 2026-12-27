@@ -59,6 +59,16 @@ t.run(function()
 	end
 
 	-- links: the troll whelp has regenerates; the ability lists the troll back
+	-- every ability and special has a short stat line (lua/wc3/ui/short.lua)
+	local no_short = {}
+	for _i, cat in ipairs({ "abilities", "specials" }) do
+		for _j, e in ipairs(d.entries[cat]) do
+			if not e.short then no_short[#no_short + 1] = e.key end
+		end
+	end
+	t.check(#no_short == 0, "no short line: " .. table.concat(no_short, ", "))
+	t.check(d.by_key["ability:regenerates"].short == "Heals 8 HP a turn, cures poison",
+		"regenerates' line is built from its value: " .. tostring(d.by_key["ability:regenerates"].short))
 	local whelp = d.by_key["unit:Troll Whelp"]
 	local regen = d.by_key["ability:regenerates"]
 	t.check(whelp and regen, "troll whelp and regenerates are listed")
@@ -82,7 +92,7 @@ t.run(function()
 	if t.check(kings, "Legacy of Kings is listed") then
 		local text = type(kings.text) == "function" and kings.text() or kings.text
 		t.check(kings.name == "Legacy of Kings", "legacy name from its steps, got " .. tostring(kings.name))
-		t.check(text:find("10%% increased damage for adjacent units"), "its first step is listed")
+		t.check(text:find("Adjacent allies +10% damage", 1, true), "its first step is listed, in numbers")
 		t.note(text)
 	end
 	local max_unit, loti_unit

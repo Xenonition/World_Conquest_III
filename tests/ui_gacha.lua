@@ -53,7 +53,7 @@ t.run(function()
 		end
 		ctx.select(1)
 		local hero = ctx.detail
-		t.check(hero:find("first strike", 1, true) and hero:find("strikes first", 1, true),
+		t.check(hero:find("first strike", 1, true) and hero:find("Strikes first", 1, true),
 			"the hero row explains the Spearman's own first strike: " .. hero)
 		return 2 -- Debug: edit roll
 	end)

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Shorter, number-first text. Every ability and weapon special has a one-line summary in
+  numbers ("regenerates — Heals 8 HP a turn, cures poison", "backstab — Offense: ×2 damage
+  with an ally behind the target"), shown on item cards (so invest and shop items now say
+  what their specials do), in the gacha and on WoCopedia pages; the full description stays
+  on the ability's own WoCopedia page. AMLA and legacy steps are listed as stat changes
+  ("+5% pierce/impact resistance", "Defence +2% on all terrain"), and the rules pages and
+  some card lines are shorter ("Dodge +5%", "Fearless", "Loyal (no upkeep)").
+- Fixed: equipping a weapon on a unit whose attacks share a name listed its attacks twice,
+  and a melee weapon also boosted a ranged attack with the same name. Each name is listed
+  once and a weapon stays on its range. Items already equipped keep their old effect until
+  they are re-equipped.
+
 ## 0.24.0 — 2026-12-28
 
 - WoCopedia: a max-level unit's page lists what it can pick after its last level (its AMLAs:

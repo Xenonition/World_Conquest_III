@@ -9,6 +9,7 @@
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
 local ui = wesnoth.dofile("./ui/common.lua")
+local short = wesnoth.dofile("./ui/short.lua")
 
 local catalogue = {}
 
@@ -66,7 +67,7 @@ function catalogue.build(src)
 		local key = "ability:" .. cfg.id
 		local e = by_key[key] or add { key = key, cat = "abilities", name = str(cfg.name),
 			sub = tag, icon = "icons/potion_green_small.png", desc = str(cfg.description),
-			search = str(cfg.description) }
+			search = str(cfg.description), short = short.of("ability", tag, cfg) }
 		if e.desc == "" and cfg.description then e.desc = str(cfg.description) end
 		return key
 	end
@@ -75,7 +76,7 @@ function catalogue.build(src)
 		local key = "special:" .. cfg.id
 		local e = by_key[key] or add { key = key, cat = "specials", name = str(cfg.name),
 			sub = tag, icon = "icons/potion_red_small.png", desc = str(cfg.description),
-			search = str(cfg.description) }
+			search = str(cfg.description), short = short.of("special", tag, cfg) }
 		if e.desc == "" and cfg.description then e.desc = str(cfg.description) end
 		return key
 	end
@@ -110,6 +111,7 @@ function catalogue.build(src)
 
 	-- Items
 	local items = src.items
+	catalogue.items = items -- AMLA steps are worded by its card text (catalogue.adv_line)
 	if items then
 		for id, item in pairs(items.catalog()) do
 			local abil, spec = {}, {}
@@ -209,7 +211,7 @@ function catalogue.build(src)
 		if items then
 			for _j, l in ipairs(items.describe_effects(container, {})) do lines[#lines + 1] = l.text end
 		end
-		for k in pairs(abil) do lines[#lines + 1] = strip(by_key[k].name) .. ": " .. strip(by_key[k].desc) end
+		for k in pairs(abil) do lines[#lines + 1] = strip(by_key[k].name) .. ": " .. strip(by_key[k].short or by_key[k].desc) end
 		local e = add { key = "buff:" .. i, cat = "buffs", name = str(buff.name), order = i,
 			sub = string.format(tostring(_ "weight %d"), buff.weight or 1), icon = "items/altar.png",
 			text = caption(buff.name) .. "\n\n" .. table.concat(lines, "\n") .. "\n\n"
@@ -338,7 +340,10 @@ function catalogue.tag_text(e, back, by_key)
 			items_n = items_n + 1
 		end
 	end
-	local lines = { caption(e.name), "", e.desc ~= "" and e.desc or ui.color(ui.MUTED, tostring(_ "No description.")), "" }
+	local lines = { caption(e.name), "" }
+	if e.short then lines[#lines + 1] = ui.bold(e.short) end
+	lines[#lines + 1] = e.desc ~= "" and ui.color(ui.MUTED, e.desc) or ui.color(ui.MUTED, tostring(_ "No description."))
+	lines[#lines + 1] = ""
 	if units > 0 then lines[#lines + 1] = string.format(tostring(_ "Units that have it: %d"), units) end
 	if learn > 0 then lines[#lines + 1] = string.format(tostring(_ "Units that can learn it after their last level: %d"), learn) end
 	if items_n > 0 then lines[#lines + 1] = string.format(tostring(_ "Items that give it: %d"), items_n) end
@@ -418,6 +423,38 @@ function catalogue.amlas(type_id)
 		end
 	end
 	return out
+end
+
+-- An AMLA step in numbers: its effects as item cards word them ("+2% blade resistance"),
+-- leaving out LotI's bonus on every step (+3 max HP and a full heal, +20% XP to the next);
+-- LotI's own description if the card can't word it
+function catalogue.adv_line(a)
+	local items = catalogue.items
+	if not items or not items.describe_effects then return strip(a.description) end
+	local container = {}
+	for eff in wml.child_range(a, "effect") do
+		local default = eff.apply_to == "max_experience" or (eff.apply_to == "hitpoints" and eff.heal_full)
+		if not default then container[#container + 1] = wml.tag.effect(eff) end
+	end
+	local parts, by_value = {}, {}
+	for _i, l in ipairs(items.describe_effects(container, {})) do
+		local text = strip(l.text)
+		if text:find("^Other effect") then return strip(a.description) end
+		-- "Replaces X, if the unit has it": a step upgrading its own ability; not news here
+		if l.good ~= "neutral" then
+			-- one line per resistance value: "+5% pierce/impact resistance"
+			local v, dtype = text:match("^([+-]%d+%%) (%a+) resistance$")
+			if v and by_value[v] then
+				local p = parts[by_value[v]]
+				parts[by_value[v]] = p:gsub(" resistance$", "/" .. dtype .. " resistance")
+			else
+				parts[#parts + 1] = text
+				if v then by_value[v] = #parts end
+			end
+		end
+	end
+	if #parts == 0 then return strip(a.description) end
+	return table.concat(parts, "; ")
 end
 
 -- The legacy ids among advancements: LotI's {LEGACY_DISCOVERY X} adds awareness_dummy with
@@ -506,25 +543,24 @@ function catalogue.legacy_text(name, steps)
 	local function walk(id)
 		n = n + 1
 		local times = tonumber(steps[id].max_times) or 1
-		lines[#lines + 1] = ui.color(ui.GOLD, tostring(n) .. ".") .. " " .. strip(steps[id].description)
+		lines[#lines + 1] = ui.color(ui.GOLD, tostring(n) .. ".") .. " " .. catalogue.adv_line(steps[id])
 			.. (times > 1 and ("  " .. ui.small(ui.color(ui.MUTED, string.format(tostring(_ "(up to %d times)"), times)))) or "")
 		local nexts = by_need[id] or {}
 		table.sort(nexts)
 		for _i, nx in ipairs(nexts) do walk(nx) end
 	end
 	for _i, id in ipairs(first) do walk(id) end
-	return caption(name) .. "\n\n" .. ui.color(ui.MUTED, tostring(_ "Every unit gets one of the twelve legacies at random when it first enters play (undead, mechanical and elemental units get none). After its last level, its first AMLA reveals the legacy; each further AMLA can then take the next step. Every step also gives +3 HP, a full heal and +20% XP to the next."))
+	return caption(name) .. "\n\n" .. ui.color(ui.MUTED, tostring(_ "Each unit has 1 of 12 at random (not undead, mechanical, elemental). First AMLA reveals it; each next AMLA can take a step. Every step: +3 max HP, full heal, +20% XP to the next."))
 		.. "\n\n" .. ui.bold(_ "Steps") .. "\n" .. table.concat(lines, "\n")
 end
 
 -- LotI gives units without their own LotI AMLAs (mainline types and the like) these, plus the
 -- legacies, when they first level (loti/_main.cfg, "makes non-mainline/non-LotI units able to
 -- have legacies")
-local _loti = wesnoth.textdomain "wesnoth-loti-era"
 catalogue.GENERIC_AMLAS = {
-	{ _loti "better protected from physical blows (2% better resistances)", 3 },
-	{ _loti "better at blocking (lowering the chance to be hit by 2%)", 5 },
-	{ _loti "faster", 2 },
+	{ _ "+2% blade, pierce and impact resistance", 3 },
+	{ _ "Dodge +2%", 5 },
+	{ _ "+1 move", 2 },
 }
 
 -- The AMLA section of a max-level unit's page: what it can pick after its last level. Leaves
@@ -535,24 +571,23 @@ function catalogue.amla_text(type_id)
 	if not ut then return nil end
 	local advs = catalogue.amlas(type_id)
 	local legacy_of, open = classify(advs)
-	local desc_of = {}
-	for _i, a in ipairs(advs) do desc_of[a.id] = strip(a.description) end
-	local lines = {}
+	local lines, number_of = {}, {}
 	local function line(desc, times, after)
 		local extra = {}
 		if times < 0 then extra[#extra + 1] = tostring(_ "any number of times")
-		elseif times > 1 then extra[#extra + 1] = string.format(tostring(_ "up to %d times"), times) end
-		for _i, d in ipairs(after or {}) do extra[#extra + 1] = string.format(tostring(_ "after: %s"), d) end
-		lines[#lines + 1] = "• " .. desc
+		elseif times > 1 then extra[#extra + 1] = string.format("×%d", times) end
+		if after and #after > 0 then extra[#extra + 1] = string.format(tostring(_ "after %s"), table.concat(after, ", ")) end
+		lines[#lines + 1] = ui.color(ui.GOLD, tostring(#lines + 1) .. ".") .. " " .. desc
 			.. (#extra > 0 and ("  " .. ui.small(ui.color(ui.MUTED, "(" .. table.concat(extra, "; ") .. ")"))) or "")
+		return #lines
 	end
 	for _i, a in ipairs(advs) do
-		if open[a] and not legacy_of[a] and desc_of[a.id] ~= "" then
+		if open[a] and not legacy_of[a] and strip(a.description) ~= "" then
 			local after = {}
 			for _j, n in ipairs(needs_of(a)) do
-				if desc_of[n] and desc_of[n] ~= "" then after[#after + 1] = desc_of[n] end
+				if number_of[n] then after[#after + 1] = tostring(number_of[n]) end
 			end
-			line(desc_of[a.id], tonumber(a.max_times) or 1, after)
+			number_of[a.id] = line(catalogue.adv_line(a), tonumber(a.max_times) or 1, after)
 		end
 	end
 	local predefined = false
@@ -596,48 +631,48 @@ function catalogue.mechanics_pages(src)
 	local config = src.config or {}
 	return {
 		{ title = _ "General", text = table.concat({
-			tostring(_ "<b>Gold</b>\nCarryover rate is 15% and split evenly among players. Negative amounts will not carry over. Early finish bonus is superior to village control, but it is not directly related to the carryover amount."),
-			tostring(_ "<b>Autorecall</b>\nUnits with the <b>heroic</b> trait are recalled at the start of each scenario with no cost (up to castle size)."),
-			tostring(_ "<b>Recall Cost</b>\nUnits costing less than 17 gold are cheaper to recall."),
-			tostring(_ "<b>Upkeep</b>\nUnits with the <b>heroic</b> trait or wearing a World Conquest <b>artifact</b> have free upkeep."),
-			tostring(_ "<b>Bonus Points</b>\nIn every scenario the game generates as many bonus points on the map as there are players in the game, the bonus points can be picked up by player units and either contain artifacts, loyal units, or training."),
+			tostring(_ "<b>Gold carryover</b>: 15%, split evenly between players; none if negative. The early finish bonus beats village control."),
+			tostring(_ "<b>Autorecall</b>: <b>heroic</b> units are recalled free at each scenario start (up to castle size)."),
+			tostring(_ "<b>Recall cost</b>: lower for units costing under 17 gold."),
+			tostring(_ "<b>Upkeep</b>: none for <b>heroic</b> units and units holding a loyal item."),
+			tostring(_ "<b>Bonus points</b>: 1 per player on each map. A player unit picks it up: an item, a unit or training."),
 		}, "\n\n") },
 		{ title = _ "Training", text = table.concat({
-			tostring(_ "Training improves newly recruited units, it has no effect on already recruited units. Each trainer has levels; the Trainings category lists what every level does, with yours in green."),
-			tostring(_ "<b>Training</b>\nEvery time you recruit a new unit, your training levels will be applied. If a unit gains training benefits, you can see them with the trait \"trained\". Each unit’s chance of gaining training benefits is independent of another’s."),
-			tostring(_ "<b>Army discipline</b>\nAt scenarios 1 to 3, for each training level players already own, trainers found have 2% to 4% chance to become advanced trainers (provide 2 levels). Becomes irrelevant from scenario 4 onwards because all trainers will always be advanced."),
+			tostring(_ "Applies to units recruited after you get it, never to older ones. The Trainings category lists every level; yours in green."),
+			tostring(_ "<b>Each recruit</b> rolls separately; a unit that got some has the <b>trained</b> trait."),
+			tostring(_ "<b>Army discipline</b>: scenarios 1-3, each training level you own gives a 2-4% chance that a trainer is advanced (2 levels). From scenario 4 all are."),
 		}, "\n\n") },
-		{ title = _ "Factions", text = tostring(_ "The World Conquest era consists of factions that are built from pairs of mainline factions. One faction will have a healer available (Drakes, Dunefolk, Rebels and Loyalists) and one will not (Orcs, Dwarves and Undead). The recruit list is also organized in pairs so that sometimes you will have to recruit a different unit before you can recruit the units that you want. The available heroes, deserters, and random leaders also depend on your factions; the items you can get do not depend on the faction you choose.") },
+		{ title = _ "Factions", text = tostring(_ "Each faction pairs two mainline factions: one with a healer (Drakes, Dunefolk, Rebels, Loyalists), one without (Orcs, Dwarves, Undead). Recruits come in pairs: sometimes you must recruit one to unlock the other. Heroes, deserters and random leaders depend on the faction; items don't.") },
 		{ title = _ "Items: slots and the stash", text = table.concat({
-			tostring(_ "Items make a unit stronger. They come from invest, the shop, map events and enemies, and wait in your stash until you equip them. The Items category lists every one."),
-			tostring(_ "<b>Slots</b>: a unit has one item slot per level, up to 4. Level 0 units carry no items."),
-			tostring(_ "<b>Equipping</b>: right-click your unit, Items..., pick an item from your stash and press Equip. A weapon item asks which attack of its range takes it."),
-			tostring(_ "<b>Replacing</b>: when every slot is full, equipping asks which item to replace. The replaced item is destroyed."),
-			tostring(_ "<b>Death</b>: a unit that dies loses its items."),
-			tostring(_ "<b>Stash</b>: each player has one. Send items to another player from the Items screen at any time."),
-			tostring(_ "<b>Books and potions</b>: used once for a permanent effect. They take no slot."),
-			tostring(_ "<b>Counter-attacks</b>: the Items screen also sets which attacks a unit fights back with."),
-			tostring(_ "<b>Enemies</b> can carry items too. When one dies, it may drop one of them."),
+			tostring(_ "From invest, the shop, map events and enemies. They wait in your stash. The Items category lists them all."),
+			tostring(_ "<b>Slots</b>: 1 per level, max 4. Level 0: none."),
+			tostring(_ "<b>Equip</b>: right-click a unit, Items..., pick, Equip. A weapon asks which attack (of its range) takes it."),
+			tostring(_ "<b>Full</b>: equipping asks which item to replace; that item is destroyed."),
+			tostring(_ "<b>Death</b>: the unit's items are lost."),
+			tostring(_ "<b>Stash</b>: one per player. Send items to another player from the Items screen."),
+			tostring(_ "<b>Books and potions</b>: used once, permanent, no slot."),
+			tostring(_ "<b>Counter-attacks</b>: set on the Items screen."),
+			tostring(_ "<b>Enemies</b> carry items too and may drop one when killed."),
 		}, "\n\n") },
 		{ title = _ "Items: effects explained", text = table.concat({
-			tostring(_ "<b>Chosen attack</b>: a weapon item adds its bonuses to the one attack picked when it was equipped: a melee attack for melee weapons, a ranged one for ranged weapons, any attack for legendary weapons."),
-			tostring(_ "<b>Magic attacks</b>: ranged fire, cold and arcane attacks, and a few spell-like attacks such as ensnare or thorns. They only get bonuses that name magic attacks; weapon items and other damage bonuses never apply to them."),
-			tostring(_ "<b>Non-magic attacks</b>: every other attack."),
-			tostring(_ "<b>Dodge X%</b>: enemies hit X% less often. Several dodge effects multiply. Chance to be hit never goes below 20% this way."),
-			tostring(_ "<b>Armour X%</b>: X% less blade and pierce damage taken and half that against impact. Several armour effects multiply."),
-			tostring(_ "<b>Resistance</b>: added to the unit's resistance. Resistances stop at 80% for blade, pierce and impact, 90% for fire and cold, and 70% for arcane."),
-			tostring(_ "<b>Penetration</b>: enemies this unit attacks have that much less resistance of that type, down to -80%."),
-			tostring(_ "<b>Suck X</b>: heals the attacker X HP on each hit with a non-magic attack. <b>Spell suck X</b> does the same for magic attacks."),
-			tostring(_ "<b>Riposte</b> (LotI): when the enemy misses this unit, the unit hits back for sure. Not the same as <b>parry</b>, which lowers the enemy's chance to hit."),
-			tostring(_ "<b>Pierce through</b> (LotI): the attack also hurts the enemy standing behind the target."),
-			tostring(_ "<b>Devastating blow</b>: a chance on each hit that the target loses a fifth of its current HP. It can't kill."),
-			tostring(_ "<b>Strikes merge into one</b>: the attack hits once, for the damage of all its strikes together."),
-			tostring(_ "<b>Extra attack</b>: the unit gains a new attack built from its strongest one."),
-			tostring(_ "<b>Set bonus</b>: extra effects while the unit also wears the named item."),
-			tostring(_ "<b>Percent bonuses</b> on the same attack multiply, in the order the items were equipped."),
+			tostring(_ "<b>Chosen attack</b>: the attack picked on equipping: melee for melee weapons, ranged for ranged, any for legendary."),
+			tostring(_ "<b>Magic attacks</b>: ranged fire, cold and arcane, plus spell-like ones (ensnare, thorns). Only bonuses that name magic attacks reach them."),
+			tostring(_ "<b>Non-magic attacks</b>: all others."),
+			tostring(_ "<b>Dodge X%</b>: enemies hit X% less often. Multiplies; chance to be hit stays at least 20%."),
+			tostring(_ "<b>Armour X%</b>: +X% blade and pierce, +X/2% impact resistance. Multiplies."),
+			tostring(_ "<b>Resistance caps</b>: blade/pierce/impact 80%, fire/cold 90%, arcane 70%."),
+			tostring(_ "<b>Penetration</b>: enemies it attacks lose that much resistance, down to -80%."),
+			tostring(_ "<b>Suck X</b>: +X HP per non-magic hit. <b>Spell suck X</b>: per magic hit."),
+			tostring(_ "<b>Riposte</b>: an enemy miss means your next strike hits. <b>Parry</b>: enemy chance to hit -X%."),
+			tostring(_ "<b>Pierce through</b>: also hurts the enemy behind the target."),
+			tostring(_ "<b>Devastating blow</b>: a chance per hit to take 20% of the target's HP; can't kill."),
+			tostring(_ "<b>Strikes merge into 1</b>: one strike dealing all strikes' damage."),
+			tostring(_ "<b>Extra attack</b>: a new attack copied from its strongest one."),
+			tostring(_ "<b>Set bonus</b>: extra effects while it also wears the named item."),
+			tostring(_ "<b>% bonuses</b> on one attack multiply, in equip order."),
 		}, "\n\n") },
 		{ title = _ "Blacksmith", text = string.format(tostring(
-			_ "Bought once in the shop. A blacksmith hex appears next to your keep on every map: right-click it to melt an item from your stash. The item is destroyed and a random item of lower quality is forged from it. You can melt %d items per map. Items already at the lowest quality can't be melted."),
+			_ "Bought once in the shop. A blacksmith hex sits next to your keep on every map: right-click it to melt a stash item into a random lower-quality one. %d melts per map; lowest-quality items can't be melted."),
 			config.blacksmith_melts_per_map or 4) },
 	}
 end

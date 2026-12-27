@@ -552,7 +552,21 @@ So far:
     `wc3_target=attuned` effects on the one attack the player picks; magic attacks can't
     be picked. Other items' attack bonuses use `wc3_target=nonmagic` (`_melee`/`_ranged`)
     or `magic`; `items.lua` turns these into the engine's attack filter (`[or]`/`[not]`
-    on LotI's magic types and names, `items.MAGIC_*`).
+    on LotI's magic types and names, `items.MAGIC_*`). The attuned filter is the attack's
+    name plus, for melee/ranged weapons, the range (0.25: before, a melee weapon also
+    reached a ranged attack of the same name, and the choice listed such attacks twice);
+    `attune_targets` lists each name once.
+  - **Short stat lines** (`lua/wc3/ui/short.lua`, 0.25): every ability and weapon special a
+    player can meet has a one-line summary in numbers ("Adjacent allies +25% damage"). Built
+    from the WML values for heals, regenerate, illuminates, leadership, chance_to_hit,
+    resistance, damage, attacks, berserk, drains, plague, poison, slow, firststrike and
+    petrifies when no filter changes the meaning; `short.TEXT` (by WoCopedia key) holds the
+    rest, LotI's Lua-driven abilities above all. Item cards append it to each ability or
+    special ("backstab — Offense: ×2 damage…"), the gacha, invest and buff pages use it
+    instead of the description, and the WoCopedia page of an ability shows it above the full
+    description. AMLA and legacy steps are worded by the card code (`catalogue.adv_line`,
+    without LotI's +3 HP/+20% XP on every step). `wc3_ui_catalogue` fails on any ability or
+    special without a line: add one to `short.TEXT` when content brings a new one.
   - LotI keys become effects: `defence` → `wc3_armour`, `dodge` → `wc3_dodge`, resistances
     → `wc3_resistance`, penetration → `wc3_penetrate`, `merge` → `wc3_merge`, `vision`,
     and LotI's dummy specials for suck, spell suck and devastating blow. Custom effects are
