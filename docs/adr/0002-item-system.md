@@ -1,6 +1,6 @@
 # ADR 0002: WC3 item system
 
-- **Status:** draft (2026-12-27), decisions so far from William; open questions at the end
+- **Status:** accepted (2026-12-27); enemy items and the item list follow the audit
 - **Bead:** `workplan-wc3-loti-fork` (phases 3–4 of ADR 0001)
 
 ## Context
@@ -37,14 +37,14 @@ costs (49 items), set bonuses (`[latent]`, 181), and difficulty-scaled values (`
    and removed with `remove_modifications`. LotI's stat builder is replaced; its non-item jobs
    (legacy assignment, the "geared" trait, AMLA gating, LotI's own effect types such as
    `bonus_attack`, `new_advancement`, `loyal`) move to dedicated hooks.
-3. **Slots = unit level, capped at 4.** Any item goes in any slot. A weapon-type effect is
+3. **Slots = unit level, capped at 4** (level 0 units have none). Any item goes in any slot. A weapon-type effect is
    attuned to one of the unit's attacks when equipped, so every unit can use every item.
 4. **No swapping.** An equipped item stays on its unit. Equipping into a full unit replaces an
    item of the player's choice, and the replaced item is destroyed. Reason: building a strong
    unit should cost commitment, and items can't be cycled to whichever unit fights next.
 5. **Death destroys the unit's items.**
 6. **One inventory (stash) per player**, held in side variables. Players can transfer items
-   between inventories (synced through `wesnoth.sync.evaluate_single`).
+   between inventories at any time (synced through `wesnoth.sync.evaluate_single`).
 7. **Deliveries go to the inventory:** invest, shop, caravans, bonus points. Ground items left
    at victory go to the inventory of the player who made the kill. This retires most artifact
    delivery in `placement.lua`, the item owner tracking and next-map delivery
@@ -61,21 +61,22 @@ costs (49 items), set bonuses (`[latent]`, 181), and difficulty-scaled values (`
 10. **Points, not tiers.** Each effect type has a point cost; an item's value is the sum, scored
     freely during the audit. Points drive:
     - drop tables and the shop (a lever on how fast players get stronger, per map);
-    - the blacksmith, if built: salvaging an item rerolls it into a random item worth the
-      salvaged item's points minus X;
+    - the blacksmith: salvaging an item rerolls it into a random item worth the salvaged
+      item's points minus X;
+    - shop prices;
     - adaptive difficulty: a unit's item points feed the strength score used to scale the
       final boss and enemies (today's key-unit score in DESIGN.md, *Final boss*).
 11. **No gems.** Gem drops and gem crafting are removed.
+12. **Blacksmith** is an end-of-map shop upgrade, bought at most once, like Barracks,
+    Reinforcements and Training Ground. It places a blacksmith hex; right-clicking it opens
+    the salvage menu.
+13. **Set bonuses stay**, shown on the item card.
 
 ## Open
 
-- **Slot cap:** William wrote "cap slots at 0"; this draft reads it as level 0 units get no
-  slots, with slots capped at 4 from level 4. Confirm.
-- **Blacksmith:** whether it exists, how it is unlocked (a keep upgrade, a WC3 permanent
-  upgrade), and X.
-- **Transfers:** any time, or only between maps; any limits.
-- **Enemies:** which enemies carry items, and whether they drop them.
-- **Item list:** how many items survive the audit, and what happens to set bonuses and
-  difficulty-scaled values.
-- **Shop prices** from points.
+- **Audit first** (`docs/item-audit/`): every item is catalogued and scored; which items
+  stay, and how difficulty-scaled values are handled, is decided from it.
+- **Enemies:** which enemies carry items and whether they drop them, designed after the
+  core system and the audit.
+- **X** for the blacksmith reroll, and the blacksmith's price.
 - **Migration:** none planned (clean break at the release, ADR 0001).
