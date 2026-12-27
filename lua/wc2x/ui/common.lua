@@ -113,10 +113,16 @@ function ui.pick(title, ok_label, rows, detail_fn)
 	return chosen
 end
 
--- Yes/no question through the pick dialog's look. Returns true on yes.
-function ui.confirm(title, text, yes_label)
-	return ui.pick(title, yes_label or _ "Yes", { { name = tostring(title), sub = "", icon = "misc/blank-hex.png" } },
-		function() return text end) ~= nil
+-- Yes/no question (gui/confirm_dialog.cfg). Returns true on yes. Local.
+function ui.confirm(title, text, yes_label, no_label, image)
+	local ret = ui.show("confirm", ui.layout("confirm_dialog.cfg"), function(dialog)
+		dialog.title.label = title
+		dialog.confirm_text.label = text
+		dialog.confirm_image.label = image or "misc/blank-hex.png"
+		dialog.ok.label = yes_label or _ "Yes"
+		dialog.cancel.label = no_label or _ "No"
+	end, nil, { title = title, text = text })
+	return ret == ui.OK
 end
 
 return ui

@@ -69,7 +69,17 @@ def item_popup():
         body, width=640, height=520)
 
 
-LAYOUTS = [unit_finder, blacksmith, merc, item_popup]
+def confirm():
+    body = grid(
+        title_row(),
+        row(fill(grid(row(cell(image("confirm_image")), fill(scroll("confirm_text"))))), grow=1),
+        row(hbox(button("cancel", "No"), button("ok", "Yes"), align="right")),
+    )
+    return "confirm_dialog.cfg", dialog(
+        "Yes/no question with a picture (ui.confirm in lua/wc2x/ui/common.lua).", body, width=640, height=420)
+
+
+LAYOUTS = [unit_finder, blacksmith, merc, item_popup, confirm]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")
