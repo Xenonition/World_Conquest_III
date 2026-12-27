@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Enemy leaders are harder to assassinate. They are less eager to leave their keep to
+  fight, and every enemy leader now always has two of its toughest units guarding it
+  (replaced when killed), instead of only sometimes.
+
 ## 0.20.0 — 2026-12-01
 
 - Enemies start each map with more gold, and the gap grows map by map: on Lieutenant about

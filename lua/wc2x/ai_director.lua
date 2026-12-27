@@ -5,11 +5,11 @@ local on_event = wesnoth.game_events.add_repeating
 
 local director = {}
 local state = {}       -- per-side tactic assignments, mirrored into side variables (see persist_slot)
+local guards = {}      -- per-side leader guard { unit_ids, ca_ids, x, y }, mirrored likewise (see persist_guard)
 
 local strategic_tactics, opportunistic_tactics
 
 local MAX_SPECIAL_UNITS = 5
-local BODYGUARD_THRESHOLD = 3
 local VILLAGE_THREAT_RADIUS = 6
 local REASSESS_CHANCE = 35          -- % chance per turn to reassess (after min_duration)
 local REASSESS_CHANCE_PER_CAUTION = -10  -- cautious AIs hold tactics longer
@@ -48,9 +48,33 @@ local function persist_slot(side_num, slot_name)
 	wesnoth.sides[side_num].variables[key] = flat
 end
 
+local GUARD_KEY = "wc2x_dir_guard"
+
+local function persist_guard(side_num)
+	local g = guards[side_num]
+	if not g or #g.unit_ids == 0 then
+		wesnoth.sides[side_num].variables[GUARD_KEY] = nil
+		return
+	end
+	wesnoth.sides[side_num].variables[GUARD_KEY] = {
+		unit_ids = table.concat(g.unit_ids, ","),
+		ca_ids = table.concat(g.ca_ids, ","),
+		x = g.x, y = g.y,
+	}
+end
+
 local function restore_state()
 	state = {}
+	guards = {}
 	for side_num = 1, #wesnoth.sides do
+		local flat_guard = wesnoth.sides[side_num].variables[GUARD_KEY]
+		if flat_guard and flat_guard.unit_ids then
+			guards[side_num] = {
+				unit_ids = stringx.split(flat_guard.unit_ids),
+				ca_ids = stringx.split(flat_guard.ca_ids or ""),
+				x = flat_guard.x, y = flat_guard.y,
+			}
+		end
 		for i, slot_name in ipairs(SLOT_NAMES) do
 			local flat = wesnoth.sides[side_num].variables["wc2x_dir_" .. slot_name]
 			if flat and flat.tactic then
@@ -75,7 +99,9 @@ end
 
 local function reset_state()
 	state = {}
+	guards = {}
 	for side_num = 1, #wesnoth.sides do
+		wesnoth.sides[side_num].variables[GUARD_KEY] = nil
 		for i, slot_name in ipairs(SLOT_NAMES) do
 			wesnoth.sides[side_num].variables["wc2x_dir_" .. slot_name] = nil
 		end
@@ -168,6 +194,94 @@ local function slot_ready_to_reassess(side_num, slot_name, sit)
 end
 
 ---------------------------------------------------------------------------
+-- Leader guard: not a tactic. Every turn the side keeps config.leader_guard_count
+-- units stationed around its leader; dead guards are replaced and the station
+-- follows the leader. Guards are never handed to a tactic, and vice versa.
+---------------------------------------------------------------------------
+local function release_guard(side_num)
+	local g = guards[side_num]
+	if not g then return end
+	for _, ca_id in ipairs(g.ca_ids) do
+		delete_mai(side_num, "stationed_guardian", ca_id)
+	end
+	guards[side_num] = nil
+	persist_guard(side_num)
+end
+
+local function add_guard_mai(side_num, unit_id, x, y)
+	local ca_id = next_ca_id()
+	wesnoth.wml_actions.micro_ai {
+		side = side_num,
+		ai_type = "stationed_guardian",
+		action = "add",
+		ca_id = ca_id,
+		id = unit_id,
+		station_x = x, station_y = y,
+		distance = director.config.leader_guard_distance or 5,
+		guard_x = x, guard_y = y,
+	}
+	return ca_id
+end
+
+local function maintain_guard(side_num)
+	local leader = wesnoth.units.find_on_map({ side = side_num, canrecruit = true })[1]
+	if not leader then
+		release_guard(side_num)
+		return
+	end
+	local g = guards[side_num] or { unit_ids = {}, ca_ids = {}, x = leader.x, y = leader.y }
+	guards[side_num] = g
+
+	-- Drop dead guards
+	for i = #g.unit_ids, 1, -1 do
+		if not unit_alive(g.unit_ids[i], side_num) then
+			delete_mai(side_num, "stationed_guardian", g.ca_ids[i])
+			table.remove(g.unit_ids, i)
+			table.remove(g.ca_ids, i)
+		end
+	end
+
+	-- Re-centre on the leader once it has wandered off
+	local restation = director.config.leader_guard_restation or 3
+	if wesnoth.map.distance_between(leader.x, leader.y, g.x, g.y) >= restation then
+		g.x, g.y = leader.x, leader.y
+		for i, uid in ipairs(g.unit_ids) do
+			delete_mai(side_num, "stationed_guardian", g.ca_ids[i])
+			g.ca_ids[i] = add_guard_mai(side_num, uid, g.x, g.y)
+		end
+	end
+
+	-- Top up with the toughest units no tactic owns
+	local wanted = director.config.leader_guard_count or 2
+	if #g.unit_ids < wanted then
+		local taken = {}
+		for _, uid in ipairs(g.unit_ids) do taken[uid] = true end
+		for _, slot_name in ipairs(SLOT_NAMES) do
+			local slot = state[side_num] and state[side_num][slot_name]
+			if slot then
+				for _, uid in ipairs(slot.unit_ids) do taken[uid] = true end
+			end
+		end
+		local candidates = {}
+		for _, u in ipairs(wesnoth.units.find_on_map({ side = side_num, canrecruit = false })) do
+			if not taken[u.id] then table.insert(candidates, u) end
+		end
+		-- Tie-break on underlying_id, not id: string order can depend on the locale
+		table.sort(candidates, function(a, b)
+			if a.max_hitpoints ~= b.max_hitpoints then return a.max_hitpoints > b.max_hitpoints end
+			return a.underlying_id < b.underlying_id
+		end)
+		for i = 1, math.min(wanted - #g.unit_ids, #candidates) do
+			local u = candidates[i]
+			table.insert(g.unit_ids, u.id)
+			table.insert(g.ca_ids, add_guard_mai(side_num, u.id, g.x, g.y))
+		end
+	end
+
+	persist_guard(side_num)
+end
+
+---------------------------------------------------------------------------
 -- Situation snapshot
 ---------------------------------------------------------------------------
 local function assess(side_num)
@@ -254,6 +368,11 @@ local function assess(side_num)
 					assigned_ids[uid] = true
 				end
 			end
+		end
+	end
+	if guards[side_num] then
+		for _, uid in ipairs(guards[side_num].unit_ids) do
+			assigned_ids[uid] = true
 		end
 	end
 
@@ -829,50 +948,6 @@ function opportunistic_tactics.forest_ambush.apply(sit)
 	}
 end
 
--- OPPORTUNISTIC: Leader Bodyguard ------------------------------------------
-opportunistic_tactics.leader_bodyguard = { min_duration = 2 }
-
-function opportunistic_tactics.leader_bodyguard.weight(sit)
-	if not sit.leader then return 0 end
-	if sit.friendly_near_leader >= BODYGUARD_THRESHOLD then return 0 end
-	local w = 30
-	w = w + sit.caution * 30
-	w = w + (BODYGUARD_THRESHOLD - sit.friendly_near_leader) * 15
-	-- Aggressive leaders leave the keep — they need bodyguards more
-	local la = sit.leader_aggression
-	if la > 0 then w = w + la * 30 end
-	return math.min(w, 100)
-end
-
-function opportunistic_tactics.leader_bodyguard.apply(sit)
-	local units = available_units(sit)
-	if #units == 0 or not sit.leader then return nil end
-
-	table.sort(units, function(a, b) return a.max_hitpoints > b.max_hitpoints end)
-
-	local count = math.min(2, #units)
-	local ca_ids, ai_types, unit_ids = {}, {}, {}
-	for i = 1, count do
-		local u = units[i]
-		local ca_id = next_ca_id()
-		wesnoth.wml_actions.micro_ai {
-			side = sit.side_num,
-			ai_type = "stationed_guardian",
-			action = "add",
-			ca_id = ca_id,
-			id = u.id,
-			station_x = sit.leader.x, station_y = sit.leader.y,
-			distance = 5,
-			guard_x = sit.leader.x, guard_y = sit.leader.y,
-		}
-		table.insert(ca_ids, ca_id)
-		table.insert(ai_types, "stationed_guardian")
-		table.insert(unit_ids, u.id)
-	end
-
-	return { tactic = "leader_bodyguard", ca_ids = ca_ids, ai_types = ai_types, unit_ids = unit_ids }
-end
-
 ---------------------------------------------------------------------------
 -- Weighted pick — returns tactic name
 ---------------------------------------------------------------------------
@@ -1023,6 +1098,7 @@ function director.init(config)
 		if side_num == wml.variables["wc2x_boss_side"] then return end
 
 		cleanup_dead(side_num)
+		maintain_guard(side_num)
 		reassess(side_num)
 	end)
 
@@ -1091,6 +1167,9 @@ local function print_tactics(side_num)
 			msg(string.format("  Side %d [%s]: (empty)", side_num, slot_name))
 		end
 	end
+	local g = guards[side_num]
+	msg(string.format("  Side %d [guard]: %s", side_num,
+		g and #g.unit_ids > 0 and table.concat(g.unit_ids, ", ") or "(none)"))
 end
 
 local function print_weights(side_num)
@@ -1146,7 +1225,7 @@ local TACTIC_OVERLAYS = {
 	fighting_retreat = "misc/cross.png",
 	raid_leader      = "misc/red-x.png",
 	forest_ambush    = "misc/vision-fog.png",
-	leader_bodyguard = "misc/leader-expendable.png",
+	leader_guard     = "misc/leader-expendable.png",   -- not a tactic; see maintain_guard
 }
 
 local DEBUG_OVERLAY_ID = "wc2x_debug_tactic_overlay"
@@ -1165,6 +1244,20 @@ local function clear_debug_overlays()
 end
 
 local function apply_debug_overlays(side_num)
+	local g = guards[side_num]
+	if g then
+		for _, uid in ipairs(g.unit_ids) do
+			local u = wesnoth.units.find_on_map({ id = uid })[1]
+			if u then
+				debug_overlay_units[uid] = TACTIC_OVERLAYS.leader_guard
+				u:add_modification("object", {
+					id = DEBUG_OVERLAY_ID,
+					wml.tag.effect { apply_to = "overlay", add = TACTIC_OVERLAYS.leader_guard },
+				})
+				wesnoth.interface.float_label(u.x, u.y, "leader_guard")
+			end
+		end
+	end
 	local s = state[side_num]
 	if not s then return end
 	for _, slot_name in ipairs({ "strategic", "opportunistic" }) do
@@ -1323,6 +1416,14 @@ function director.debug.get_tactics_text()
 						table.insert(lines, string.format("<b>Side %d [%s]:</b> (empty)", i, slot_name))
 					end
 				end
+			end
+			local g = guards[i]
+			if g and #g.unit_ids > 0 then
+				local alive = 0
+				for _, uid in ipairs(g.unit_ids) do
+					if unit_alive(uid, i) then alive = alive + 1 end
+				end
+				table.insert(lines, string.format("<b>Side %d [guard]:</b> %d units", i, alive))
 			end
 		end
 	end

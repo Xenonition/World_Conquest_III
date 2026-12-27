@@ -95,7 +95,8 @@ Enemy strength also scales by scenario:
   no title of its own: LotI already gives every AI leader one when it is placed
   (`check_unit_title`), and stacking ours on top read as two titles.
 
-  Legends keep their side's rolled AI `leader_aggression` (-5 to 1, `enemy_scaling`). The
+  Legends keep their side's rolled AI `leader_aggression` (-5 to -1, `enemy_scaling`; see
+  *AI director* for why it stays below 0). The
   +2 moves are a trait effect on top of the unit type's moves, because LotI's
   `update_stats` recreates units from their type and modifications and drops directly set
   stats. Enemy leaders have their type's moves: WC2 created them with `max_moves = 0`, which
@@ -134,12 +135,28 @@ once a tactic's minimum duration has passed, adjusted by the side's personality)
 | Slot | Tactics |
 |---|---|
 | Strategic (army posture) | rally strike, village turtle, village grab, castle defense, fighting retreat |
-| Opportunistic (small ops) | raid leader, forest ambush, leader bodyguard |
+| Opportunistic (small ops) | raid leader, forest ambush |
 
 Tactics are implemented with Micro AIs and also tune recruitment saving (e.g. castle
 defense spends everything). Slot state is mirrored into side variables so it survives
 save/load — the Micro AIs themselves are saved with the side's AI config, so their owning
 slots must be too, or a reload would leave orphaned Micro AIs running.
+
+**Leader safety.** Early heroes (often carrying LotI items) were assassinating enemy leaders
+that had walked out alone. Two fixes:
+- `leader_aggression` (how readily the leader joins attacks; 0 = like any unit, engine
+  default -4) is rolled from -5 to -1, was -5 to 1, so no leader fights as freely as a
+  regular unit (`config.ai_personality_ranges`).
+- **Leader guard**, outside the tactic slots (`maintain_guard`): every side turn, before the
+  tactics are reassessed, the side keeps `config.leader_guard_count` (2) units as
+  `stationed_guardian` Micro AIs around its leader, attacking within
+  `config.leader_guard_distance` (5) hexes. Dead guards are replaced by the side's
+  highest-HP unit that no tactic owns (ties by `underlying_id`), and the station moves to the
+  leader once it is `config.leader_guard_restation` (3) hexes away. Guards are excluded from
+  tactics; castle defense still adds more. Persisted in the side variable `wc2x_dir_guard`.
+  This replaced the opportunistic "leader bodyguard" tactic, which guarded only when the
+  roll picked it. A save made mid-map before this change can still hold that tactic in its slot; it runs
+  out normally at the next reassessment.
 
 ### Points of interest (POIs)
 

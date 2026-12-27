@@ -134,9 +134,14 @@ config.ai_personality_ranges = {
 	caution           = { 0.05, 0.7  },   -- higher=retreats more, plays safer
 	village_value     = { 1,    5    },   -- how much AI prioritizes villages
 	villages_per_scout = { 3,   12   },   -- lower=more scouts grabbing villages
-	leader_aggression = { -5,   1    },   -- negative=stays on keep, positive=fights
+	leader_aggression = { -5,   -1   },   -- how readily the leader joins attacks: 0=like any unit, engine default -4
 	scout_village_targeting = { 2, 6 },   -- how far scouts travel for villages
 }
+
+-- Leader guard (AI director): units every AI side keeps stationed around its leader
+config.leader_guard_count = 2
+config.leader_guard_distance = 5       -- leash: guards attack within this many hexes of the leader
+config.leader_guard_restation = 3      -- re-centre the guard once the leader is this far from it
 config.ai_grouping_options = { "offensive", "defensive", "no" }
 
 -- Recruitment save-gold baseline (randomized per side)
