@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.21.0 — 2026-12-27
 
 - The invest screen and the shop show artifacts with the same item card as every other
   item, and the shop no longer offers artifacts meant only for enemies.

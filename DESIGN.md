@@ -509,7 +509,7 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
   kills and the resulting army) and can add 50 campaign kills for testing.
   All mutations go through `evaluate_single` so they are MP-safe.
 
-### WC3 item system (phase 4, in progress)
+### WC3 item system
 
 Replaces both WC2 artifacts and LotI items (`docs/adr/0002-item-system.md`); built in slices.
 So far:
