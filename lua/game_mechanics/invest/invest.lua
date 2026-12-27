@@ -3,45 +3,22 @@ local _ = wesnoth.textdomain 'wesnoth-wc'
 
 local wc2_invest = {}
 
-function wc2_invest.add_items(side_num, num_items)
-	local side = wesnoth.sides[side_num]
-	local items_left = stringx.split(side.variables["wc2.items_left"] or "")
-	local items_available = stringx.split(side.variables["wc2.items"] or "")
-	for j = 1, num_items do
-		if #items_left > 0 then
-			local i = mathx.random(#items_left)
-			table.insert(items_available, items_left[i])
-			table.remove(items_left, i)
-		end
-	end
-
-	side.variables["wc2.items_left"] = table.concat(items_left, ",")
-	side.variables["wc2.items"] = table.concat(items_available, ",")
-end
-
-
-function wc2_invest.has_items(side_num)
-	local side = wesnoth.sides[side_num]
-	return side.variables["wc2.items"] ~= nil
-end
-
+-- WC3: invest offers items like every other source (items are items): each scenario, every
+-- player gets config.invest_item_offers fresh rolls (wc3.item_drops.roll, scaled to the
+-- scenario), kept in the side variable wc3_invest_items. WC2's artifact lists (wc2.items,
+-- wc2.items_left) are no longer read.
 function wc2_invest.initialize()
-	local all_items = {}
-	for i,v in ipairs(wc2_artifacts.get_artifact_list()) do
-		local not_available = stringx.map_split(v.not_available or "")
-		if not not_available["player"] then
-			table.insert(all_items, i)
-		end
-	end
-
+	local count = wc3 and wc3.config and wc3.config.invest_item_offers or 5
 	for side_num, side in ipairs(wesnoth.sides) do
 		if wc2_scenario.is_human_side(side_num) then
-			if not wc2_invest.has_items(side_num) then
-				side.variables["wc2.items_left"] = table.concat(all_items, ",")
-				wc2_invest.add_items(side_num, 9)
-			else
-				wc2_invest.add_items(side_num, 1)
+			local picks, taken = {}, {}
+			for _i = 1, count do
+				local id = wc3.item_drops.roll(function(item) return not taken[item.id] end)
+				if not id then break end
+				taken[id] = true
+				picks[#picks + 1] = id
 			end
+			side.variables["wc3_invest_items"] = table.concat(picks, ",")
 		end
 	end
 end
@@ -81,19 +58,14 @@ end
 function wc2_invest.do_item(t)
 	local side_num = wesnoth.current.side
 	local side = wesnoth.sides[side_num]
-	local leader = wesnoth.units.find_on_map { side = side_num, canrecruit = true }[1]
-
-	local items_available = stringx.split(side.variables["wc2.items"] or "")
+	local items_available = stringx.split(side.variables["wc3_invest_items"] or "")
 	local i = find_index(items_available, tostring(t))
-	if i == nil then
-		error("wc2 invest: invalid item pick '" .. t .. "' (" .. type(t) ..")")
+	if i == nil or not wc3.items.get(t) then
+		error("wc2 invest: invalid item pick '" .. tostring(t) .. "' (" .. type(t) ..")")
 	end
 	table.remove(items_available, i)
-	side.variables["wc2.items"] = table.concat(items_available, ",")
-
-	-- was always the hex below the leader, which could be off the map, impassable or already
-	-- holding an item
-	wc3.placement.artifact_to_leader(leader, t)
+	side.variables["wc3_invest_items"] = table.concat(items_available, ",")
+	wc3.items.give(side_num, t)
 end
 
 local function generate_hero_pool(count)
@@ -106,7 +78,7 @@ end
 function wc2_invest.invest()
 	local side_num = wesnoth.current.side
 	local side = wesnoth.sides[side_num]
-	local items_available = stringx.split(side.variables["wc2.items"] or "")
+	local items_available = stringx.split(side.variables["wc3_invest_items"] or "")
 	local heroes_available = generate_hero_pool(5)
 	local trainings_available = wc2_training.list_available(side_num, {2,3,4,5,6})
 	local gold_available = true

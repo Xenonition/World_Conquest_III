@@ -56,6 +56,52 @@ def merc():
         "Mercenary camp (lua/wc3/poi.lua): three offers side by side; hire one or leave.", body)
 
 
+def gacha():
+    parts = listbox("part_list", "part_panel", cell(image("part_icon", "p_icon")), cell(label("part_text"), grow=1))
+    hero = grid(row(cell(image("hero_image"), align="center")),
+                row(cell(label("hero_name_label"))))
+    body = grid(
+        row(cell(grid(row(cell(label("title", "title"), grow=1), cell(label("gold_label", "gold"), align="right"))))),
+        row(cell(label("discount_label"))),
+        row(fill(grid(row(cell(hero), fill(parts, grow=1), fill(scroll("detail"), grow=2)))), grow=1),
+        row(hbox(button("reroll_all_btn", "Reroll all"), button("reroll_bonuses_btn", "Reroll bonuses"),
+                 button("reroll_bigger_btn", "Bigger"), button("debug_pick_btn", "Debug: edit roll", 2),
+                 button("accept_btn", "Accept", 1), button("cancel", "Leave"), align="right")),
+    )
+    return "gacha_dialog.cfg", dialog(
+        "Build a Hero (lua/wc3/gacha_hero.lua): the rolled hero, its bonuses, abilities and weapon "
+        "specials in a list; the selected one explained on the right.", body, linked_groups=("p_icon",),
+        width=1200, height=720)
+
+
+def invest():
+    offers = listbox("offer_list", "offer_panel", cell(image("offer_icon", "o_icon")), cell(label("offer_text"), grow=1))
+    body = grid(
+        title_row(),
+        row(cell(label("intro"))),
+        row(fill(grid(row(fill(offers, grow=1), fill(scroll("detail"), grow=2)))), grow=1),
+        row(hbox(button("status_btn", "Team bonuses"), button("ok", "Take"), align="right")),
+    )
+    return "invest_dialog.cfg", dialog(
+        "Invest (lua/game_mechanics/invest/invest_show_dialog.lua): supplies, items, heroes and "
+        "training in one list; the selected offer explained on the right.", body, linked_groups=("o_icon",),
+        width=1200, height=720)
+
+
+def trading_post():
+    offers = listbox("offer_list", "offer_panel", cell(image("offer_icon", "o_icon")),
+                     cell(label("offer_text"), grow=1), cell(label("offer_price"), align="right"))
+    body = grid(
+        row(cell(grid(row(cell(label("title", "title"), grow=1), cell(label("gold_label", "gold"), align="right"))))),
+        row(cell(label("intro"))),
+        row(fill(grid(row(fill(offers, grow=1), fill(scroll("detail"), grow=2)))), grow=1),
+        row(hbox(label("note"), button("ok", "Buy"), button("cancel", "Leave"), align="right")),
+    )
+    return "trading_post_dialog.cfg", dialog(
+        "Trading post (lua/wc3/poi.lua): three items for sale, the selected one's card on the right.",
+        body, linked_groups=("o_icon",), width=1100, height=640)
+
+
 def item_popup():
     toggle = '[toggle_button]\nid = "dont_ask"\ndefinition = "default"\nlabel = _ "Don\'t ask again"\n[/toggle_button]'
     body = grid(
@@ -116,7 +162,7 @@ def catalogue():
         "text and its links; one search box across everything.", body, linked_groups=("e_icon",), width=1300, height=760)
 
 
-LAYOUTS = [unit_finder, blacksmith, merc, item_popup, confirm, debug_panel, catalogue]
+LAYOUTS = [unit_finder, blacksmith, merc, trading_post, gacha, invest, item_popup, confirm, debug_panel, catalogue]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")

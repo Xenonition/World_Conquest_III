@@ -41,6 +41,13 @@ poi.types = {
 		weight = 2,
 	},
 	{
+		-- 0.23: like the mercenary camp, for items
+		id = "trading_post",
+		name = _ "Trading Post",
+		image = "scenery/tent-shop-weapons.png",
+		weight = 2,
+	},
+	{
 		id = "shrine",
 		name = _ "Ancient Shrine",
 		image = "scenery/temple1.png",
@@ -96,6 +103,41 @@ function poi.merc_choose(offers, gold_now)
 		return { hire = "" }
 	end
 	return { hire = hire_target.type_id .. ":" .. tostring(hire_target.cost) }
+end
+
+-- The trading post dialog (local). offers: { id, item, cost }. Returns { buy = "id:cost" } or
+-- { buy = "" } when the player leaves.
+function poi.trade_choose(offers, gold_now)
+	local ui = wesnoth.dofile("./ui/common.lua")
+	local du = wc3.dialog_utils
+	local pick
+	local ctx = { offers = offers }
+	local function preshow(dialog)
+		dialog.title.label = _ "Trading Post"
+		dialog.gold_label.label = du.gold_header(gold_now)
+		dialog.intro.label = ui.color(ui.MUTED, _ "Bought items go to your stash.")
+		dialog.note.label = ui.color(ui.MUTED, _ "Buy one and the post packs up. Leave keeps it here with the same goods.")
+		local list = dialog.offer_list
+		ui.fill_list(list, offers, function(row, o)
+			row.offer_icon.label = o.item.image or "items/chest.png"
+			row.offer_text.label = ui.bold(o.item.name) .. "\n" .. ui.small(ui.color(ui.MUTED, wc3.items.kind_label(o.item)))
+			local price = string.format(tostring(_ "%d gold"), o.cost)
+			row.offer_price.label = gold_now >= o.cost and ui.color(ui.GOLD, price) or du.gray(price)
+		end)
+		local function update()
+			pick = offers[list.selected_index or 0]
+			dialog.detail.label = pick and wc3.items.card(pick.item) or ""
+			dialog.ok.enabled = pick ~= nil and gold_now >= pick.cost
+			ctx.can_buy = pick ~= nil and gold_now >= pick.cost
+		end
+		list.on_modified = update
+		if #offers > 0 then list.selected_index = 1 end
+		update()
+		ctx.select = function(i) list.selected_index = i; update() end
+	end
+	local res = ui.show("trading_post", ui.layout("trading_post_dialog.cfg"), preshow, nil, ctx)
+	if res ~= ui.OK or not pick or gold_now < pick.cost then return { buy = "" } end
+	return { buy = pick.id .. ":" .. tostring(pick.cost) }
 end
 
 function poi.get_mercenary_pool()
@@ -527,6 +569,44 @@ function poi.activate(unit, poi_type)
 		local merc = wesnoth.units.get(spawn_hex.x, spawn_hex.y)
 		if merc and merc.type == type_id and wc2_training then wc2_training.apply(merc) end
 		side.gold = side.gold - cost
+
+	elseif poi_type == "trading_post" then
+		if not (wc3.items and wc3.item_drops) then return false end
+		-- goods are rolled on the first visit and kept for this post (shared by every player),
+		-- like the mercenary camp's offers. The item list is the same on every machine (this
+		-- add-on's data), so the synced roll needs no broadcast.
+		local scenario_num = wc2_scenario.scenario_num()
+		local var = string.format("wc3_trade_offers_s%d_%d_%d", scenario_num, unit.x, unit.y)
+		local ids = stringx.split(wml.variables[var] or "")
+		if #ids == 0 then
+			local taken = {}
+			for _i = 1, config.trade_offer_count or 3 do
+				local id = wc3.item_drops.roll(function(item) return not taken[item.id] end)
+				if not id then break end
+				taken[id] = true
+				ids[#ids + 1] = id
+			end
+			wml.variables[var] = table.concat(ids, ",")
+		end
+		local offers = {}
+		for _i, id in ipairs(ids) do
+			local item = wc3.items.get(id)
+			if item then
+				offers[#offers + 1] = { id = id, item = item,
+					cost = math.max(5, math.floor(wc3.item_drops.price(item) * (config.trade_price_multiplier or 1) + 0.5)) }
+			end
+		end
+		if #offers == 0 then return false end
+		local res = wesnoth.sync.evaluate_single(_ "Trading Post", function()
+			return poi.trade_choose(offers, side.gold)
+		end, function() return { buy = "" } end, unit.side)
+		local id, cost_str = tostring(res.buy or ""):match("^(.-):(.+)$")
+		local cost = tonumber(cost_str)
+		if not id or not cost or not wc3.items.get(id) or side.gold < cost then return false end
+		side.gold = side.gold - cost
+		wc3.items.give(unit.side, id)
+		wesnoth.interface.float_label(unit.x, unit.y, string.format(tostring(_ "%s: to your stash"), tostring(wc3.items.get(id).name)), "224,189,106")
+		wml.variables[var] = nil
 
 	elseif poi_type == "caravan" then
 		wesnoth.wml_actions.message {

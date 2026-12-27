@@ -66,6 +66,12 @@ function drops.roll(accept)
 	end
 end
 
+-- What an item costs in the shop and at a trading post: base + points x per_point, at least 5
+function drops.price(item)
+	local p = (config.wc3_item_price_base or 20) + math.floor((tonumber(item.points) or 0) * (config.wc3_item_price_per_point or 2) + 0.5)
+	return math.max(5, p)
+end
+
 -- A quest reward (ruins, caravans, bonus points): a scaled roll from every item, books
 -- included, straight to side_num's stash, with a message. Returns the id, or nil if nothing
 -- could roll. Synced code only.

@@ -68,10 +68,10 @@ config.shop_discount_ceiling = 90
 config.shop_discount_half_turns = 12  -- 12 turns left = half the ceiling
 config.shop_slots_per_category = 2
 -- LotI items in the shop (only when LotI is loaded): rolled from this LotI drop group by its weights
-config.loti_shop_group = "drop"
-config.loti_shop_slots = 0 -- 0.21: the WC3 items below replace LotI's (same items, ported)
 -- WC3 items in the shop (ADR 0002): how many are offered, and price = base + points x per_point
-config.wc3_shop_item_slots = 3
+config.wc3_shop_item_slots = 5 -- 0.23: one list (was 3 + 2 artifact rows)
+-- invest: items offered each scenario (rolled like shop items; was WC2's 9 artifacts + 1 a map)
+config.invest_item_offers = 5
 -- Enemy items (lua/wc3/item_drops.lua): when an enemy recruits a unit (level 1+), % chance by
 -- scenario that it carries an item, then % chance for each further item, up to its slots.
 -- Items are rolled by drop weight, worth at most enemy_item_max_points (by scenario).
@@ -128,6 +128,9 @@ config.merc_level_weights = {
 	{ scenario = 5, weights = { [2] = 2, [3] = 4, [4] = 3, [5] = 1 } },
 }
 config.merc_offer_count = 3
+-- Trading post (POI): items for sale, rolled like shop items, at shop price x multiplier
+config.trade_offer_count = 3
+config.trade_price_multiplier = 1
 -- half price: mercs are plain units (no heroic trait or buffs), the cheap mid-war option
 config.merc_cost_multiplier = 0.5
 

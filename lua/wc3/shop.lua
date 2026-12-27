@@ -3,7 +3,6 @@
 local _ = wesnoth.textdomain 'wesnoth-wc'
 
 local ui = wesnoth.dofile("./ui/common.lua")
-local byte_order = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua")
 
 local shop = {}
 
@@ -27,49 +26,22 @@ function shop.discounted_price(base_price, discount)
 	return math.ceil(base_price * (1 - discount / 100))
 end
 
--- LotI items the shop can offer, rolled with LotI's drop weights. Built from item numbers sorted by
--- LotI's numbers_between (not pairs(), whose order can differ between clients), so every client
--- makes the same mathx.random calls and gets the same picks.
-local function roll_loti_items(count)
-	if not (loti and loti.item and loti.item.type and loti.item.storage) then return {} end
-	local group = shop.config.loti_shop_group
-	local weighted = {}
-	for _i, number in ipairs(loti.item.type.numbers_between()) do
-		for _j = 1, tonumber(loti.item.type[number][group]) or 0 do
-			table.insert(weighted, number)
-		end
-	end
-	local picks = {}
-	while #picks < count and #weighted > 0 do
-		local number = weighted[mathx.random(#weighted)]
-		table.insert(picks, number)
-		local rest = {}
-		for _i, n in ipairs(weighted) do
-			if n ~= number then table.insert(rest, n) end
-		end
-		weighted = rest
-	end
-	return picks
-end
-
--- WC3 items offered: a synced pick from the catalogue, sorted by id (same on every client).
+-- Items offered: distinct rolls like enemy items and quest rewards (wc3.item_drops.roll: drop
+-- weight scaled toward the scenario's target points). Synced (shop_screen runs it on every client).
 local function roll_wc3_items(count)
-	if not (wc3.items and wc3.items.catalog) then return {} end
-	local ids = {}
-	for id, item in pairs(wc3.items.catalog()) do
-		-- artifacts have their own rows below
-		if (tonumber(item.drop_weight) or 1) > 0 and not item.wc2_artifact then ids[#ids + 1] = id end
-	end
-	byte_order.sort(ids) -- byte order: Lua's string order follows the locale (desync)
-	local picks = {}
-	while #picks < count and #ids > 0 do
-		picks[#picks + 1] = table.remove(ids, mathx.random(#ids))
+	if not (wc3.items and wc3.item_drops) then return {} end
+	local picks, taken = {}, {}
+	for _i = 1, count do
+		local id = wc3.item_drops.roll(function(item) return not taken[item.id] end)
+		if not id then break end
+		taken[id] = true
+		picks[#picks + 1] = id
 	end
 	return picks
 end
 
 -- Which tab each category lists under
-local TAB_OF = { wc3 = "items", artifact = "items", loti = "items", training = "training",
+local TAB_OF = { wc3 = "items", training = "training",
 	hero = "heroes", upgrade = "upgrades" }
 local TABS = { "items", "training", "heroes", "upgrades" }
 local TABS_LABEL = { items = _ "Items", training = _ "Training", heroes = _ "Heroes", upgrades = _ "Upgrades" }
@@ -86,50 +58,7 @@ function shop.build_consumable_list(side_num)
 			name = item.name, description = wc3.items.kind_label(item),
 			icon = item.image or "items/chest.png",
 			card = wc3.items.card(item),
-			price = shop.config.wc3_item_price_base + math.floor((tonumber(item.points) or 0) * shop.config.wc3_item_price_per_point + 0.5),
-		})
-	end
-
-	if wc2_artifacts then
-		local all_artifacts = wc2_artifacts.get_artifact_list()
-		-- only artifacts players may get (was every non-retired one, enemy-only ones included)
-		local indices = wc2_artifacts.fresh_artifacts_list("player")
-		mathx.shuffle(indices)
-		local offset = #indices > 0 and ((side_num - 1) * slots) % #indices or 0
-		for i = 1, math.min(slots, #indices) do
-			local idx = ((offset + i - 1) % #indices) + 1
-			local artifact = all_artifacts[indices[idx]]
-			local item_id = wc3.items and wc3.items.by_artifact and wc3.items.by_artifact(indices[idx])
-			local item = item_id and wc3.items.get(item_id)
-			if item then
-				-- artifacts are WC3 items now: same card, bought into the stash
-				table.insert(consumables, {
-					category = "wc3", id = item.id,
-					name = item.name, description = wc3.items.kind_label(item),
-					icon = item.image or artifact.icon or "items/chest.png",
-					card = wc3.items.card(item),
-					price = 30 + (scenario_num * 10),
-				})
-			else
-				table.insert(consumables, {
-					category = "artifact", id = indices[idx],
-					name = artifact.name, description = artifact.description or "",
-					icon = artifact.icon or "items/chest.png",
-					info = artifact.info or "",
-					price = 30 + (scenario_num * 10),
-				})
-			end
-		end
-	end
-
-	for _i, number in ipairs(roll_loti_items(shop.config.loti_shop_slots)) do
-		local item = loti.item.type[number]
-		table.insert(consumables, {
-			category = "loti", id = number,
-			name = item.name, description = item.description or "",
-			icon = item.image or "items/chest.png",
-			info = tostring(_ "Goes to the shared item storage; equip it from a unit's LotI items menu."),
-			price = 30 + (scenario_num * 10),
+			price = wc3.item_drops.price(item),
 		})
 	end
 
@@ -382,10 +311,6 @@ function shop.show_for_side(side_num)
 
 		if category == "wc3" then
 			wc3.items.give(side_num, id_str)
-		elseif category == "artifact" then
-			wc3.placement.queue_artifact(side_num, id)
-		elseif category == "loti" then
-			if loti and loti.item and loti.item.storage then loti.item.storage.add(id) end
 		elseif category == "training" then
 			if wc2_training and wc2_training.available(side_num, id) then
 				wc2_training.inc_level(side_num, id, 1)
