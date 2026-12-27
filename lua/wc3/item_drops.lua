@@ -1,6 +1,12 @@
--- WC3 item drops (ADR 0002, decision 7; replaces LotI's DROPS, which also dropped from players'
--- units). An enemy unit that dies drops a WC3 item on its hex: config.wc3_drop_chance %, and
--- enemy leaders always. Weighted by the items' drop_weight. The item lies there as a map
+-- Enemy items and drops (ADR 0002; replaces LotI's DROPS, which also dropped from players'
+-- units, and WC2's one artifact per enemy side).
+--   * Carrying: an enemy unit of level 1+ that is recruited carries an item with
+--     config.enemy_item_chance[scenario] %, then another with config.enemy_item_extra_chance %
+--     each, up to its slots. Rolled by drop_weight from items worth at most
+--     config.enemy_item_max_points[scenario], equipped like a player's (first attack that fits).
+--   * Dropping: when an enemy carrying items dies, config.enemy_item_drop_chance % that one of
+--     them (picked at random) drops on its hex. The rest are lost with it.
+-- A dropped item lies there as a map
 -- [item] (wc3_item=<id>, wc3_owner=<side that made the kill>), so it survives save/load:
 --   * a player's unit that stops on it is asked "Pick up item?" (lua/wc3/ui/item_popup.lua);
 --     yes puts it in that player's stash;
@@ -20,11 +26,11 @@ local function is_enemy_side(side_num)
 	return not (vars.wc3_is_neutral or vars.wc3_is_dawnbreaker)
 end
 
--- A weighted random item id. Synced code only.
-function drops.roll()
+-- A weighted random item id; accept(item) narrows the choice. Synced code only.
+function drops.roll(accept)
 	local ids, total = {}, 0
 	for id, item in pairs(items.catalog()) do
-		if (tonumber(item.drop_weight) or 0) > 0 then ids[#ids + 1] = id end
+		if (tonumber(item.drop_weight) or 0) > 0 and (not accept or accept(item)) then ids[#ids + 1] = id end
 	end
 	table.sort(ids) -- pairs() order differs between clients
 	for _i, id in ipairs(ids) do total = total + tonumber(items.get(id).drop_weight) end
@@ -42,6 +48,31 @@ function drops.place(x, y, id, owner)
 		x = x, y = y, image = items.get(id).image, z_order = 20,
 		wml.tag.variables { wc3_item = id, wc3_owner = owner },
 	}
+end
+
+local function by_scenario(list)
+	if type(list) ~= "table" then return tonumber(list) or 0 end
+	local n = wc2_scenario.scenario_num and wc2_scenario.scenario_num() or 1
+	return list[math.min(math.max(n, 1), #list)] or 0
+end
+
+-- Gives an enemy unit its items (see the top of this file). Synced code only.
+function drops.arm(unit)
+	local slots = items.slots(unit)
+	if slots == 0 or mathx.random(100) > by_scenario(config.enemy_item_chance) then return 0 end
+	local cap = by_scenario(config.enemy_item_max_points)
+	local count = 0
+	repeat
+		local id = drops.roll(function(item)
+			return items.kind(item) ~= "book" and (tonumber(item.points) or 0) <= cap and not items.unusable_reason(unit, item)
+		end)
+		if not id then break end
+		local targets = items.attune_targets(unit, items.get(id))
+		if not items.equip(unit, id, targets and targets[1]) then break end
+		unit = wesnoth.units.get(unit.id)
+		count = count + 1
+	until count >= slots or mathx.random(100) > (config.enemy_item_extra_chance or 0)
+	return count
 end
 
 -- The first player side that still has a leader
@@ -63,13 +94,18 @@ function drops.init(items_mod, config_mod)
 	items, config = items_mod, config_mod
 	popup = wesnoth.dofile("./ui/item_popup.lua").bind(items)
 
+	on_event("recruit", function(ec)
+		local unit = ec.x1 and wesnoth.units.get(ec.x1, ec.y1)
+		if unit and is_enemy_side(unit.side) then drops.arm(unit) end
+	end)
+
 	on_event("die", function(ec)
 		local unit = ec.x1 and wesnoth.units.get(ec.x1, ec.y1)
 		if not unit or not is_enemy_side(unit.side) then return end
-		local leader = unit.canrecruit and config.wc3_drop_from_leaders
-		if not leader and mathx.random(100) > (config.wc3_drop_chance or 0) then return end
-		local id = drops.roll()
-		if not id then return end
+		local carried = items.equipped(unit)
+		if #carried == 0 or mathx.random(100) > (config.enemy_item_drop_chance or 0) then return end
+		local id = carried[mathx.random(#carried)].id
+		if not items.get(id) then return end
 		local killer = ec.x2 and wesnoth.units.get(ec.x2, ec.y2)
 		local owner = killer and wc2_scenario.is_human_side(killer.side) and killer.side or nil
 		drops.place(ec.x1, ec.y1, id, owner)

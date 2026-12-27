@@ -66,52 +66,8 @@ end
 enemy.resolve_leader_type = resolve_leader_type
 enemy.get_target_leader_level = get_target_leader_level
 
-function enemy.pick_suitable_enemy_item(unit)
-	local enemy_items = stringx.split(wml.variables["wc2_enemy_army.artifacts"] or "")
-	if #enemy_items == 0 then
-		enemy_items = wc2_artifacts.fresh_artifacts_list("enemy")
-	end
-	-- list of indexes to enemy_items
-	local possible_artifacts = {}
-	for i, v in ipairs(enemy_items) do
-		local filter = wml.get_child(wc2_artifacts.get_artifact(tonumber(v)), "filter")
-		if not filter or unit:matches(filter) then
-			table.insert(possible_artifacts, i)
-		end
-	end
-	if #possible_artifacts == 0 then
-		return
-	end
-	local i = possible_artifacts[mathx.random(#possible_artifacts)]
-	local artifact_id = tonumber(enemy_items[i])
-	table.remove(enemy_items, i)
-	wml.variables["wc2_enemy_army.artifacts"] = table.concat(enemy_items, ",")
-	return artifact_id
-end
-
-
--- todo the old code used prerecruit to allow artifact events written into unit become active in recruit, why?
-on_event("recruit", function(ec)
-	if wesnoth.current.turn < 2 then
-		--the old code also didn't gave items on first turn.
-		return
-	end
-	local side_variables = wesnoth.sides[wesnoth.current.side].variables
-	local needs_item = side_variables["wc2.random_items"] or 0
-	local scenario_num = wc2_scenario.scenario_num()
-	if needs_item == 0 then
-		return
-	end
-	side_variables["wc2.random_items"] = needs_item - 1
-	local unit = wesnoth.units.get(ec.x1, ec.y1)
-	local item_id = enemy.pick_suitable_enemy_item(unit)
-	wc2_artifacts.give_item(unit, item_id, false)
-	if true then
-		unit.experience = unit.experience + scenario_num  * (16 + (wml.variables["wc2_difficulty.enemy_power"] or 6))
-		unit:advance(true, true)
-	end
-	wesnoth.allow_undo(false)
-end)
+-- WC3 (0.21): WC2's one artifact per enemy side (given to a recruit, with bonus XP) is gone;
+-- enemies carry WC3 items instead (lua/wc3/item_drops.lua).
 
 --Gives the enemy side @cfg.side a commander (a hero unit)
 function enemy.do_commander(cfg, group_id, loc)
@@ -365,9 +321,6 @@ function wesnoth.wml_actions.wc2_enemy(cfg)
 	enemy.do_recall(cfg, enemy_type_id, loc)
 	-- todo: remove or uncomment (i think this was moved to scenario generation)
 	-- side.gold = side.gold + wml.variables["enemy_army.bonus_gold"]
-	if cfg.have_item > 0 and cfg.have_item <= (wml.variables["wc2_difficulty.enemy_power"] or 6) then
-		side.variables["wc2.random_items"] = 1
-	end
 end
 
 return enemy

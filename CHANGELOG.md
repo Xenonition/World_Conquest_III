@@ -36,9 +36,12 @@
   blow, which never worked in LotI's era, now works.
 - World Conquest's artifacts are new-style items too: invest, bonus points, caravans, hoards
   and the shop put them in your stash, and you equip them like any item. Each still makes
-  its holder loyal. An enemy carrying one drops it when it dies.
-- Enemies drop the new items (5% of enemy units, every enemy leader, as LotI did). Step on
-  one to pick it up into your stash; right-click it to see what it does. Items still on the
+  its holder loyal.
+- Enemies now carry items: any recruited enemy may carry one or more (more often, and
+  stronger ones, on later maps), and it fights with them. When a carrier dies, it has a 50%
+  chance to drop one of its items. Enemies no longer get one World Conquest artifact per
+  side, and enemies without items no longer drop anything. Step on a dropped item to pick
+  it up into your stash; right-click it to see what it does. Items still on the
   ground at victory go to the player who made the kill. Your own units no longer drop
   items when they die, and gems no longer drop. The shop sells new-style items instead of
   LotI's.

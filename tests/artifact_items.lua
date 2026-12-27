@@ -10,8 +10,6 @@ t.run(function()
 	local wc3 = t.stub("wc3", {})
 	wc3.items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
 	wc3.config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
-	wc3.config.wc3_drop_chance = 0
-	wc3.config.wc3_drop_from_leaders = false
 	wc3.item_drops = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_drops.lua")
 	wc3.item_drops.init(wc3.items, wc3.config)
 	local artifacts = wesnoth.dofile("~add-ons/World_Conquest_III/lua/game_mechanics/artifacts.lua")
@@ -39,12 +37,5 @@ t.run(function()
 	t.check(items.equip(wesnoth.units.get("hero"), "adamant_armor"), "equip Adamant armor")
 	t.check(wesnoth.units.get("hero").upkeep == "loyal", "loyal after equipping, got " .. tostring(wesnoth.units.get("hero").upkeep))
 
-	-- 3. an enemy carrying an artifact drops the WC3 item for its killer
-	local foe = wesnoth.units.create({ type = "Orcish Grunt", side = 2, id = "foe" })
-	foe:add_modification("object", { wc2_atrifact_id = 1, wc2_is_artifact = true })
-	foe:to_map(4, 5)
-	wesnoth.wml_actions.kill { id = "foe", fire_event = true, animate = false, wml.tag.secondary_unit { id = "hero" } }
-	local ground = drops.ground_items(4, 5)
-	t.check(#ground == 1 and ground[1].variables.wc3_item == "adamant_armor" and tonumber(ground[1].variables.wc3_owner) == 1,
-		"the enemy's artifact lies on the ground as the WC3 item, owned by the killer")
+	t.check(drops, "drops loaded")
 end)

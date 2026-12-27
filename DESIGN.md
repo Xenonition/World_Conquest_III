@@ -75,10 +75,10 @@ Enemy strength also scales by scenario:
   blocks victory but still takes its turns, like the final boss side. They hold no villages: a
   "capture" by them is handed back to the previous owner (`owner_side`). The AI director, the
   map-start enemy village grab and the rescue pick skip the side; it stays in LotI's
-  `$enemy_sides`, so LotI drops still apply. Saves from before 0.18.0 have no such side, so there
+  `$enemy_sides`; it neither carries nor drops WC3 items. Saves from before 0.18.0 have no such side, so there
   Dawnbreakers join the rescued side until the next map. They give leader-level kill XP (8 × level) but cost far more to beat, so
   stalling a won map is a real fight rather than a farm. Neutral sides and the final boss side
-  are never rescued. LotI's drop chance applies to them like any enemy.
+  are never rescued. They carry no items, so they drop none.
 
   History: 0.16.0's hardened reinforcements gave every enemy recruit +HP/damage growing with the
   turn number ((T − 6)² // 2 %, capped at 100%), which made late recruits poor XP but also made
@@ -543,14 +543,17 @@ So far:
 - **Artifact routing** (`lua/game_mechanics/artifacts.lua`): every WC2 path that hands a
   player an artifact (invest, bonus points, caravans, hoards, the shop's artifact offers,
   next-map delivery) goes through `place_item` or `give_item`, which now put the WC3 item in
-  the player's stash. Inside a die event the item goes on the ground instead (an enemy
-  carrying an artifact drops the WC3 item for its killer). Enemies still get artifacts as
-  `[object]`s; their design is open (ADR 0002). WC2's own Wocopedia artifact page is gone.
-- **Drops** (`lua/wc3/item_drops.lua`, replacing LotI's `DROPS`, which also fired for
-  players' units): an enemy unit that dies drops an item `config.wc3_drop_chance` % of the
-  time (5, LotI's rate), enemy leaders always; weighted by `drop_weight`, rolled in the
-  synced die event from the catalogue sorted by id. Neutral and Dawnbreaker sides don't
-  drop. The item is a map `[item]` with `wc3_item` and `wc3_owner` (the killer's side, if a
+  the player's stash. Inside a die event the item goes on the ground instead. Enemies no
+  longer get artifacts (WC2's recruit handler in `lua/campaign/enemy.lua` is gone). WC2's own Wocopedia artifact page is gone.
+- **Enemy items and drops** (`lua/wc3/item_drops.lua`, ADR 0002 decision 23; replaces
+  LotI's `DROPS`, which also fired for players' units, and WC2's one artifact per enemy
+  side). A recruited enemy unit of level 1+ carries an item `config.enemy_item_chance`
+  [scenario] % of the time, then one more at `enemy_item_extra_chance` % each, up to its
+  slots; rolled by `drop_weight` (catalogue sorted by id, synced recruit event) from
+  non-book items worth at most `enemy_item_max_points`[scenario] that the unit can use, and
+  equipped on the first attack that fits. When a carrier dies, `enemy_item_drop_chance` %
+  that one of its items, picked at random, drops; enemies without items drop nothing.
+  Neutral and Dawnbreaker sides neither carry nor drop. The item is a map `[item]` with `wc3_item` and `wc3_owner` (the killer's side, if a
   player), so it survives save/load. A player's unit stopping on it gets "Pick up item?"
   (evaluate_single; the AI fallback takes it) and yes goes to that player's stash. Right-
   click shows the card. At victory (priority 10) the rest goes to the owner's stash, or the

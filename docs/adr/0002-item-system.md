@@ -134,14 +134,19 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
 22. **UIs keep Wesnoth's standard look.** (2026-12-27.) The mockups
     (https://claude.ai/artifact/VPKgNxWYKMTCHS7EDTLz7J) fix each dialog's shape and flow; GUI2's
     default widget skins stay, with colour only in text.
+23. **Enemies carry items from the catalogue, and drop one of them.** (2026-12-27, William.)
+    WC2's one artifact per enemy side is removed. A recruited enemy unit may carry any item
+    (more than one, up to its slots); when a carrier dies, one roll decides whether it drops,
+    then one of its items is picked at random. Enemies without items drop nothing. Numbers
+    are `config.enemy_item_*`, first guesses: carry 10–30% by scenario, +30% per extra item,
+    points cap 25–60 by scenario, drop 50%.
 
 ## Open
 
 - **Port done (2026-12-27):** `tools/item_port.py` generates the catalogue; decisions 14,
   15, 17 and 19 and the audit's duplicate merge are applied there. WC2/WC3 artifacts are
-  ported by the same tool and reach players through the stash. Not yet: enemy-carried items
-  (enemies still carry WC2 artifacts as objects), deleting the stat builder.
-  Drops use LotI's rates for now (5% of enemy units, every leader; `config.wc3_drop_*`).
+  ported by the same tool and reach players through the stash. Enemy items: decision 23.
+  Not yet: deleting the stat builder.
 
 - **The stat builder's remaining jobs** (`loti/lua/stats.lua`), to move before it is deleted:
   LotI item keys (replaced by the ported items); resistance caps on *every* unit, not just
@@ -152,6 +157,4 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
 - **Bonus attack animations after loading a save:** the copied animation is applied unsaved,
   like every custom effect; check in game that it is there after a load.
 
-- **Enemies:** which enemies carry items and whether they drop them, designed after the
-  core system and the audit.
 - **Migration:** none planned (clean break at the release, ADR 0001).

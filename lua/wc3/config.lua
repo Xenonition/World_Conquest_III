@@ -72,10 +72,14 @@ config.loti_shop_group = "drop"
 config.loti_shop_slots = 0 -- 0.21: the WC3 items below replace LotI's (same items, ported)
 -- WC3 items in the shop (ADR 0002): how many are offered, and price = base + points x per_point
 config.wc3_shop_item_slots = 3
--- WC3 item drops (lua/wc3/item_drops.lua), LotI's old rates: % chance an enemy unit drops
--- an item when it dies; enemy leaders always drop one
-config.wc3_drop_chance = 5
-config.wc3_drop_from_leaders = true
+-- Enemy items (lua/wc3/item_drops.lua): when an enemy recruits a unit (level 1+), % chance by
+-- scenario that it carries an item, then % chance for each further item, up to its slots.
+-- Items are rolled by drop weight, worth at most enemy_item_max_points (by scenario).
+config.enemy_item_chance = { 10, 15, 20, 25, 30 }
+config.enemy_item_extra_chance = 30
+config.enemy_item_max_points = { 25, 35, 45, 60, 60 }
+-- % chance an enemy carrying items drops one of them (picked at random) when it dies
+config.enemy_item_drop_chance = 50
 config.wc3_item_price_base = 20
 config.wc3_item_price_per_point = 2
 

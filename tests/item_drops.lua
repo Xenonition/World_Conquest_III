@@ -3,12 +3,14 @@ local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_item_
 
 t.run(function()
 	wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_effects.lua")
-	t.stub("wc2_scenario", { is_human_side = function(s) return s == 1 end })
+	t.stub("wc2_scenario", { is_human_side = function(s) return s == 1 end, scenario_num = function() return 1 end })
 	t.stub("wc2_utils", { menu_item = function() end, global_vars = {} })
 	rawset(_G, "wc2_dropping", wesnoth.dofile("~add-ons/World_Conquest_III/lua/game_mechanics/dropping.lua"))
 	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
 	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
-	config.wc3_drop_chance = 100
+	config.enemy_item_chance = { 100 }
+	config.enemy_item_extra_chance = 100
+	config.enemy_item_drop_chance = 100
 	local drops = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_drops.lua")
 	drops.init(items, config)
 
@@ -19,15 +21,35 @@ t.run(function()
 	end
 	t.check(not seen_zero, "never rolls a drop_weight 0 item")
 
-	-- 1. an enemy killed by side 1 drops an item owned by side 1
+	-- 1. a recruited level 2 enemy carries items, as many as its slots at 100%, none over the cap
 	wesnoth.units.create({ type = "Spearman", side = 1, id = "hero" }):to_map(4, 4)
-	wesnoth.units.create({ type = "Orcish Grunt", side = 2, id = "foe" }):to_map(4, 5)
+	wesnoth.units.create({ type = "Orcish Warrior", side = 2, id = "foe" }):to_map(4, 5)
+	wesnoth.game_events.fire("recruit", 4, 5)
+	local carried = items.equipped(wesnoth.units.get("foe"))
+	t.check(#carried == 2, "a level 2 enemy carries 2 items at 100%, got " .. #carried)
+	local ok = true
+	for _, e in ipairs(carried) do
+		local it = items.get(e.id)
+		if items.kind(it) == "book" or tonumber(it.points) > config.enemy_item_max_points[1] then ok = false end
+	end
+	t.check(ok, "no books, nothing over scenario 1's cap")
+	local was = {}
+	for _, e in ipairs(carried) do was[e.id] = true end
+
+	-- 2. it dies: one of its items drops, owned by the killer's side
 	wesnoth.wml_actions.kill { id = "foe", fire_event = true, animate = false, wml.tag.secondary_unit { id = "hero" } }
 	local ground = drops.ground_items(4, 5)
 	if t.check(#ground == 1, "one item on the enemy's hex, got " .. #ground) then
 		t.check(tonumber(ground[1].variables.wc3_owner) == 1, "owned by the killer's side")
+		t.check(was[ground[1].variables.wc3_item], "it is one of the items it carried")
 	end
 	local dropped = ground[1] and ground[1].variables.wc3_item
+
+	-- an enemy with no items drops nothing; level 0 enemies carry none
+	wesnoth.units.create({ type = "Goblin Spearman", side = 2, id = "gob" }):to_map(7, 5)
+	t.check(drops.arm(wesnoth.units.get("gob")) == 0, "a level 0 enemy carries nothing")
+	wesnoth.wml_actions.kill { id = "gob", fire_event = true, animate = false }
+	t.check(#drops.ground_items(7, 5) == 0, "an enemy without items drops nothing")
 
 	-- 2. a player's own unit dying drops nothing
 	wesnoth.units.create({ type = "Spearman", side = 1, id = "victim" }):to_map(6, 6)
