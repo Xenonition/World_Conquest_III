@@ -266,10 +266,19 @@ local function maintain_guard(side_num)
 		for _, u in ipairs(wesnoth.units.find_on_map({ side = side_num, canrecruit = false })) do
 			if not taken[u.id] then table.insert(candidates, u) end
 		end
-		-- Tie-break on underlying_id, not id: string order can depend on the locale
+		-- Tie-break on the id compared byte by byte: Lua's string < follows the player's locale,
+		-- which could order units differently on each client. (Was underlying_id, which 1.18's
+		-- Lua unit doesn't expose: nil < nil errored whenever two candidates had equal HP.)
+		local function byte_less(x, y)
+			for i = 1, math.min(#x, #y) do
+				local cx, cy = x:byte(i), y:byte(i)
+				if cx ~= cy then return cx < cy end
+			end
+			return #x < #y
+		end
 		table.sort(candidates, function(a, b)
 			if a.max_hitpoints ~= b.max_hitpoints then return a.max_hitpoints > b.max_hitpoints end
-			return a.underlying_id < b.underlying_id
+			return byte_less(a.id, b.id)
 		end)
 		for i = 1, math.min(wanted - #g.unit_ids, #candidates) do
 			local u = candidates[i]
@@ -1081,6 +1090,9 @@ end
 ---------------------------------------------------------------------------
 -- Init — hook into side turn events
 ---------------------------------------------------------------------------
+director._maintain_guard = maintain_guard -- tests only
+director._guards = function() return guards end -- tests only
+
 function director.init(config)
 	director.config = config
 
