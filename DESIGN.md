@@ -492,6 +492,11 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
   HP and MP. Sort by XP (closest to levelling first), HP (most wounded first) or MP (most moves
   left first). "Go to" scrolls to the unit and selects it.
 - **Debug panel** (hidden): enabled from Wocopedia → Settings → "Enable detailed logging".
+  One dialog (`gui/debug_dialog.cfg`): sections on the left (Economy, Items, Unit when you
+  right-clicked one, AI director, Final boss, Toggles), their actions on the right, Run, an
+  output box for read-only views, and "Turn debug off". Items: give a chosen or random item
+  (up to a points cap) to your stash, clear it, refill blacksmith melts, re-run a unit's item
+  rebuild. Everything acts on your own side.
   Grants gold, XP, stats, any buff from the buff pool, upgrades; inspects and forces AI
   director tactics; toggles a per-side 100% shop/gacha discount and LotI free crafting. A per-side
   "Gacha Pick" toggle adds a "Debug: edit roll..." button to the gacha. It opens one editor

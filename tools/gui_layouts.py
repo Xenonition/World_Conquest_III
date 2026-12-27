@@ -79,7 +79,21 @@ def confirm():
         "Yes/no question with a picture (ui.confirm in lua/wc2x/ui/common.lua).", body, width=640, height=420)
 
 
-LAYOUTS = [unit_finder, blacksmith, merc, item_popup, confirm]
+def debug_panel():
+    sections = listbox("section_list", "section_panel", cell(label("section_text"), grow=1))
+    actions = listbox("action_list", "action_panel", cell(label("action_text"), grow=1))
+    body = grid(
+        title_row(),
+        row(cell(label("note"))),
+        row(fill(grid(row(fill(sections, grow=1), fill(grid(row(fill(actions), grow=1),
+                                                             row(fill(scroll("output")), grow=1)), grow=3)))), grow=1),
+        row(hbox(button("off_btn", "Turn debug off", 2), button("run_btn", "Run", 1), button("cancel", "Close"), align="right")),
+    )
+    return "debug_dialog.cfg", dialog(
+        "Debug panel (lua/wc2x/debug_panel.lua): sections on the left, their actions on the right.", body)
+
+
+LAYOUTS = [unit_finder, blacksmith, merc, item_popup, confirm, debug_panel]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")

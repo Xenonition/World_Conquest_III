@@ -16,7 +16,7 @@ local loti_orig_add = nil
 ---------------------------------------------------------------------------
 -- Shared definitions — both clients reference these by index
 ---------------------------------------------------------------------------
-local UPGRADE_IDS = { "castle_hex", "supply_village", "base_income", "quartermaster", "reinforcements", "barracks", "training_ground" }
+local UPGRADE_IDS = { "castle_hex", "supply_village", "base_income", "quartermaster", "reinforcements", "barracks", "training_ground", "blacksmith" }
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -24,14 +24,6 @@ local UPGRADE_IDS = { "castle_hex", "supply_village", "base_income", "quartermas
 local function msg(text, acting_side)
 	if acting_side and wesnoth.interface.get_viewing_side() ~= acting_side then return end
 	wesnoth.interface.add_chat_message("WC3", text)
-end
-
-local function pick_option(title, message, options)
-	return gui.show_narration({ title = title, message = message }, options)
-end
-
-local function show_info(title, text)
-	gui.show_narration({ title = title, message = text })
 end
 
 local NO_ACTION = { action = "" }
@@ -241,6 +233,39 @@ local function apply_action(data)
 			msg("Gacha pick ON for side " .. s .. ": the gacha gets a Pick button for hero and bonuses", s)
 		end
 
+	elseif data.action == "item_give" then
+		if wc2x.items.get(data.id) then
+			wc2x.items.give(data.side, data.id)
+			msg(string.format("Gave %s to side %d's stash", tostring(wc2x.items.get(data.id).name), data.side), s)
+		end
+
+	elseif data.action == "item_random" then
+		local ids = {}
+		for id, it in pairs(wc2x.items.catalog()) do
+			if (tonumber(it.points) or 0) <= data.max_points then ids[#ids + 1] = id end
+		end
+		table.sort(ids) -- pairs() order differs between clients
+		if #ids > 0 then
+			local id = ids[mathx.random(#ids)]
+			wc2x.items.give(data.side, id)
+			msg(string.format("Gave %s to side %d's stash", tostring(wc2x.items.get(id).name), data.side), s)
+		end
+
+	elseif data.action == "item_clear" then
+		wesnoth.sides[data.side].variables.wc3_stash = nil
+		msg(string.format("Side %d's stash cleared", data.side), s)
+
+	elseif data.action == "item_rebuild" then
+		local unit = wesnoth.units.get(data.x, data.y)
+		if not unit then return end
+		unit:transform(unit.type)
+		wc2x.items.loti_rebuild(unit)
+		msg(string.format("%s rebuilt", unit.name), s)
+
+	elseif data.action == "melts_refill" then
+		wesnoth.sides[data.side].variables.wc3_melts_left = wc2x.config.blacksmith_melts_per_map
+		msg(string.format("Side %d: blacksmith melts refilled", data.side), s)
+
 	elseif data.action == "loti_free_craft" then
 		if not loti or not loti.gem then
 			msg("LotI Era not loaded — toggle has no effect", s)
@@ -272,257 +297,233 @@ local function apply_action(data)
 end
 
 ---------------------------------------------------------------------------
--- Dialog collection — runs on acting client only (inside evaluate_single)
--- Returns a flat action table; NO_ACTION for read-only / cancelled.
+-- Dialog (0.21 UI revamp) — runs on the acting client only, inside evaluate_single.
+-- Sections on the left, their actions on the right. An action either returns a flat action
+-- table (applied on every client by apply_action) or an info text, shown in the output box
+-- the next time the panel opens. Follow-up choices use ui.pick.
 ---------------------------------------------------------------------------
-local function collect_ai_action(side_num)
-	local player_count = wml.variables.wc2_player_count or 1
-	local ai_sides = {}
-	for i = player_count + 1, #wesnoth.sides do
-		if wesnoth.sides[i].controller == "ai" then
-			table.insert(ai_sides, i)
-		end
-	end
-	if #ai_sides == 0 then return NO_ACTION end
+local ui = wesnoth.dofile("./ui/common.lua")
 
-	local options = {
-		"View All Tactics",
-		"View Weights (pick side)",
-		"View Personality (pick side)",
-		"Force Tactic",
-		"Toggle Map Labels",
-		"Toggle Unit Overlays",
-		"Back",
-	}
-	local choice = pick_option("AI Director", "Side count: " .. #ai_sides, options)
-
-	if choice == 1 then
-		show_info("AI Tactics", wc2x.ai_director.debug.get_tactics_text())
-	elseif choice == 2 then
-		local side_opts = {}
-		for _, s in ipairs(ai_sides) do table.insert(side_opts, "Side " .. s) end
-		local pick = pick_option("Pick Side", "Show weights for:", side_opts)
-		if pick >= 1 and pick <= #ai_sides then
-			show_info("AI Weights — Side " .. ai_sides[pick],
-				wc2x.ai_director.debug.get_weights_text(ai_sides[pick]))
-		end
-	elseif choice == 3 then
-		local side_opts = {}
-		for _, s in ipairs(ai_sides) do table.insert(side_opts, "Side " .. s) end
-		local pick = pick_option("Pick Side", "Show personality for:", side_opts)
-		if pick >= 1 and pick <= #ai_sides then
-			show_info("AI Personality — Side " .. ai_sides[pick],
-				wc2x.ai_director.debug.get_personality_text(ai_sides[pick]))
-		end
-	elseif choice == 4 then
-		local side_opts = {}
-		for _, s in ipairs(ai_sides) do table.insert(side_opts, "Side " .. s) end
-		local pick = pick_option("Force Tactic", "Which side?", side_opts)
-		if pick >= 1 and pick <= #ai_sides then
-			local target = ai_sides[pick]
-			local slot_opts = { "strategic", "opportunistic" }
-			local slot_pick = pick_option("Force Tactic", "Which slot?", slot_opts)
-			if slot_pick >= 1 and slot_pick <= 2 then
-				local slot = slot_opts[slot_pick]
-				local names = wc2x.ai_director.debug.get_tactic_names()
-				local tactic_list = names[slot]
-				if #tactic_list == 0 then return NO_ACTION end
-				local t_pick = pick_option("Force Tactic", "Side " .. target .. " " .. slot .. ":", tactic_list)
-				if t_pick >= 1 and t_pick <= #tactic_list then
-					return { action = "force_tactic", side = target, slot = slot, tactic = tactic_list[t_pick] }
-				end
-			end
-		end
-	elseif choice == 5 then
-		wc2x.ai_director.debug.labels()
-	elseif choice == 6 then
-		wc2x.ai_director.debug.tactics()
-	end
-	return NO_ACTION
+-- Pick one string from a list; returns the index or nil
+local function choose(title, list)
+	local rows = {}
+	for i, s in ipairs(list) do rows[i] = { name = tostring(s), sub = "", icon = "misc/blank-hex.png" } end
+	return ui.pick(title, _ "Choose", rows)
 end
 
-local function collect_upgrades_action(side_num)
-	local options = { "View All Sides", "Grant Upgrade", "Back" }
-	local choice = pick_option("Upgrades", "Your side: " .. side_num, options)
-
-	if choice == 1 then
-		local lines = {}
-		for s = 1, (wml.variables.wc2_player_count or 1) do
-			table.insert(lines, string.format("<b>Side %d:</b>", s))
-			local any = false
-			for _, uid in ipairs(UPGRADE_IDS) do
-				local count = wc2x.upgrades.get_count(s, uid)
-				if count > 0 then
-					table.insert(lines, string.format("  %s x%d", uid, count))
-					any = true
-				end
-			end
-			if not any then table.insert(lines, "  (none)") end
-		end
-		show_info("Upgrades", table.concat(lines, "\n"))
-	elseif choice == 2 then
-		local pick = pick_option("Grant Upgrade", "Grant to side " .. side_num .. ":", UPGRADE_IDS)
-		if pick >= 1 and pick <= #UPGRADE_IDS then
-			return { action = "upgrade", side = side_num, upgrade_id = UPGRADE_IDS[pick] }
-		end
+local function ai_sides()
+	local list = {}
+	for i = (wml.variables.wc2_player_count or 1) + 1, #wesnoth.sides do
+		if wesnoth.sides[i].controller == "ai" then list[#list + 1] = i end
 	end
-	return NO_ACTION
+	return list
 end
 
-local function collect_unit_action(unit, x, y)
-	local categories = { "Progression", "Stats", "Combat", "Traits & Abilities (buff pool)", "Misc", "Back" }
-	local header = string.format("%s [%s] — HP %d/%d — XP %d/%d",
-		unit.name, unit.type, unit.hitpoints, unit.max_hitpoints,
-		unit.experience, unit.max_experience)
+local function pick_ai_side(title)
+	local sides = ai_sides()
+	local names = {}
+	for i, s in ipairs(sides) do names[i] = "Side " .. s end
+	local k = choose(title, names)
+	return k and sides[k]
+end
 
-	local cat = pick_option("Unit: " .. tostring(unit.name), header, categories)
+local function toggle_label(on, text) return text .. (on and ": ON" or ": OFF") end
 
-	if cat == 1 then -- Progression
-		local opts = { "+50 XP", "+100 XP", "Max Level",
-			"XP to level -25%", "XP to level -50%", "XP to level +25%", "Reset XP modifiers", "Back" }
-		local pick = pick_option("Progression", header, opts)
-		if pick == 1 then return { action = "unit_xp", x = x, y = y, amount = 50 }
-		elseif pick == 2 then return { action = "unit_xp", x = x, y = y, amount = 100 }
-		elseif pick == 3 then return { action = "unit_maxlevel", x = x, y = y }
-		elseif pick == 4 then return { action = "unit_xpmod", x = x, y = y, pct = "-25%" }
-		elseif pick == 5 then return { action = "unit_xpmod", x = x, y = y, pct = "-50%" }
-		elseif pick == 6 then return { action = "unit_xpmod", x = x, y = y, pct = "25%" }
-		elseif pick == 7 then return { action = "unit_xpmod", x = x, y = y, pct = "reset" }
-		end
+-- Every section: { name, actions = { { label, run = fn -> action table | { info = text } | nil } } }
+function debug_panel.sections(side_num, x, y)
+	local unit = x and wesnoth.units.get(x, y)
+	local vars = wesnoth.sides[side_num].variables
+	local sections = {}
+	local function section(name, actions) sections[#sections + 1] = { name = name, actions = actions } end
+	local function act(label, data) return { label = label, run = function() return data end } end
 
-	elseif cat == 2 then -- Stats
-		local opts = { "+10 Max HP", "+20 Max HP", "+2 Movement", "+4 Movement", "Full Heal", "Back" }
-		local pick = pick_option("Stats", header, opts)
-		if pick == 1 then return { action = "unit_hp", x = x, y = y, amount = 10 }
-		elseif pick == 2 then return { action = "unit_hp", x = x, y = y, amount = 20 }
-		elseif pick == 3 then return { action = "unit_mv", x = x, y = y, amount = 2 }
-		elseif pick == 4 then return { action = "unit_mv", x = x, y = y, amount = 4 }
-		elseif pick == 5 then return { action = "unit_heal", x = x, y = y }
-		end
+	section("Economy", {
+		act("Gold +100", { action = "gold", side = side_num, amount = 100 }),
+		act("Gold +500", { action = "gold", side = side_num, amount = 500 }),
+		{ label = "Grant upgrade...", run = function()
+			local k = choose("Grant upgrade to side " .. side_num, UPGRADE_IDS)
+			return k and { action = "upgrade", side = side_num, upgrade_id = UPGRADE_IDS[k] }
+		end },
+		{ label = "View all sides' upgrades", run = function()
+			local lines = {}
+			for s = 1, (wml.variables.wc2_player_count or 1) do
+				lines[#lines + 1] = string.format("<b>Side %d:</b>", s)
+				local any = false
+				for _i, uid in ipairs(UPGRADE_IDS) do
+					local count = wc2x.upgrades.get_count(s, uid)
+					if count > 0 then lines[#lines + 1] = string.format("  %s x%d", uid, count); any = true end
+				end
+				if not any then lines[#lines + 1] = "  (none)" end
+			end
+			return { info = table.concat(lines, "\n") }
+		end },
+		act(toggle_label(vars.wc2x_dbg_free_shop, "100% shop and gacha discount"), { action = "free_shop" }),
+	})
 
-	elseif cat == 3 then -- Combat
-		local opts = {
-			"+10% Damage (all)", "+25% Damage (all)",
-			"+1 Strike (all)", "+2 Strikes (all)",
-			"Add Alt Damage Type",
-			"Back",
+	if wc2x.items then
+		local items = wc2x.items
+		local item_actions = {
+			{ label = "Give item to stash...", run = function()
+				local ids = {}
+				for id in pairs(items.catalog()) do ids[#ids + 1] = id end
+				table.sort(ids)
+				local names = {}
+				for i, id in ipairs(ids) do names[i] = tostring(items.get(id).name) end
+				local k = choose("Give which item to side " .. side_num .. "?", names)
+				return k and { action = "item_give", side = side_num, id = ids[k] }
+			end },
+			{ label = "Give random item...", run = function()
+				local caps = { 15, 30, 45, 60 }
+				local names = {}
+				for i, c in ipairs(caps) do names[i] = "worth up to " .. c .. " points" end
+				local k = choose("Random item for side " .. side_num, names)
+				return k and { action = "item_random", side = side_num, max_points = caps[k] }
+			end },
+			act("Clear stash", { action = "item_clear", side = side_num }),
+			act(string.format("Blacksmith: refill melts (now %d)", vars.wc3_melts_left or 0), { action = "melts_refill", side = side_num }),
 		}
-		local pick = pick_option("Combat", header, opts)
-		if pick == 1 then return { action = "unit_dmg", x = x, y = y, pct = "10%" }
-		elseif pick == 2 then return { action = "unit_dmg", x = x, y = y, pct = "25%" }
-		elseif pick == 3 then return { action = "unit_strikes", x = x, y = y, amount = 1 }
-		elseif pick == 4 then return { action = "unit_strikes", x = x, y = y, amount = 2 }
-		elseif pick == 5 then
-			local types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
-			local tp = pick_option("Damage Type", "Add alternative type:", types)
-			if tp >= 1 and tp <= #types then
-				return { action = "unit_altdmg", x = x, y = y, dtype = types[tp] }
-			end
+		if unit then
+			item_actions[#item_actions + 1] = act("Re-run item rebuild on " .. tostring(unit.name), { action = "item_rebuild", x = x, y = y })
 		end
-
-	elseif cat == 4 then -- Shrine/Gacha buff pool
-		local pool = wc2x.config.shrine_buffs
-		local opts = {}
-		for i, buff in ipairs(pool) do table.insert(opts, tostring(buff.name)) end
-		table.insert(opts, "Back")
-		local pick = pick_option("Traits & Abilities (buff pool)", header, opts)
-		if pick >= 1 and pick <= #pool then
-			return { action = "unit_buff", x = x, y = y, idx = pick }
-		end
-
-	elseif cat == 5 then -- Misc
-		local opts = { "Set Upkeep: Free", "Set Upkeep: Full", "Add Hero Overlay", "Back" }
-		local pick = pick_option("Misc", header, opts)
-		if pick == 1 then return { action = "unit_upkeep", x = x, y = y, value = "free" }
-		elseif pick == 2 then return { action = "unit_upkeep", x = x, y = y, value = "full" }
-		elseif pick == 3 then return { action = "unit_overlay", x = x, y = y }
-		end
+		section("Items", item_actions)
 	end
-	return NO_ACTION
+
+	if unit then
+		local pos = { x = x, y = y }
+		local function uact(label, data)
+			data.x, data.y = pos.x, pos.y
+			return act(label, data)
+		end
+		section("Unit: " .. tostring(unit.name), {
+			uact("+50 XP", { action = "unit_xp", amount = 50 }),
+			uact("+100 XP", { action = "unit_xp", amount = 100 }),
+			uact("Max level", { action = "unit_maxlevel" }),
+			uact("XP to level -25%", { action = "unit_xpmod", pct = "-25%" }),
+			uact("XP to level -50%", { action = "unit_xpmod", pct = "-50%" }),
+			uact("XP to level +25%", { action = "unit_xpmod", pct = "25%" }),
+			uact("Reset XP modifiers", { action = "unit_xpmod", pct = "reset" }),
+			uact("+10 max HP", { action = "unit_hp", amount = 10 }),
+			uact("+20 max HP", { action = "unit_hp", amount = 20 }),
+			uact("+2 movement", { action = "unit_mv", amount = 2 }),
+			uact("+4 movement", { action = "unit_mv", amount = 4 }),
+			uact("Full heal", { action = "unit_heal" }),
+			uact("+10% damage (all attacks)", { action = "unit_dmg", pct = "10%" }),
+			uact("+25% damage (all attacks)", { action = "unit_dmg", pct = "25%" }),
+			uact("+1 strike (all attacks)", { action = "unit_strikes", amount = 1 }),
+			uact("+2 strikes (all attacks)", { action = "unit_strikes", amount = 2 }),
+			{ label = "Add alternative damage type...", run = function()
+				local types = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
+				local k = choose("Add alternative damage type", types)
+				return k and { action = "unit_altdmg", x = x, y = y, dtype = types[k] }
+			end },
+			{ label = "Add trait or ability (buff pool)...", run = function()
+				local names = {}
+				for i, b in ipairs(wc2x.config.shrine_buffs) do names[i] = tostring(b.name) end
+				local k = choose("Add from the buff pool", names)
+				return k and { action = "unit_buff", x = x, y = y, idx = k }
+			end },
+			uact("Upkeep: free", { action = "unit_upkeep", value = "free" }),
+			uact("Upkeep: full", { action = "unit_upkeep", value = "full" }),
+			uact("Add hero overlay", { action = "unit_overlay" }),
+		})
+	end
+
+	if wc2x.ai_director and #ai_sides() > 0 then
+		local dbg = wc2x.ai_director.debug
+		section("AI director", {
+			{ label = "View all tactics", run = function() return { info = dbg.get_tactics_text() } end },
+			{ label = "View weights...", run = function()
+				local s = pick_ai_side("Show weights for")
+				return s and { info = dbg.get_weights_text(s) }
+			end },
+			{ label = "View personality...", run = function()
+				local s = pick_ai_side("Show personality for")
+				return s and { info = dbg.get_personality_text(s) }
+			end },
+			{ label = "Force tactic...", run = function()
+				local s = pick_ai_side("Force a tactic on")
+				if not s then return nil end
+				local slots = { "strategic", "opportunistic" }
+				local k = choose("Which slot?", slots)
+				if not k then return nil end
+				local list = dbg.get_tactic_names()[slots[k]]
+				local j = #list > 0 and choose("Side " .. s .. " " .. slots[k], list)
+				return j and { action = "force_tactic", side = s, slot = slots[k], tactic = list[j] }
+			end },
+			{ label = "Map labels on/off", run = function() dbg.labels(); return { info = "Map labels toggled." } end },
+			{ label = "Unit overlays on/off", run = function() dbg.tactics(); return { info = "Unit overlays toggled." } end },
+		})
+	end
+
+	local scenario = wml.variables["wc2_scenario"] or 1
+	local boss = {
+		{ label = "Choose boss (now: " .. (wml.variables["wc2x_boss_force"] or "random") .. ")...", run = function()
+			local kinds = { "random", "lich", "usurper", "wyrm" }
+			local k = choose("Which boss spawns on scenario 5?", kinds)
+			return k and { action = "boss_force", kind = k == 1 and "" or kinds[k] }
+		end },
+		act("Show army scaling", { action = "boss_readout" }),
+		act(string.format("Add 50 campaign kills (now %d)", wc2x.boss_scaling and wc2x.boss_scaling.kills() or 0), { action = "boss_kills", amount = 50 }),
+	}
+	if scenario < 5 then boss[#boss + 1] = act("Skip to the final scenario (win this one)", { action = "boss_skip" }) end
+	if scenario == 5 and not wml.variables["wc2x_boss_id"] then
+		boss[#boss + 1] = act("Spawn the boss now (kill all enemy leaders)", { action = "boss_spawn_now" })
+	end
+	section("Final boss", boss)
+
+	local toggles = {
+		act(toggle_label(vars.wc2x_dbg_gacha_pick, "Gacha: edit roll button"), { action = "gacha_pick" }),
+	}
+	if rawget(_G, "loti") and loti.gem then
+		toggles[#toggles + 1] = act(toggle_label(loti_free_craft_sides[side_num], "LotI free crafting"), { action = "loti_free_craft" })
+	end
+	section("Toggles", toggles)
+	return sections
 end
 
----------------------------------------------------------------------------
--- Main entry — collects action from dialog, returns flat table
----------------------------------------------------------------------------
+-- Shows the panel until the player runs an action or closes it. Returns a flat action table.
 local function collect_action(x, y)
 	local side_num = wesnoth.current.side
-	local unit = wesnoth.units.get(x, y)
-
-	local options = { "AI Director", "Upgrades" }
-	if unit then table.insert(options, "Unit: " .. tostring(unit.name)) end
-	table.insert(options, "Gold: +100")
-	table.insert(options, "Gold: +500")
-	local free_shop_on = wesnoth.sides[side_num].variables["wc2x_dbg_free_shop"]
-	table.insert(options, free_shop_on and "100% Shop/Gacha Discount: ON (click to disable)" or "100% Shop/Gacha Discount: OFF (click to enable)")
-	local gacha_pick_on = wesnoth.sides[side_num].variables["wc2x_dbg_gacha_pick"]
-	table.insert(options, gacha_pick_on and "Gacha Pick Hero/Bonuses: ON (click to disable)" or "Gacha Pick Hero/Bonuses: OFF (click to enable)")
-	table.insert(options, "Final Boss: " .. (wml.variables["wc2x_boss_force"] or "random"))
-	if loti and loti.gem then
-		local label = loti_free_craft_sides[side_num] and "LotI Free Craft: ON (click to disable)" or "LotI Free Craft: OFF (click to enable)"
-		table.insert(options, label)
-	end
-	table.insert(options, "Disable Debug Menu")
-
-	local header = string.format("Side %d — %d gold", side_num, wesnoth.sides[side_num].gold)
-	if unit then
-		header = string.format("%s [%s] (%d,%d)\n%s", unit.name, unit.type, x, y, header)
-	end
-
-	local choice = pick_option("WC3 Debug", header, options)
-
-	if choice == 1 then
-		return collect_ai_action(side_num)
-	elseif choice == 2 then
-		return collect_upgrades_action(side_num)
-	elseif unit and choice == 3 then
-		return collect_unit_action(unit, x, y)
-	else
-		local offset = unit and 3 or 2
-		if choice == offset + 1 then
-			return { action = "gold", side = side_num, amount = 100 }
-		elseif choice == offset + 2 then
-			return { action = "gold", side = side_num, amount = 500 }
-		elseif choice == offset + 3 then
-			return { action = "free_shop" }
-		elseif choice == offset + 4 then
-			return { action = "gacha_pick" }
-		elseif choice == offset + 5 then
-			local scenario = wml.variables["wc2_scenario"] or 1
-			local sub = { "Choose boss (current: " .. (wml.variables["wc2x_boss_force"] or "random") .. ")",
-				"Show army scaling (roster value, key units, kills)",
-				string.format("Add 50 campaign kills (now %d)", wc2x.boss_scaling.kills()) }
-			if scenario < 5 then table.insert(sub, "Skip to final scenario (win this one)") end
-			if scenario == 5 and not wml.variables["wc2x_boss_id"] then table.insert(sub, "Spawn boss now (kill all enemy leaders)") end
-			table.insert(sub, "Back")
-			local pick = pick_option("Final Boss", "Scenario " .. scenario, sub)
-			if pick == 1 then
-				local kinds = { "random", "lich", "usurper", "wyrm" }
-				local k = pick_option("Final Boss", "Which boss spawns on scenario 5:", kinds)
-				if k >= 1 and k <= #kinds then
-					return { action = "boss_force", kind = k == 1 and "" or kinds[k] }
-				end
-			elseif pick == 2 then
-				return { action = "boss_readout" }
-			elseif pick == 3 then
-				return { action = "boss_kills", amount = 50 }
-			elseif sub[pick] and sub[pick]:match("^Skip") then
-				return { action = "boss_skip" }
-			elseif sub[pick] and sub[pick]:match("^Spawn") then
-				return { action = "boss_spawn_now" }
+	local output = string.format("Side %d, %d gold", side_num, wesnoth.sides[side_num].gold)
+	local sec_i, act_i = 1, 1
+	for _round = 1, 100 do
+		local sections = debug_panel.sections(side_num, x, y)
+		local ctx = { sections = sections }
+		local picked
+		local ret = ui.show("debug", ui.layout("debug_dialog.cfg"), function(dialog)
+			dialog.title.label = "WC3 Debug"
+			dialog.note.label = ui.color(ui.RED, "Changes the game for every player. Acts on your side.")
+			dialog.output.label = output
+			local function fill_actions()
+				local sec = sections[dialog.section_list.selected_index or 1]
+				ui.fill_list(dialog.action_list, sec and sec.actions or {}, function(row, a) row.action_text.label = a.label end)
+				if sec and #sec.actions > 0 then dialog.action_list.selected_index = math.min(act_i, #sec.actions) end
+				ctx.actions = sec and sec.actions or {}
 			end
-		else
-			local loti_offset = offset + 5
-			local has_loti = loti and loti.gem
-			if has_loti and choice == loti_offset + 1 then
-				return { action = "loti_free_craft" }
+			ui.fill_list(dialog.section_list, sections, function(row, sec) row.section_text.label = ui.bold(sec.name) end)
+			dialog.section_list.selected_index = math.min(sec_i, #sections)
+			dialog.section_list.on_modified = function() act_i = 1; fill_actions() end
+			fill_actions()
+			ctx.select = function(si, ai)
+				dialog.section_list.selected_index = si
+				act_i = ai or 1
+				fill_actions()
 			end
-			local disable_idx = has_loti and (loti_offset + 2) or (loti_offset + 1)
-			if choice == disable_idx then
-				wc2x_debug_enabled = false
-				msg("Debug menu disabled.")
-				return NO_ACTION
-			end
+		end, function(dialog)
+			sec_i = dialog.section_list.selected_index or 1
+			act_i = dialog.action_list.selected_index or 1
+			local sec = sections[sec_i]
+			picked = sec and sec.actions[act_i]
+		end, ctx)
+		if ret == 2 then
+			wc2x_debug_enabled = false
+			msg("Debug menu disabled.")
+			return NO_ACTION
 		end
+		if ret ~= 1 or not picked then return NO_ACTION end
+		local data = picked.run()
+		if data and data.action then return data end
+		output = data and data.info or output
 	end
 	return NO_ACTION
 end
@@ -530,6 +531,9 @@ end
 ---------------------------------------------------------------------------
 -- Public API
 ---------------------------------------------------------------------------
+-- for tests
+debug_panel._collect, debug_panel._apply = collect_action, apply_action
+
 function debug_panel.show(x, y)
 	local acting_side = wesnoth.current.side
 	local res = wesnoth.sync.evaluate_single(_ "Debug Panel", function()
