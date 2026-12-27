@@ -127,10 +127,10 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
 21. **Blacksmith rules.** (2026-12-27.) Melting destroys the item and forges one random item
     worth at most its points minus 5 (`config.blacksmith_point_loss`). Melting is free, and
     each player can melt 4 items per map (`config.blacksmith_melts_per_map`). An item is
-    unmeltable, shown greyed with "Can't be melted", when no other item is worth that little,
-    so a melt never comes up empty. The blacksmith is one extra castle hex next to the keep each
-    map, placed like the Barracks. Points stay hidden: the dialog says the new item is "a
-    little weaker".
+    unmeltable, shown greyed as "too low quality to melt", when no other item is worth that
+    little, so a melt never comes up empty. The blacksmith is one extra castle hex next to the
+    keep each map, placed like the Barracks. Points stay hidden, but players are told that
+    melting lowers quality.
 22. **UIs keep Wesnoth's standard look.** (2026-12-27.) The mockups
     (https://claude.ai/artifact/VPKgNxWYKMTCHS7EDTLz7J) fix each dialog's shape and flow; GUI2's
     default widget skins stay, with colour only in text.

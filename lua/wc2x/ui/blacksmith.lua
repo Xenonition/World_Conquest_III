@@ -51,7 +51,7 @@ function M.choose(side_num, last)
 
 	local function preshow(dialog)
 		dialog.title.label = _ "Blacksmith"
-		dialog.intro.label = ui.color(ui.MUTED, _ "Melt an item down and forge a random new one from it.")
+		dialog.intro.label = ui.color(ui.MUTED, _ "Melt an item down and forge a random new one from it. Melting lowers the quality: the new item is a little weaker.")
 		dialog.uses.label = string.format(tostring(_ "Melts left this map: %d"), left)
 
 		local function update()
@@ -62,18 +62,18 @@ function M.choose(side_num, last)
 				ctx.can_melt = false
 				return
 			end
-			dialog.melt_card.label = items.card(r.item, not r.ok and _ "Can't be melted: nothing weaker to forge from it." or nil)
+			dialog.melt_card.label = items.card(r.item, not r.ok and _ "This item is too low quality to melt." or nil)
 			ctx.can_melt = r.ok and left > 0
 			dialog.melt_btn.enabled = ctx.can_melt
 			dialog.forge_text.label = r.ok and string.format(tostring(
-				_ "Melting %s destroys it and forges one random new item from it, a little weaker than what went in."), ui.bold(r.item.name))
-				or ui.color(ui.RED, _ "This item can't be melted.")
+				_ "Melting %s destroys it and forges one random new item of lower quality."), ui.bold(r.item.name))
+				or ui.color(ui.RED, _ "This item is too low quality to melt.")
 		end
 
 		ui.fill_list(dialog.melt_list, rows, function(row, r)
 			row.melt_icon.label = r.item.image or "items/chest.png"
 			row.melt_text.label = (r.ok and ui.bold(r.item.name) or ui.color("gray", r.item.name)) .. "\n"
-				.. ui.small(r.ok and ui.color(ui.MUTED, items.kind_label(r.item)) or ui.color(ui.RED, _ "Can't be melted"))
+				.. ui.small(r.ok and ui.color(ui.MUTED, items.kind_label(r.item)) or ui.color(ui.RED, _ "Too low quality to melt"))
 		end)
 		dialog.melt_list.on_modified = update
 

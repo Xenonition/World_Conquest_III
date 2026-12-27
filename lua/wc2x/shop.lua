@@ -172,7 +172,7 @@ function shop.build_upgrade_list(side_num)
 		{ id = "training_ground", name = _ "Training Ground", desc = string.format(tostring(_ "Castle hex: units gain +%d XP per turn"), config.training_ground_xp_per_turn), icon = "icons/potion_red_small.png",
 		  detail = string.format(tostring(_ "Places a special castle hex. Any non-leader unit ending their turn on it gains %d XP. Units that reach max XP will advance automatically."), config.training_ground_xp_per_turn) },
 		{ id = "blacksmith", name = _ "Blacksmith", desc = _ "Melt items into new ones (buy once)", icon = "items/anvil.png",
-		  detail = string.format(tostring(_ "Places a blacksmith hex next to your keep on every map. Right-click it to melt an item from your stash: it is destroyed and a random, slightly weaker item is forged from it. Up to %d melts per map."), config.blacksmith_melts_per_map) },
+		  detail = string.format(tostring(_ "Places a blacksmith hex next to your keep on every map. Right-click it to melt an item from your stash: it is destroyed and a random item of lower quality is forged from it. Up to %d melts per map."), config.blacksmith_melts_per_map) },
 	}
 	for _, def in ipairs(defs) do
 		table.insert(items, {
