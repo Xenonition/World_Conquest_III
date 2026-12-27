@@ -1,6 +1,7 @@
 -- Item popups (0.21 UI revamp): the item card on its own.
 --   pickup(item, finder) -> true to pick up: "Pick up item?" with Leave it / Pick up and a
---     "Don't ask again" box (per computer, in wc2_utils.global_vars.skip_wc3_pickup);
+--     "Don't ask again" box (per computer, wc2_utils.global_vars.skip_pickup_dialog: the same
+--     Wocopedia setting as WC2's pickup question);
 --   remind(item): "What does this item do?", OK only.
 -- Local; callers run them inside evaluate_single. Wired to drops and ground items when those
 -- are built (phase 4).
@@ -41,10 +42,10 @@ end
 
 function M.pickup(item, finder_name)
 	local g = global_vars()
-	if g and g.skip_wc3_pickup then return true end
+	if g and g.skip_pickup_dialog then return true end
 	local ret, dont_ask = show(item, _ "Pick up item?",
 		string.format(tostring(_ "%s found this."), tostring(finder_name or "")), true)
-	if ret == ui.OK and dont_ask and g then g.skip_wc3_pickup = true end
+	if ret == ui.OK and dont_ask and g then g.skip_pickup_dialog = true end
 	return ret == ui.OK
 end
 

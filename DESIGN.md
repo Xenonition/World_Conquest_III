@@ -536,12 +536,15 @@ So far:
   map, counted in side variable `wc3_melts_left` (reset when the castle hexes are placed). The
   hex position is kept in `wc2x_forts_blacksmith` for save/load.
 - **Item popups** (`lua/wc2x/ui/item_popup.lua`): "Pick up item?" (item card, Leave it /
-  Pick up, "Don't ask again" kept per computer in `wc2_utils.global_vars.skip_wc3_pickup`) and
+  Pick up, "Don't ask again" kept per computer in `wc2_utils.global_vars.skip_pickup_dialog`, the Wocopedia setting WC2's pickup question already uses) and
   "What does this item do?". Built and tested; wired in when drops and ground items land.
 - **Alter advancement** (LotI's right-click entry): the "change your last advancement?"
   question is a dialog (`lua/wc2x/ui/respec.lua`, `ui.confirm`) instead of the narrator. The
   answer goes to WML variable `wc3_respec_yes`; on yes, LotI's code gives the experience back
   and the engine's own advancement dialog offers the choices, as before.
+- **Wocopedia** gets a "WC3 Items" section (`lua/wc2x/ui/wocopedia_items.lua`): slots and
+  the stash, every item's card (from `items.card`, sorted by name), effects explained, the
+  blacksmith. WC2's artifact page stays until artifacts are converted.
 - **Sending:** `items.send` moves one copy between two human sides' stashes, with a chat line.
 - **Counter-attack choice** (was LotI's "Select weapons for retaliation"): unticked attacks
   get `defense_weight=0` through one `[object] wc3_retaliation=yes`, so the engine keeps it

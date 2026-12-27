@@ -63,6 +63,7 @@ wc2x.items = wesnoth.dofile("./wc2x/items.lua")
 wc2x.items.init()
 -- LotI's Alter advancement asks through this (loti/utils/global_events.cfg)
 wc2x.respec_confirm = wesnoth.dofile("./wc2x/ui/respec.lua").confirm
+wc2x.wocopedia_item_pages = wesnoth.dofile("./wc2x/ui/wocopedia_items.lua")
 
 wc2_scenario = wesnoth.dofile("./campaign/scenario.lua")
 wesnoth.dofile("./campaign/autorecall.lua")

@@ -165,6 +165,17 @@ function wesnoth.wml_actions.wc2_show_wocopedia(cfg)
 			end
 		end
 
+		-- WC3 items (0.21 UI revamp, ADR 0002): how they work, every item's card, effect rules
+		if show_help_artifacts and wc2x and wc2x.items then
+			local pages = wc2x.wocopedia_item_pages(wc2x.items, wc2x.config)
+			local node, page = root_node:add_help_page { title = pages[1].title }
+			page.label_content.marked_up_text = make_caption(pages[1].title) .. "\n\n" .. pages[1].text
+			for i = 2, #pages do
+				local sub_page = select(2, node:add_help_page { title = pages[i].title, node_type = "subcategory" })
+				sub_page.label_content.marked_up_text = make_caption(pages[i].title) .. "\n\n" .. pages[i].text
+			end
+		end
+
 		if show_help_artifacts then
 			local str_not_for_enemies = _ " (not available for enemies)"
 			local str_not_for_players = _ " (not available for players)"
