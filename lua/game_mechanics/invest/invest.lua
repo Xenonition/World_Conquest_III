@@ -110,6 +110,7 @@ function wc2_invest.invest()
 	local heroes_available = generate_hero_pool(5)
 	local trainings_available = wc2_training.list_available(side_num, {2,3,4,5,6})
 	local gold_available = true
+	local picked_name
 	for i = 1,2 do
 		local res = wesnoth.sync.evaluate_single(_"WC2 Invest", function()
 			return wc2_show_invest_dialog {
@@ -117,8 +118,10 @@ function wc2_invest.invest()
 				heroes_available = heroes_available,
 				trainings_available = trainings_available,
 				gold_available = gold_available,
+				pick_number = i, pick_total = 2, picked_name = picked_name,
 			}
 		end)
+		picked_name = res.name
 		if res.pick == "gold" then
 			wc2_invest.do_gold()
 			gold_available = nil

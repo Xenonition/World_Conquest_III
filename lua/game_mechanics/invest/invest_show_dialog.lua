@@ -1,6 +1,6 @@
 local _ = wesnoth.textdomain 'wesnoth-wc'
 
-local dialog_wml = wml.load "~add-ons/wc2-extras/gui/invest_dialog.cfg"
+local ui = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/common.lua")
 
 function wc2_show_invest_dialog_impl(dialog_args)
 	local side_num = wesnoth.current.side
@@ -20,6 +20,14 @@ function wc2_show_invest_dialog_impl(dialog_args)
 	local index_map = {}
 
 	local function preshow(dialog)
+		-- which of the two picks this is, and what the first one was (0.21 UI revamp)
+		if dialog_args.pick_number then
+			local t = string.format(tostring(_ "Invest: pick %d of %d"), dialog_args.pick_number, dialog_args.pick_total or 2)
+			if dialog_args.picked_name then
+				t = t .. "   " .. ui.small(ui.color(ui.MUTED, string.format(tostring(_ "(you took: %s)"), tostring(dialog_args.picked_name))))
+			end
+			dialog.title.label = t
+		end
 
 		local details = dialog.details
 		local root_node = dialog.left_tree
@@ -55,7 +63,7 @@ function wc2_show_invest_dialog_impl(dialog_args)
 				icon = "items/gold-coins-small.png",
 				name = _ "View Current Bonuses",
 				desc = du.gray(tostring(_ "Your team's acquired bonuses")),
-				result = { pick = "status" }
+				result = { pick = "status", name = "" }
 			}
 			page.info_label.label = du.build_invest_summary(side_num)
 		end
@@ -74,7 +82,7 @@ function wc2_show_invest_dialog_impl(dialog_args)
 					icon = artifact_info.icon,
 					name = artifact_info.name,
 					desc = wc2_color.tc_text(artifact_info.description),
-					result = { pick = "item", type=v }
+					result = { pick = "item", type=v, name = tostring(artifact_info.name) }
 				}
 				page.info_label.label = artifact_info.info
 			end
@@ -90,7 +98,7 @@ function wc2_show_invest_dialog_impl(dialog_args)
 						page_type = "hero",
 						icon = wc2_color.tc_image(unit_type.image),
 						name = unit_type.name,
-						result = { pick = "hero", type = v }
+						result = { pick = "hero", type = v, name = tostring(unit_type.name) }
 					}
 					page.unit_info.unit = unit_type
 				end
@@ -114,7 +122,7 @@ function wc2_show_invest_dialog_impl(dialog_args)
 					icon = training_info.image,
 					name = title,
 					desc = desc,
-					result = { pick = "training", type=v }
+					result = { pick = "training", type=v, name = tostring(title) }
 				}
 				page.info_label.label  = wc2_color.tc_text("<big>" .. _ "Before:" .. "</big>\n") .. train_message_before.message .. wc2_color.tc_text("\n<big>" .. _ "After:" .. "</big>\n") .. train_message.message
 			end
@@ -132,7 +140,7 @@ function wc2_show_invest_dialog_impl(dialog_args)
 				icon = supplies_image,
 				name = _"Stock up supplies",
 				desc = supplies_text,
-				result = { pick = "gold" }
+				result = { pick = "gold", name = tostring(_ "Stock up supplies") }
 			}
 
 			page.info_label.label = _"Gives 70 gold and places a village on your keep."
@@ -150,8 +158,7 @@ function wc2_show_invest_dialog_impl(dialog_args)
 		root_node.on_modified = set_result
 		set_result()
 	end
-	local d_wml = wml.get_child(dialog_wml, 'resolution')
-	local d_res = gui.show_dialog(d_wml, preshow)
+	local d_res = ui.show("invest", ui.layout("invest_dialog.cfg"), preshow, nil, { index_map = index_map })
 	return d_res, res
 end
 

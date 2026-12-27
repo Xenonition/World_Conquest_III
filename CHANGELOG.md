@@ -24,6 +24,7 @@
   Right-click it to melt up to 4 items per map; each becomes a random item of lower
   quality. Items already at the lowest quality can't be melted.
 - The mercenary camp shows its three offers side by side.
+- Invest shows which of your two picks you're on, and what you took first.
 - Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep
   the LotI_Era add-on installed for them).
 
