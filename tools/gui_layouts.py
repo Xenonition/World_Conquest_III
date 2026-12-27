@@ -56,7 +56,20 @@ def merc():
         "Mercenary camp (lua/wc2x/poi.lua): three offers side by side; hire one or leave.", body)
 
 
-LAYOUTS = [unit_finder, blacksmith, merc]
+def item_popup():
+    toggle = '[toggle_button]\nid = "dont_ask"\ndefinition = "default"\nlabel = _ "Don\'t ask again"\n[/toggle_button]'
+    body = grid(
+        title_row(),
+        row(cell(label("intro"))),
+        row(fill(grid(row(cell(image("item_image")), fill(scroll("item_card"))))), grow=1),
+        row(hbox(toggle, button("cancel", "Leave it"), button("ok", "Pick up"), align="right")),
+    )
+    return "item_popup_dialog.cfg", dialog(
+        "Item popup (lua/wc2x/ui/item_popup.lua): pick up an item, or remind what one does.",
+        body, width=640, height=520)
+
+
+LAYOUTS = [unit_finder, blacksmith, merc, item_popup]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")

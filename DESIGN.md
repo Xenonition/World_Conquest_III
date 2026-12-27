@@ -535,6 +535,9 @@ So far:
   forge shows "too low quality to melt"; the dialog says melting lowers quality, never by how much. `config.blacksmith_melts_per_map` (4) melts per player per
   map, counted in side variable `wc3_melts_left` (reset when the castle hexes are placed). The
   hex position is kept in `wc2x_forts_blacksmith` for save/load.
+- **Item popups** (`lua/wc2x/ui/item_popup.lua`): "Pick up item?" (item card, Leave it /
+  Pick up, "Don't ask again" kept per computer in `wc2_utils.global_vars.skip_wc3_pickup`) and
+  "What does this item do?". Built and tested; wired in when drops and ground items land.
 - **Sending:** `items.send` moves one copy between two human sides' stashes, with a chat line.
 - **Counter-attack choice** (was LotI's "Select weapons for retaliation"): unticked attacks
   get `defense_weight=0` through one `[object] wc3_retaliation=yes`, so the engine keeps it
