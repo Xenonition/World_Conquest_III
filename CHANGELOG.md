@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The add-on is now called World_Conquest_III (it was wc2-extras). Delete the old
+  `wc2-extras` folder from your add-ons and install the new one.
+
 - LotI is now built into World Conquest III. Switch off the LotI Modification in the lobby
   and remove the LotI_Era add-on; WC3 stops with a message if the modification is on, and
   warns if the add-on is still installed. Everything LotI does plays as it did online.
