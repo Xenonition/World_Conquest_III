@@ -18,6 +18,8 @@
   which attacks the unit counter-attacks with. Item cards list exactly what each item does.
 - The shop is split into tabs (Items, Training, Heroes, Upgrades) and also sells new-style
   items, which go to your stash.
+- The unit finder is one screen: search by ability, trait or item, sort by XP, HP or moves
+  left, then "Go to" the unit.
 - Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep
   the LotI_Era add-on installed for them).
 

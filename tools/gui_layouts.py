@@ -1,0 +1,54 @@
+"""Writes the generated GUI2 layouts in gui/. Run from the repo root: python tools/gui_layouts.py
+Each function returns (file name, layout text)."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+from gui_gen import (button, cell, dialog, fill, grid, hbox, image, label, listbox, menu, row,  # noqa: E402
+                     scroll, textbox, title_row)
+
+
+def unit_finder():
+    tag_list = listbox("tag_list", "tag_panel", cell(label("tag_text"), grow=1))
+    unit_cols = [cell(image("unit_icon", "u_icon")), cell(label("unit_name"), grow=1)]
+    for c in ("where", "xp", "hp", "mp"):
+        unit_cols.append(cell(label("unit_" + c)))
+    unit_list = listbox("unit_list", "unit_panel", *unit_cols)
+    body = grid(
+        title_row(),
+        row(hbox(label("mode_label"), menu("mode", ["Abilities", "Traits", "Items"]),
+                 label("search_label"), textbox("search"),
+                 label("sort_label"), menu("sort", ["XP", "HP", "MP"]))),
+        row(fill(grid(row(fill(tag_list, grow=1), fill(unit_list, grow=3)))), grow=1),
+        row(hbox(label("status"), button("goto_btn", "Go to", 1), button("cancel", "Close"), align="right")),
+    )
+    return "unit_finder_dialog.cfg", dialog(
+        "Unit finder (lua/wc2x/unit_finder.lua): search your units by ability, trait or item; sort by XP, HP, MP.",
+        body, linked_groups=("u_icon",))
+
+
+def blacksmith():
+    stash = listbox("melt_list", "melt_panel", cell(image("melt_icon", "m_icon")), cell(label("melt_text"), grow=1))
+    body = grid(
+        title_row(),
+        row(cell(label("intro"))),
+        row(fill(grid(row(fill(stash, grow=1), fill(scroll("melt_card"), grow=1),
+                          fill(grid(row(fill(scroll("forge_text"))),
+                                    row(cell(image("result_icon"))),
+                                    row(cell(label("result_text")))), grow=1)))), grow=1),
+        row(hbox(label("uses"), button("melt_btn", "Melt and forge", 1), button("cancel", "Close"), align="right")),
+    )
+    return "blacksmith_dialog.cfg", dialog(
+        "Blacksmith (lua/wc2x/ui/blacksmith.lua): melt a stash item, forge a random weaker one.",
+        body, linked_groups=("m_icon",))
+
+
+LAYOUTS = [unit_finder, blacksmith]
+
+if __name__ == "__main__":
+    root = os.path.join(os.path.dirname(__file__), "..", "gui")
+    for fn in LAYOUTS:
+        name, text = fn()
+        with open(os.path.join(root, name), "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        print("wrote gui/" + name)

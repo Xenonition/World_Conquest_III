@@ -25,6 +25,7 @@ mklink /J "<scratch>\data\add-ons\wc2-extras" "<worktree>"
 | `wc3_gui_smoke` | Every `gui/*.cfg` dialog layout builds |
 | `wc3_ui_gacha` | Gacha: debug button opens the editor; hero type, bonus filter, add/remove, accept |
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
+| `wc3_ui_unit_finder` | Unit finder: ability and item search, XP / HP / MP sort, Go to |
 | `wc3_ui_unit_items` | Unit items dialog: equip, counter-attack ticks through a rebuild, book, filter, send, replace |
 
 A pass needs exit code 0 **and** "all checks passed" in the test's log: an error inside a

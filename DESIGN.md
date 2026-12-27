@@ -485,8 +485,11 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
 - **Retrain** (right-click menu): on a unit recruited this turn, re-roll its training for 50%
   of its recruit cost (`retrain_cost_pct`), as often as the player can pay. It replaces the
   recruit-and-dismiss loop players used to fish for good training; veterans can't be re-rolled.
-- **Unit Finder** (right-click menu): lists traits and abilities across your units, then
-  the units that have a chosen one; picking a unit scrolls to it and selects it.
+- **Unit Finder** (right-click, "Find a unit..."; `lua/wc2x/unit_finder.lua`): one dialog.
+  Search your units on the map by ability, trait or equipped item (with a name filter), pick
+  one from the list on the left, and the matching units show on the right with position, XP,
+  HP and MP. Sort by XP (closest to levelling first), HP (most wounded first) or MP (most moves
+  left first). "Go to" scrolls to the unit and selects it.
 - **Debug panel** (hidden): enabled from Wocopedia → Settings → "Enable detailed logging".
   Grants gold, XP, stats, any buff from the buff pool, upgrades; inspects and forces AI
   director tactics; toggles a per-side 100% shop/gacha discount and LotI free crafting. A per-side
