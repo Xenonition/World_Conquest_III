@@ -2,8 +2,11 @@
 -- units, and WC2's one artifact per enemy side).
 --   * Carrying: an enemy unit of level 1+ that is recruited carries an item with
 --     config.enemy_item_chance[scenario] %, then another with config.enemy_item_extra_chance %
---     each, up to its slots. Rolled by drop_weight from items worth at most
---     config.enemy_item_max_points[scenario], equipped like a player's (first attack that fits).
+--     each, up to its slots. Rolled by drops.weight (drop_weight scaled toward the scenario's
+--     config.item_points_target) from items worth at most config.enemy_item_max_points[scenario],
+--     equipped like a player's (first attack that fits).
+--   * Quest rewards (drops.reward): ruins, caravans and bonus points roll the same way from
+--     every item, consumables included, into the finder's stash.
 --   * Dropping: when an enemy carrying items dies, config.enemy_item_drop_chance % that one of
 --     them (picked at random) drops on its hex. The rest are lost with it.
 -- A dropped item lies there as a map
@@ -27,20 +30,60 @@ local function is_enemy_side(side_num)
 	return not (vars.wc3_is_neutral or vars.wc3_is_dawnbreaker)
 end
 
+local function by_scenario(list)
+	if type(list) ~= "table" then return tonumber(list) or 0 end
+	local n = wc2_scenario.scenario_num and wc2_scenario.scenario_num() or 1
+	return list[math.min(math.max(n, 1), #list)] or 0
+end
+
+-- An item's roll weight: its drop weight, scaled toward this scenario's target points (see
+-- config.item_points_target). Whole numbers, so the roll stays integer.
+function drops.weight(item)
+	local w = tonumber(item.drop_weight) or 0
+	if w <= 0 then return 0 end
+	local target = config and config.item_points_target and by_scenario(config.item_points_target)
+	if not target or target <= 0 then return w * 1000 end
+	local d = ((tonumber(item.points) or 0) - target) / (config.item_points_spread or 12)
+	return math.max(1, math.floor(w * 1000 / (1 + d * d) + 0.5))
+end
+
 -- A weighted random item id; accept(item) narrows the choice. Synced code only.
 function drops.roll(accept)
-	local ids, total = {}, 0
+	local ids, weights, total = {}, {}, 0
 	for id, item in pairs(items.catalog()) do
 		if (tonumber(item.drop_weight) or 0) > 0 and (not accept or accept(item)) then ids[#ids + 1] = id end
 	end
 	byte_order.sort(ids) -- pairs() order differs between clients, and plain sort by locale
-	for _i, id in ipairs(ids) do total = total + tonumber(items.get(id).drop_weight) end
+	for i, id in ipairs(ids) do
+		weights[i] = drops.weight(items.get(id))
+		total = total + weights[i]
+	end
 	if total <= 0 then return nil end
 	local r = mathx.random(total)
-	for _i, id in ipairs(ids) do
-		r = r - tonumber(items.get(id).drop_weight)
+	for i, id in ipairs(ids) do
+		r = r - weights[i]
 		if r <= 0 then return id end
 	end
+end
+
+-- A quest reward (ruins, caravans, bonus points): a scaled roll from every item, books
+-- included, straight to side_num's stash, with a message. Returns the id, or nil if nothing
+-- could roll. Synced code only.
+function drops.reward(side_num, x, y)
+	local id = drops.roll()
+	if not id then return nil end
+	local item = items.get(id)
+	items.give(side_num, id)
+	wesnoth.wml_actions.message {
+		speaker = "narrator", caption = item.name, image = item.image,
+		message = tostring(item.flavour or "") .. "\n\n"
+			.. tostring(_ "It goes to your stash: equip it from a unit's Items menu."),
+	}
+	if x and y then
+		wesnoth.interface.float_label(x, y, string.format(tostring(_ "%s: to your stash"), tostring(item.name)), "224,189,106")
+	end
+	wesnoth.allow_undo(false)
+	return id
 end
 
 -- Puts item id on the ground at x,y. Synced code only.
@@ -49,12 +92,6 @@ function drops.place(x, y, id, owner)
 		x = x, y = y, image = items.get(id).image, z_order = 20,
 		wml.tag.variables { wc3_item = id, wc3_owner = owner },
 	}
-end
-
-local function by_scenario(list)
-	if type(list) ~= "table" then return tonumber(list) or 0 end
-	local n = wc2_scenario.scenario_num and wc2_scenario.scenario_num() or 1
-	return list[math.min(math.max(n, 1), #list)] or 0
 end
 
 -- Gives an enemy unit its items (see the top of this file). Synced code only.

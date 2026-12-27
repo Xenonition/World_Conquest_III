@@ -80,6 +80,12 @@ config.enemy_item_extra_chance = 30
 config.enemy_item_max_points = { 25, 35, 45, 60, 60 }
 -- % chance an enemy carrying items drops one of them (picked at random) when it dies
 config.enemy_item_drop_chance = 50
+-- Item rolls scale with the campaign (enemy items and quest rewards: ruins, caravans, bonus
+-- points): an item's drop weight is multiplied by 1 / (1 + ((points - target) / spread)^2),
+-- target by scenario. So scenario 1 mostly rolls items near 10 points, scenario 5 near 42;
+-- far-off items stay possible, just rare (60 points in scenario 1: about 1/18 the weight).
+config.item_points_target = { 10, 18, 26, 34, 42 }
+config.item_points_spread = 12
 config.wc3_item_price_base = 20
 config.wc3_item_price_per_point = 2
 

@@ -21,6 +21,30 @@ t.run(function()
 	end
 	t.check(not seen_zero, "never rolls a drop_weight 0 item")
 
+	-- the roll scales with the campaign: scenario 1 favours cheap items, scenario 5 dear ones
+	local scen = 1
+	rawset(_G, "wc2_scenario", { is_human_side = function(s) return s == 1 end, scenario_num = function() return scen end })
+	local cheap, dear = { points = 10, drop_weight = 1 }, { points = 50, drop_weight = 1 }
+	t.check(drops.weight(cheap) > 10 * drops.weight(dear), "scenario 1: a 10-point item outweighs a 50-point one 10x")
+	local function avg_points(n)
+		local sum = 0
+		for _ = 1, n do sum = sum + (tonumber(items.get(drops.roll()).points) or 0) end
+		return sum / n
+	end
+	local early = avg_points(300)
+	scen = 5
+	t.check(drops.weight(dear) > drops.weight(cheap), "scenario 5: the 50-point item outweighs the 10-point one")
+	local late = avg_points(300)
+	t.note(string.format("average rolled points: scenario 1 %.1f, scenario 5 %.1f", early, late))
+	t.check(late > early + 10, "later scenarios roll dearer items")
+	scen = 1
+
+	-- a quest reward goes to the stash
+	local before = #items.stash(1)
+	local got = drops.reward(1, 3, 3)
+	t.check(got and #items.stash(1) == before + 1, "a quest reward lands in the stash")
+	for _ = 1, #items.stash(1) - before do items.take(1, items.stash(1)[#items.stash(1)]) end
+
 	-- 1. a recruited level 2 enemy carries items, as many as its slots at 100%, none over the cap
 	wesnoth.units.create({ type = "Spearman", side = 1, id = "hero" }):to_map(4, 4)
 	wesnoth.units.create({ type = "Orcish Warrior", side = 2, id = "foe" }):to_map(4, 5)

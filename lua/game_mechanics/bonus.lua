@@ -115,7 +115,14 @@ on_event("wc2_drop_pickup", function(ec)
 			bonus_subtype = nil
 		end
 	end
-	if bonus_type == 2 then
+	if bonus_type == 2 and wc3 and wc3.item_drops then
+		-- WC3: any item, scaled to the campaign (the map's pre-picked artifact is ignored)
+		wesnoth.wml_actions.message { x = ec.x1, y = ec.y1, message = _ "Hey, I found some treasure!" }
+		bonus.remove_current_item(ec)
+		if not wc3.item_drops.reward(side_num, ec.x1, ec.y1) then
+			bonus.found_artifact(ec, tonumber(bonus_subtype or bonus.get_random_item()))
+		end
+	elseif bonus_type == 2 then
 		bonus_subtype = bonus_subtype or bonus.get_random_item()
 		bonus.found_artifact(ec, tonumber(bonus_subtype))
 	elseif bonus_type == 3 then

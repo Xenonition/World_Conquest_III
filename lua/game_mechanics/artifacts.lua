@@ -278,13 +278,6 @@ function artifacts.fresh_artifacts_list(for_type)
 	return res
 end
 
--- WC3: a random artifact id that may still roll (see fresh_artifacts_list), or nil if none
-function artifacts.random_artifact(for_type)
-	local ids = artifacts.fresh_artifacts_list(for_type)
-	if #ids == 0 then return nil end
-	return ids[mathx.random(#ids)]
-end
-
 function artifacts.is_retired(id)
 	local a = artifacts.get_artifact(id)
 	return a ~= nil and stringx.map_split(a.not_available or "").retired ~= nil

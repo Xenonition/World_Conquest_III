@@ -411,21 +411,18 @@ function poi.spawn_ruin_guardian(x, y, side_num)
 	return false
 end
 
--- Gold, or (half the time) an artifact dropped at (x, y) and owned by side_num
+-- Gold, or (half the time) an item for side_num's stash, scaled to the campaign
+-- (wc3.item_drops.reward)
 function poi.ruins_reward(side_num, x, y)
 	local config = poi.config
 	local scenario_num = wc2_scenario.scenario_num()
-	if mathx.random(2) == 1 and wc2_artifacts then
-		local artifact_id = wc2_artifacts.random_artifact()
-		if artifact_id then
-			wesnoth.wml_actions.message {
-				speaker = "narrator", caption = _ "Guarded Hoard",
-				message = _ "The guardian falls, and its hoard yields a relic of power!",
-				image = "items/chest.png",
-			}
-			wc2_artifacts.place_item(x, y, artifact_id, side_num)
-			return
-		end
+	if mathx.random(2) == 1 and wc3.item_drops then
+		wesnoth.wml_actions.message {
+			speaker = "narrator", caption = _ "Guarded Hoard",
+			message = _ "The guardian falls, and its hoard yields a relic of power!",
+			image = "items/chest.png",
+		}
+		if wc3.item_drops.reward(side_num, x, y) then return end
 	end
 	local base = config.poi_gold_reward_base
 	local per_sc = config.poi_gold_reward_per_scenario
@@ -600,10 +597,6 @@ on_event("moveto", function()
 	-- castle or keep, as the base terrain or an overlay (e.g. "Ch", "Kh", "Gg^Cov")
 	if not (terrain:match("^[CK]") or terrain:match("%^[CK]")) then return end
 
-	-- artifact rewards are dropped next to the side's leader (like invest items), so the player
-	-- picks who carries it; without a leader they drop on the arrival hex
-	local leader = wesnoth.units.find_on_map({ canrecruit = true, side = u.side })[1]
-
 	local config = poi.config
 	local side = wesnoth.sides[u.side]
 	local scenario_num = wc2_scenario.scenario_num()
@@ -619,20 +612,13 @@ on_event("moveto", function()
 			message = string.format(tostring(_ "The caravan reached safety! The merchants pay you %d gold for your protection."), gold),
 			image = "units/human-peasants/ruffian.png",
 		}
-	elseif roll <= weights.gold + weights.artifact and wc2_artifacts then
-		local artifact_id = wc2_artifacts.random_artifact()
-		if artifact_id then
-			wesnoth.wml_actions.message {
-				speaker = "narrator", caption = _ "Caravan Arrived!",
-				message = _ "The caravan reached safety! The merchants reward you with a rare artifact.",
-				image = "units/human-peasants/ruffian.png",
-			}
-			if leader then
-				wc3.placement.artifact_to_leader(leader, artifact_id)
-			else
-				wc2_artifacts.place_item(cx.x1, cx.y1, artifact_id, u.side)
-			end
-		else
+	elseif roll <= weights.gold + weights.artifact and wc3.item_drops then
+		wesnoth.wml_actions.message {
+			speaker = "narrator", caption = _ "Caravan Arrived!",
+			message = _ "The caravan reached safety! The merchants reward you with a rare item.",
+			image = "units/human-peasants/ruffian.png",
+		}
+		if not wc3.item_drops.reward(u.side, cx.x1, cx.y1) then
 			local gold = config.caravan_gold_reward_base + (scenario_num * config.caravan_gold_reward_per_scenario)
 			side.gold = side.gold + gold
 			wesnoth.wml_actions.message {
