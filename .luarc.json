@@ -20,7 +20,9 @@
       "lua/optional_mechanics",
       "lua/shared_utils",
       "lua/on_event.lua",
-      "lua/main.lua"
+      "lua/main.lua",
+      "loti",
+      "tests"
     ]
   },
   "diagnostics": {
@@ -42,7 +44,8 @@
       "wc2_show_invest_dialog",
       "wc2_show_invest_dialog_impl",
       "wc3",
-      "std_print"
+      "std_print",
+      "loti"
     ],
     "disable": [
       "lowercase-global"

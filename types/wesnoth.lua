@@ -17,6 +17,10 @@
 ---@field interface wesnoth.interface
 ---@field units wesnoth.units_module
 ---@field sync wesnoth.sync
+---@field effects table<string, fun(u: wesnoth.unit, cfg: table)> custom [effect] apply_to= handlers
+---@field paths table
+---@field audio table
+---@field wml_conditionals table<string, fun(cfg: table): boolean>
 wesnoth = {}
 
 ---@param path string
@@ -51,6 +55,9 @@ function wesnoth.add_known_unit(type_id) end
 
 ---@class wesnoth.scenario_info
 ---@field turns integer
+---@field difficulty string
+---@field resources table[]
+---@field modifications table[]
 
 -----------------------------------------------------------
 -- Sides
@@ -63,8 +70,12 @@ function wesnoth.add_known_unit(type_id) end
 ---@field recruit string[] Array of unit type IDs (NOT a comma-separated string)
 ---@field variables table<string, any>
 ---@field name string
+---@field controller string "human"|"ai"|"null"
+---@field team_name string
+---@field num_villages integer
 
 ---@class wesnoth.sides
+---@field is_enemy fun(a: integer, b: integer): boolean
 ---@field find fun(filter: table): wesnoth.side[]
 local _sides = {}
 
@@ -89,6 +100,26 @@ function _units.find_on_map(filter) end
 ---@return wesnoth.unit
 function _units.create(cfg) end
 
+---@param filter table
+---@return wesnoth.unit[]
+function _units.find_on_recall(filter) end
+
+---@param u wesnoth.unit
+---@param terrain string terrain code
+---@return integer
+function _units.movement_on(u, terrain) end
+
+---@param u wesnoth.unit
+---@param category string
+---@param modification table
+---@param write_to_mods boolean?
+function _units.add_modification(u, category, modification, write_to_mods) end
+
+---@param u wesnoth.unit
+---@param terrain string terrain code
+---@return integer
+function _units.chance_to_be_hit(u, terrain) end
+
 ---@class wesnoth.unit
 ---@field x integer
 ---@field y integer
@@ -104,7 +135,36 @@ function _units.create(cfg) end
 ---@field max_moves integer
 ---@field variables table<string, any>
 ---@field __cfg table
+---@field id string
+---@field cost integer
+---@field status table<string, boolean>
+---@field advances_to string[]
+---@field attacks wesnoth.attack_type[]
 local _unit = {}
+
+---@param x? integer|wesnoth.location
+---@param y? integer
+---@param fire_event? boolean
+function _unit:to_map(x, y, fire_event) end
+
+---@param filter table
+---@param loc any?
+---@return boolean
+function _unit:matches(filter, loc) end
+
+---@param filter table
+---@param category string?
+function _unit:remove_modifications(filter, category) end
+
+---@param damage_type string
+---@param attacker boolean?
+---@param loc any?
+---@return integer resistance in percent (blade 20 = takes 80%)
+function _unit:resistance_against(damage_type, attacker, loc) end
+
+---@param terrain string terrain code
+---@return integer
+function _unit:movement_on(terrain) end
 
 ---@param category string
 ---@param modification table
@@ -128,6 +188,11 @@ function _unit:erase() end
 ---@field alignment string "lawful"|"neutral"|"chaotic"|"liminal"
 ---@field advances_to string[]
 ---@field attacks wesnoth.attack_type[]
+---@field icon string
+---@field id string
+---@field variation_name string
+---@field variations table<string, wesnoth.unit_type>
+---@field __cfg table
 
 ---@class wesnoth.attack_type
 ---@field description string
@@ -135,6 +200,7 @@ function _unit:erase() end
 ---@field number integer
 ---@field type string
 ---@field range string "melee"|"ranged"
+---@field name string
 
 ---@class wesnoth.race
 ---@field name string
@@ -157,12 +223,14 @@ function _map.get_adjacent_hexes(x, y) end
 ---@return wesnoth.location[]
 function _map.find(filter) end
 
----@param loc1 wesnoth.location|integer
----@param loc2 wesnoth.location|integer
+---@param loc1 wesnoth.location|wesnoth.unit|integer
+---@param loc2 wesnoth.location|wesnoth.unit|integer
+---@param x2? integer
+---@param y2? integer
 ---@return integer
-function _map.distance_between(loc1, loc2) end
+function _map.distance_between(loc1, loc2, x2, y2) end
 
----@param loc wesnoth.location
+---@param loc wesnoth.location|integer[]
 ---@param side integer
 ---@param fire_event boolean?
 function _map.set_owner(loc, side, fire_event) end
@@ -175,6 +243,7 @@ function _map.set_owner(loc, side, fire_event) end
 ---@field playable_width integer
 ---@field playable_height integer
 ---@field border_size integer
+---@field on_board fun(self: wesnoth.map_proxy, x: integer|wesnoth.location, y?: integer): boolean
 ---@field [wesnoth.location] string Terrain code at location
 
 -----------------------------------------------------------
@@ -197,7 +266,24 @@ function _iface.remove_item(x, y, name) end
 ---@param x integer
 ---@param y integer
 ---@param text string
-function _iface.float_label(x, y, text) end
+---@param color string?
+function _iface.float_label(x, y, text, color) end
+
+---@param speaker string
+---@param message? string
+function _iface.add_chat_message(speaker, message) end
+
+---@return integer
+function _iface.get_viewing_side() end
+
+---@return wesnoth.unit?
+function _iface.get_displayed_unit() end
+
+---@return boolean
+function _iface.is_skipping_messages() end
+
+---@param ... any
+function _iface.game_display(...) end
 
 -----------------------------------------------------------
 -- Game events
@@ -208,8 +294,12 @@ local _events = {}
 
 ---@param name string
 ---@param func fun(ec: wesnoth.event_context)
+---@param priority? number
 ---@return function
-function _events.add_repeating(name, func) end
+function _events.add_repeating(name, func, priority) end
+
+---@param cfg table
+function _events.add(cfg) end
 
 ---@param name string
 ---@param x integer?
@@ -224,10 +314,13 @@ function _events.fire(name, x, y) end
 ---@class wesnoth.sync
 local _sync = {}
 
----@param description string
----@param func fun(): table
+---@param description string|function
+---@param func? fun(): table
+---@param ai_func? fun(): table
+---@param side? integer
 ---@return table
-function _sync.evaluate_single(description, func) end
+---@overload fun(func: function, ai_func?: function, side?: integer): table
+function _sync.evaluate_single(description, func, ai_func, side) end
 
 -----------------------------------------------------------
 -- WML actions (partial — add as needed)
@@ -247,6 +340,7 @@ function _sync.evaluate_single(description, func) end
 ---@field wc2_objectives fun(cfg: table)
 ---@field wc2_set_recall_cost fun(cfg: table)
 ---@field wc2_fix_colors fun(cfg: table)
+---@field [string] fun(cfg: table) any WML action: wesnoth.wml_actions.<tag>{...}
 wesnoth.wml_actions = {}
 
 -----------------------------------------------------------

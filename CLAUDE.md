@@ -26,8 +26,9 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
 ## Checks
 
 - `luacheck lua` — compare the warning total with master (currently 36); new code adds none.
-- `lint.bat` also runs lua-language-server; its stubs lack many Wesnoth APIs (4-argument
-  `evaluate_single`, `synced_state`, `add_chat_message`…), so judge it as a diff against master.
+- `lint.bat` also runs lua-language-server over `lua/` minus `loti/` and `tests/`, with the
+  1.18 API stubs in `types/` (currently 33 warnings). Judge it as a diff against master; when a
+  warning is a missing or wrong stub, fix the stub against the 1.18 source.
 - Verify every engine API, WML key and special against the 1.18 source or wiki before using
   it (`D:/SteamLibrary/steamapps/common/wesnoth/data/` for WML/macros, GitHub branch `1.18`
   for C++). Silent no-ops are common.
