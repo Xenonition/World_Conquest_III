@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: Pyromancer's Ring with the Pyromancer's Sword gave a 0-4 fireball; it is 11-4 as in
+  LotI (the port had read its damage as a +11% bonus to other attacks).
+
 ## 0.23.0 — 2026-12-28
 
 - Multiplayer: closed possible out-of-sync causes. Some random picks sorted their options

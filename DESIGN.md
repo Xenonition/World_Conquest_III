@@ -872,6 +872,10 @@ warnings: `ICON_THREE`, `ICON_FOUR`, `IMAGE_ONE`, `WC2_CAMPAIGN_NEW`, `WC2_SCENA
 
 - Deferred design: a story-driven unit mechanic.
 - Boss art: custom sprites and portraits to replace the placeholders.
-- Unconfirmed bug: an artifact from a WC2 bonus point (and the bonus point) reportedly
-  disappeared after save and load. Not reproduced; no code path that clears items on load
-  was found. Needs the scenario, turn and save to investigate.
+- Deferred bug, likely base WC2 or the engine: a player keep with a short castle. A 2p
+  scenario 1 map (0.23.0) gave player 2 two castle hexes instead of four; the engine's
+  generator places castle_size − 1 (4) around every keep, so a later step overwrote two with
+  Hh^Fmw. WC3's map generation is base WC2's apart from resource ids, side setup and
+  scenario 5's ending, so the cause is upstream; not found. A guarantee was written and
+  dropped: fix it at the cause. (The bonus-point artifact report is closed: those items go
+  straight to the stash since 0.21.0.)
