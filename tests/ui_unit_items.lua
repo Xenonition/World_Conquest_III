@@ -73,7 +73,6 @@ local function run_tests()
 	end
 	u = wesnoth.units.get(5, 5)
 	check(bow_weight(u) == 0, "bow defense_weight 0, got " .. tostring(bow_weight(u)))
-	wesnoth.wml_actions.update_stats { id = u.id }
 	u:transform(u.type)
 	check(bow_weight(wesnoth.units.get(5, 5)) == 0, "bow stays off after rebuild")
 	check(items.retaliation_off(u).bow, "retaliation_off reports bow")

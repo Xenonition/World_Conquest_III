@@ -24,7 +24,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_items_catalog` | Every generated item is described and equips or is used without an error; magic vs non-magic targets, armour, set bonus, penetration, merge |
 | `wc3_artifact_items` | WC2 artifacts map to WC3 items; deliveries go to the stash; loyal holder |
 | `wc3_item_drops` | Enemy recruits carry items (count, cap, no books, level 0 none); a carrier drops one of its own, owned by the killer; others and players' units drop nothing; pickup popup; victory sweep |
-| `wc3_items_slice` | LotI's Lua loads; LotI bonus attacks; WC3 items through level-up, transform, LotI's stat builder and save/load; slots, replacing, level 0 |
+| `wc3_items_slice` | LotI's Lua loads; the stat builder's replacement (legacy, resistance caps, build-up abilities through a rebuild); LotI bonus attacks; WC3 items through level-up, transform, `[update_stats]` and save/load; slots, replacing, level 0 |
 | `wc3_gui_smoke` | Every `gui/*.cfg` dialog layout builds |
 | `wc3_ui_blacksmith` | Blacksmith: meltable rule, forge candidates, melt, melts per map |
 | `wc3_ui_debug` | Debug panel: sections, an action, a follow-up pick, info view, item actions, turn off |

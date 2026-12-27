@@ -179,6 +179,8 @@ function items.unusable_reason(u, item)
 	return nil
 end
 
+local ARMOUR_SORTS = { armour = true, helm = true, boots = true, gauntlets = true, armourword = true }
+
 -- The [object] an item puts on a unit.
 local function item_object(item, slot, attack)
 	local obj = {
@@ -191,7 +193,15 @@ local function item_object(item, slot, attack)
 	for eff in wml.child_range(item, "effect") do
 		table.insert(obj, T.effect(expand_target(wml.clone(eff), attack)))
 	end
-	if items.makes_loyal(item) then table.insert(obj, T.effect { apply_to = "loyal" }) end
+	if items.makes_loyal(item) then
+		table.insert(obj, T.effect { apply_to = "loyal" })
+		table.insert(obj, T.effect { apply_to = "wc2_overlay", add = "misc/loyal-icon.png" })
+	end
+	-- LotI's item marks on the unit's picture (was its stat builder)
+	local mark = item.attune and "misc/sword-overlay.png"
+		or (ARMOUR_SORTS[item.loti_sort or ""] and "misc/armour-overlay.png") or "misc/orb-overlay.png"
+	table.insert(obj, T.effect { apply_to = "wc2_overlay", add = mark })
+	table.insert(obj, T.effect { apply_to = "wc3_best_backstab" })
 	return obj
 end
 
@@ -251,12 +261,12 @@ function items.refresh_sets(u)
 	end
 end
 
--- While LotI's stat builder still exists, any native rebuild drops the stats it computes
--- for LotI items; run it again. Goes away with the builder.
-function items.loti_rebuild(u)
-	if wesnoth.wml_actions.update_stats and u.x and u.x > 0 then
-		wesnoth.wml_actions.update_stats { id = u.id }
-	end
+-- After an engine rebuild (removing a modification rebuilds the unit): puts back what a rebuild
+-- drops, i.e. LotI's build-up abilities (lua/wc3/unit_rules.lua).
+function items.after_rebuild(u)
+	local w = rawget(_G, "wc3")
+	if w and w.unit_rules and u.x and u.x > 0 then return w.unit_rules.apply(u) end
+	return u
 end
 
 -- Puts item `id` on unit u. attack: the attack name for an attuning item. replace_slot: the
@@ -295,9 +305,7 @@ function items.equip(u, id, attack, replace_slot)
 	u:add_modification("object", item_object(item, slot, attack))
 	items.refresh_sets(u)
 	u = run_on_equip(u, item)
-	if replace_slot then
-		items.loti_rebuild(u)
-	end
+	items.after_rebuild(u) -- refresh_sets and replacing rebuild the unit
 	return true
 end
 
@@ -586,6 +594,13 @@ function items.use(u, id)
 	local obj = { wc3_book = item.id, name = item.name, image = item.image }
 	for eff in wml.child_range(item, "effect") do table.insert(obj, T.effect(expand_target(wml.clone(eff)))) end
 	u:add_modification("object", obj)
+	-- LotI books unlock advancement trees: new_advancement id=X records advancement X as taken,
+	-- which the tree's require_amla needs (was LotI's stat builder)
+	for eff in wml.child_range(item, "effect") do
+		if eff.apply_to == "new_advancement" and eff.id and not wml.get_child(eff, "advancement") then
+			u:add_modification("advancement", { id = eff.id })
+		end
+	end
 	run_on_equip(u, item)
 	return true
 end
@@ -640,7 +655,7 @@ function items.set_retaliation(u, on)
 		for _i, e in ipairs(effects) do table.insert(obj, e) end
 		u:add_modification("object", obj)
 	end
-	items.loti_rebuild(u)
+	items.after_rebuild(u)
 	return true
 end
 

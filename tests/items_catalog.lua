@@ -117,6 +117,28 @@ t.run(function()
 	t.check(attack(u, "sword"):matches({ special_id = "wc3_penetrator" }), "attacks carry the penetrator marker")
 	u:erase()
 
+	-- only the strongest backstab: a backstab weapon item on a unit that already backstabs
+	u = fresh("Rogue", "t_stab")
+	t.check(items.equip(u, "nightstalker", "dagger"), "equip Nightstalker on the Rogue's dagger")
+	local stabs = 0
+	for _, s in ipairs(attack(wesnoth.units.get("t_stab"), "dagger").specials) do
+		if s[1] == "damage" and tostring(s[2].id):find("backstab") then stabs = stabs + 1 end
+	end
+	t.check(stabs == 1, "one backstab on the dagger, got " .. stabs)
+	local overlays = table.concat(wesnoth.units.get("t_stab").overlays, ",")
+	t.check(overlays:find("sword-overlay", 1, true), "weapon item mark on the unit: " .. overlays)
+	wesnoth.units.get("t_stab"):erase()
+
+	-- a LotI book records the advancement its tree needs
+	u = fresh("Elvish Captain", "t_book")
+	items.use(u, "book_of_magical_swordplay")
+	local has = false
+	for adv in wml.child_range(wml.get_child(wesnoth.units.get("t_book").__cfg, "modifications"), "advancement") do
+		if adv.id == "BoMS" then has = true end
+	end
+	t.check(has, "the book records advancement BoMS")
+	wesnoth.units.get("t_book"):erase()
+
 	u = fresh("Elvish Captain", "t_merge")
 	local sword = attack(u, "sword")
 	local total = sword.damage * sword.number

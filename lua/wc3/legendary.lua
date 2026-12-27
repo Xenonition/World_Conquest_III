@@ -74,8 +74,8 @@ end
 
 -- base bonus every legendary leader gets on top of its affixes, in place of WC2's heroic trait.
 -- Moves must be an effect: WC2 creates enemy leaders with max_moves = 0, but LotI's
--- update_stats (LotI_Era lua/stats.lua) recreates every unit from its type and modifications,
--- so a directly set max_moves is lost and leaders end up with their type's moves
+-- any rebuild (level-up, transform, [update_stats]) recreates the unit from its type and
+-- modifications, so a directly set max_moves is lost and leaders end up with their type's moves
 function legendary.trait()
 	local config = wc3.config
 	return {

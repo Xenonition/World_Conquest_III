@@ -146,14 +146,10 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
 - **Port done (2026-12-27):** `tools/item_port.py` generates the catalogue; decisions 14,
   15, 17 and 19 and the audit's duplicate merge are applied there. WC2/WC3 artifacts are
   ported by the same tool and reach players through the stash. Enemy items: decision 23.
-  Not yet: deleting the stat builder.
-
-- **The stat builder's remaining jobs** (`loti/lua/stats.lua`), to move before it is deleted:
-  LotI item keys (replaced by the ported items); resistance caps on *every* unit, not just
-  from items (the builder clamps all resistances; candidate: a hidden resistance ability with
-  `max_value`, which caps order-independently); `*_penetrate` (also used by 8 LotI unit
-  files); the random legacy; set bonuses; "only the strongest backstab"; the latent
-  build-up abilities; `disabled_defences`; the item overlays and loyal icon; the redeem attack.
+  The stat builder is deleted (2026-12-27); where each of its jobs went: DESIGN.md, *WC3
+  item system*, "LotI's stat builder is gone". The redeem attack needed nothing (LotI's own
+  events run it, not the builder); `disabled_defences` was already folded into WC3's
+  retaliation setting.
 - **Bonus attack animations after loading a save:** the copied animation is applied unsaved,
   like every custom effect; check in game that it is there after a load.
 

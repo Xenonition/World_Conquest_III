@@ -258,8 +258,7 @@ local function apply_action(data)
 	elseif data.action == "item_rebuild" then
 		local unit = wesnoth.units.get(data.x, data.y)
 		if not unit then return end
-		unit:transform(unit.type)
-		wc3.items.loti_rebuild(unit)
+		wc3.unit_rules.rebuild(unit)
 		msg(string.format("%s rebuilt", unit.name), s)
 
 	elseif data.action == "melts_refill" then

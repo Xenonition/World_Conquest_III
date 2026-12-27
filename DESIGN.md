@@ -98,8 +98,8 @@ Enemy strength also scales by scenario:
   Legends keep their side's rolled AI `leader_aggression` (-5 to -1, `enemy_scaling`; see
   *AI director* for why it stays below 0). The
   +2 moves are a trait effect on top of the unit type's moves, because LotI's
-  `update_stats` recreates units from their type and modifications and drops directly set
-  stats. Enemy leaders have their type's moves: WC2 created them with `max_moves = 0`, which
+  stat builder (removed in 0.21.0) recreated units from their type and modifications and
+  dropped directly set stats; engine rebuilds (`unit:transform`) do the same. Enemy leaders have their type's moves: WC2 created them with `max_moves = 0`, which
   LotI's rebuild undid only in networked MP until the fork removed that filter (see the `controller=` row under LotI
   compatibility), so leaders in single-player, hotseat or LotI-less games never moved. WC3
   dropped the `max_moves = 0` in 0.17.0 so leaders move the same everywhere.
@@ -599,8 +599,36 @@ So far:
 - **Custom effect types** (`lua/wc3/item_effects.lua`, loaded first in `campaign_main.lua`):
   `wc3_dodge`, `wc3_resistance`, and LotI's `bonus_attack` / `improve_bonus_attack`, which
   moved here from the stat builder. The engine re-applies them on every rebuild, so they
-  survive level-ups, transforms and save/load. While LotI's builder still exists, replacing
-  an item re-runs it, since a native rebuild drops the stats it computes.
+  survive level-ups, transforms and save/load.
+- **LotI's stat builder is gone** (`loti/lua/stats.lua` deleted, ADR 0002 decision 20). It
+  rebuilt every unit when placed, on turn refresh and after LotI changes, computing stats
+  outside the unit's modifications. Its jobs now:
+  - LotI items, item sets, penetration, magic/dodge/armour keys: WC3 items (above).
+    LotI's AMLAs that used `*_penetrate=` keys (8 unit files, `amla.cfg`) were rewritten
+    to `wc3_penetrate` effects.
+  - `lua/wc3/unit_rules.lua`, on `unit placed`, `post advance`, and each side's turn refresh
+    for units still missing them (units made without a placement event, e.g. plague):
+    resistance caps on every unit (physical 80%, fire and cold 90%, arcane 70%, as hidden
+    resistance abilities with `max_value`, which the engine applies last whatever the order
+    of modifications; 1.18 `unit::resistance_against`); LotI's random legacy, same
+    seeded pick (`base_seed` and the unit's hex, type, race and id, so clients agree without
+    synced random); `awareness` once `awareness_dummy` is taken; the Elvish Assassin's
+    execution attack (was a "pre stats update" WML hook); dropping LotI's hidden
+    `Advancing<type>` types from `advances_to`. A placement that changes nothing marks itself
+    undoable (1.18 makes every event handler block undo unless it says so), so recalls stay
+    undoable.
+  - Build-up abilities (latent wrath, resolve, elusiveness, precision, briskness) are set
+    straight into a unit's abilities, which a rebuild drops; their intensities are mirrored
+    in `wc3_buildup_<id>` unit variables and put back after a rebuild (`loti.restore_buildup`).
+  - "Only the strongest backstab" and the item marks on the unit picture (sword, armour,
+    orb overlays; the loyal icon for loyal artifacts): effects in each item's `[object]`.
+  - LotI books' `new_advancement id=X` (which unlocks an advancement tree) also records
+    advancement X, as the tree's `require_amla` needs.
+  - `[update_stats]` (still used by LotI's AMLA and respec WML) is now an engine rebuild
+    keeping HP, moves and attacks left. `wesnoth.update_stats` is a no-op for LotI's dead
+    item code.
+  - Dropped: the "geared" trait (WC3 shows items itself), LotI's Items menu, ground-item
+    pickup and victory collection, and their WC3 wrappers.
 - **Change from LotI:** a bonus attack (e.g. the Nightprowler's fury) no longer inherits
   bonuses from LotI weapon items: it is copied before the builder applies them.
   `improve_bonus_attack` multiplies instead of adding (+30% then +20% is +56%).
@@ -624,8 +652,7 @@ escapes a GUI2 callback ends the whole test run with exit code 0 (so `ui.show` c
 inside the callback and re-raises it, and the runner only counts a pass whose log ends
 "all checks passed"); and widget properties such as `enabled` can't be read back, so
 dialogs record what tests need in `ctx`. A listbox row must be a `toggle_panel`: a plain
-`panel` row crashes the engine. Tests run at the start event, before LotI activates its placement rebuild, so they
-fire `unit placed activate` themselves.
+`panel` row crashes the engine. Tests run at the start event and fire `unit placed` themselves where they need it.
 
 ## Technical notes
 
@@ -718,10 +745,9 @@ runtime workarounds; none modify LotI's files.
 |---|---|---|---|
 | `controller=` SSF warnings (~1700/session) | LotI used `controller=human` in `[filter_side]` blocks. Wesnoth 1.18 ignores `controller=` in SSFs **only in networked MP synced code** (`src/side_filter.cpp`), logging an error each time and matching every side; in single-player and hotseat it is applied | **Fixed in the fork (0.21.0).** Five filters (item pickup, gem cleanup, the placement and turn-refresh stat rebuilds, respec) were removed, so every game mode now does what networked MP did: these run for every side. The title event (`[not] controller=human`, which in networked MP matched nothing, so no unit got a title) now uses `[not] side=$wc3_human_sides`, a range WC3 sets per scenario (`lua/map/main.lua`), so non-player units get LotI titles. The unused `GOLD_CHEST` macro also uses `$wc3_human_sides` | `loti/utils/global_events.cfg`, `loti/utils/utils.cfg` (marked `WC3:`) |
 | Player recruits get elite mods (reflect, temptation) | LotI's `DROPS` macro set `$enemy_sides` to its argument `1,2,...,12`, including the player sides | **Fixed in the fork (0.21.0):** LotI's own prestart event now lists every side that isn't a player (`side > wc2_player_count`) or WC3's neutral POI side; WC3's overwrite was removed. Same result as before | `loti/utils/global_events.cfg` (`DROPS_EXT`) |
-| Item pickup dialog fires for AI units | LotI's `item_pick` event fires for every side (its `controller=human` filter was ignored in networked MP and is removed in the fork), so `[item_pick_menu]` fires for AI units | WC3 wraps `wesnoth.wml_actions.item_pick_menu` to skip non-human sides. Stays until the WC3 item system replaces LotI's (ADR 0002) | `campaign_main.lua` item_pick_menu wrapper |
-| Player can't pick up items from own fallen units | `DROPS` die event includes player side; `on_the_ground.add` sets `dropping_side` = player, and the pickup filter excludes that side | WC3 wraps `loti.item.on_the_ground.add` to clear `dropping_side` when it's a human side | `campaign_main.lua` on_the_ground.add wrapper |
+| Item pickup dialog fires for AI units | LotI's `item_pick` event fired for every side | **Gone (0.21.0):** LotI's item system (pickup, menu, drops) is removed; WC3 items replace it | — |
 | Lua errors in `die` handlers when an infected unit dies | LotI's zombie event (`name=die` with `status=infected`) re-fired `last breath` and `die` via `[fire_event]` with `[filter] find_in=unit` instead of `[primary_unit]`, so every die handler ran a second time with no unit | **Fixed in the fork (0.21.0):** both re-fires removed; the handler already runs inside the real `die`. WC3's `die` handlers keep their `x1` nil check as a defensive guard | `loti/utils/abilities_events.cfg`; guards in `artifacts.lua`, `promote_commander.lua`, `destruction.lua`, `final_boss.lua`, `legendary.lua` |
-| Uncollected items lost on victory | LotI only auto-picks items dropped on the final turn or on impassable terrain, then clears its item list | WC3 registers a victory handler at priority 10 so it runs before LotI's (priority 0, added earlier) and stores all remaining ground items: equipment into the shared item storage, gems into the shared gem counts, gold piles pooled and split evenly between players with a leader (before the gacha and shop run, so it is spendable there) | `campaign_main.lua` victory event |
+| Uncollected items lost on victory | LotI only auto-picked some ground items | **Gone (0.21.0)** with LotI's item system; WC3's own victory sweep gives ground items to their owner (*Enemy items and drops*) | `lua/wc3/item_drops.lua` |
 
 ### Base World Conquest coexistence
 

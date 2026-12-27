@@ -18,7 +18,6 @@ wesnoth.dofile("~add-ons/World_Conquest_III/loti/lua/unitdata.lua")
 wesnoth.dofile("~add-ons/World_Conquest_III/loti/lua/crafting.lua")
 wesnoth.dofile("~add-ons/World_Conquest_III/loti/lua/titles.lua")
 wesnoth.dofile("~add-ons/World_Conquest_III/loti/lua/recall.lua")
-wesnoth.dofile("~add-ons/World_Conquest_III/loti/lua/stats.lua")
 
 --! #textdomain "wesnoth-loti-era"
 
@@ -1149,6 +1148,9 @@ local function set_buildup_ability_intensity(cfg, tag_name, ability_type, abilit
 		end
 	end
 	if debug then wesnoth.interface.add_chat_message(string.format(tag_name .. ": %s %s", unit.id, unit_base.valid)) end
+	-- WC3: mirrored in a unit variable, because an engine rebuild (level-up, items) drops
+	-- abilities set this way; loti.restore_buildup puts them back (lua/wc3/unit_rules.lua)
+	wml.get_child(unit, "variables")["wc3_buildup_" .. ability_id] = intensity ~= 0 and intensity or nil
 	if unit_base.valid == "recall" then
 		wesnoth.units.to_recall(unit)
 	elseif unit_base.valid == "map" then
@@ -1206,6 +1208,24 @@ function wesnoth.wml_actions.set_briskness_intensity(cfg)
 		return { "attacks", { id = "latent_briskness", apply_to = "self", add = intensity }}
 	end
 	set_buildup_ability_intensity(cfg, "[set_briskness_intensity]", "attacks", "latent_briskness", get_briskness_intensity, generate_briskness_ability)
+end
+
+-- WC3: re-adds build-up abilities a rebuild dropped, from their wc3_buildup_<id> variables
+local BUILDUP_TAGS = { latent_wrath = { "damage", "set_wrath_intensity" },
+	latent_resolve = { "resistance", "set_resolve_intensity" },
+	latent_elusiveness = { "chance_to_hit", "set_elusiveness_intensity" },
+	latent_precision = { "chance_to_hit", "set_precision_intensity" },
+	latent_briskness = { "attacks", "set_briskness_intensity" } }
+function loti.restore_buildup(u)
+	local restored = false
+	for id, t in pairs(BUILDUP_TAGS) do
+		local want = tonumber(u.variables["wc3_buildup_" .. id])
+		if want and want ~= 0 and not wml.get_child(wml.get_child(u.__cfg, "abilities") or {}, t[1], id) then
+			wesnoth.wml_actions[t[2]] { id = u.id, set = want }
+			restored = true
+		end
+	end
+	return restored
 end
 
 function wesnoth.wml_actions.knockback(cfg)

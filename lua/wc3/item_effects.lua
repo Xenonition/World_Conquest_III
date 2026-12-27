@@ -313,3 +313,26 @@ end)
 on_event("defender_hits", function(ctx)
 	devastate(ctx.x2, ctx.y2, ctx.x1, ctx.y1, wml.get_child(ctx, "second_weapon"))
 end)
+
+-- apply_to=wc3_best_backstab (added to every item's object): an attack with several backstab
+-- specials keeps only the strongest, as LotI's stat builder did (stats.lua PART VII), so a
+-- backstab item on a unit that already backstabs doesn't stack. A charge-style backstab
+-- (apply_to other than "both") counts 3/4 when comparing.
+function wesnoth.effects.wc3_best_backstab(u)
+	for _i, a in ipairs(u.attacks) do
+		local found, best, best_q = {}, nil, 0
+		for _j, s in ipairs(a.specials) do
+			local cfg = s[2]
+			if s[1] == "damage" and cfg.id and cfg.id:find("backstab", 1, true) and cfg.multiply then
+				local q = tonumber(cfg.multiply) or 0
+				if cfg.apply_to ~= "both" then q = q * 0.75 end
+				found[#found + 1] = cfg.id
+				if q > best_q then best, best_q = s, q end
+			end
+		end
+		if #found > 1 and best then
+			apply_unsaved(u, { apply_to = "attack", name = a.name, remove_specials = table.concat(found, ","),
+				T.set_specials { mode = "append", T[best[1]](best[2]) } })
+		end
+	end
+end

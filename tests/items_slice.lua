@@ -97,15 +97,43 @@ local function run_tests()
 -- 0. LotI's Lua loaded from the wc3_loti_lua resource (regression: under 1.18's strict
 --    globals, its loader once read an unset global and stopped)
 -------------------------------------------------------------------------------
-if not check(type(wesnoth.wml_actions.update_stats) == "function", "LotI's Lua is loaded (update_stats exists)") then
+if not check(type(wesnoth.wml_actions.set_wrath_intensity) == "function", "LotI's Lua is loaded") then
 	return
 end
--- LotI registers its rebuild-on-placement event at the first turn refresh; tests run at start
-wesnoth.game_events.fire("unit placed activate")
+check(wesnoth.update_stats == nil or wesnoth.update_stats({ x = 1 }).x == 1, "LotI's stat builder is gone")
+-- what replaces it (lua/wc3/unit_rules.lua); campaign_main.lua inits it in a real game
+local rules = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/unit_rules.lua")
+rules.init()
 do
 	local u = place("Elvish Fighter", 11, 7)
-	check(u.variables.updated == true, "LotI's stat builder ran when a unit was placed")
-	u:erase()
+	wesnoth.game_events.fire("unit placed", 11, 7)
+	u = wesnoth.units.get(11, 7)
+	local legacy
+	for adv in wml.child_range(wml.get_child(u.__cfg, "modifications"), "advancement") do
+		if adv.id and adv.id:find("legacy") then legacy = adv.id end
+	end
+	check(legacy, "a placed unit gets a legacy")
+	check(u:matches({ ability = "wc3_cap_physical" }), "a placed unit gets the resistance caps")
+	-- caps: 95% blade resistance from an effect shows as 80%
+	u:add_modification("object", { { "effect", { apply_to = "resistance", replace = true, { "resistance", { blade = 5, fire = 5, arcane = 5 } } } } })
+	u = wesnoth.units.get(11, 7)
+	-- resistance_against gives the resistance in %
+	check(u:resistance_against("blade") == 80 and u:resistance_against("fire") == 90 and u:resistance_against("arcane") == 70,
+		string.format("caps 80/90/70, got %d/%d/%d", u:resistance_against("blade"), u:resistance_against("fire"),
+			u:resistance_against("arcane")))
+	-- placing it again changes nothing (same legacy, one caps object)
+	wesnoth.game_events.fire("unit placed", 11, 7)
+	local caps = 0
+	for obj in wml.child_range(wml.get_child(wesnoth.units.get(11, 7).__cfg, "modifications"), "object") do
+		if obj.wc3_caps then caps = caps + 1 end
+	end
+	check(caps == 1, "caps added once, got " .. caps)
+	-- build-up abilities survive a rebuild
+	wesnoth.wml_actions.set_wrath_intensity { id = u.id, set = 6 }
+	wesnoth.wml_actions.update_stats { x = 11, y = 7 }
+	local wrath = wml.get_child(wml.get_child(wesnoth.units.get(11, 7).__cfg, "abilities"), "damage", "latent_wrath")
+	check(wrath and wrath.add == 6, "wrath 6 kept through a rebuild, got " .. tostring(wrath and wrath.add))
+	wesnoth.units.get(11, 7):erase()
 end
 
 -------------------------------------------------------------------------------
@@ -137,7 +165,7 @@ do
 	u:transform(u.type)
 	bonus_ok(wesnoth.units.get(3, 7), "bonus attack after transform")
 	wesnoth.wml_actions.update_stats { x = 3, y = 7 }
-	bonus_ok(wesnoth.units.get(3, 7), "bonus attack after LotI rebuild")
+	bonus_ok(wesnoth.units.get(3, 7), "bonus attack after [update_stats]")
 	bonus_ok(wesnoth.units.create(wesnoth.units.get(3, 7).__cfg), "bonus attack after save/load")
 end
 
@@ -170,7 +198,7 @@ do
 
 	wesnoth.wml_actions.update_stats { x = 5, y = 7 }
 	u = wesnoth.units.get(5, 7)
-	check_items(u, "after LotI rebuild", true)
+	check_items(u, "after [update_stats]", true)
 
 	local loaded = wesnoth.units.create(u.__cfg)
 	check(stats(loaded).str == stats(u).str, "save/load keeps the stats: " .. stats(loaded).str .. " vs " .. stats(u).str)

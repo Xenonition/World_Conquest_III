@@ -55,5 +55,5 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
 
 Saves are gzipped WML in `C:/Users/PC/Documents/My Games/Wesnoth1.18/saves/`. Useful parts:
 `[replay]` (`[choose]` records dialog picks), `[statistics]`, side `[variables]`. Autosaves rotate,
-so ask William for the scenario/turn early. LotI rebuilds human units on every placement
-(`UPDATE_STATS`), which can advance them — suspect it when units change unexpectedly.
+so ask William for the scenario/turn early. Units get rules on every placement
+(`lua/wc3/unit_rules.lua`: legacy, resistance caps) — suspect it when units change unexpectedly.

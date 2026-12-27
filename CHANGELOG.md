@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- LotI's stat builder is gone: units are built by the game itself, so items, level-ups and
+  loading a save can no longer drop a unit's bonuses. Units keep LotI's resistance caps,
+  random legacy and build-up abilities. LotI's Items menu and its "geared" trait are gone
+  (use WC3's item screens).
 - The add-on is now called World_Conquest_III (it was wc2-extras). Delete the old
   `wc2-extras` folder from your add-ons and install the new one.
 
