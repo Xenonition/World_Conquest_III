@@ -1,0 +1,123 @@
+-- Test: the whole item catalogue. Run by tests/items_catalog.cfg.
+local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_items_catalog")
+
+t.run(function()
+	wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_effects.lua")
+	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
+	local ids = {}
+	for id in pairs(items.catalog()) do ids[#ids + 1] = id end
+	table.sort(ids)
+	t.note(#ids .. " items")
+	t.check(#ids > 400, "the generated catalogue is loaded")
+
+	local function attack(u, name)
+		for _, a in ipairs(u.attacks) do if a.name == name then return a end end
+	end
+	local function res(u, dtype) return 100 - wml.get_child(u.__cfg, "resistance")[dtype] end
+
+	-- 1. every item: described without "Other effect", equipped or used without an error
+	local undescribed, failed = {}, {}
+	for _, id in ipairs(ids) do
+		local item = items.get(id)
+		local lines = items.describe(item)
+		for _, s in ipairs(items.describe_sets(item)) do
+			for _, l in ipairs(s.lines) do lines[#lines + 1] = l end
+		end
+		for _, l in ipairs(lines) do
+			if l.text:find("Other effect", 1, true) then undescribed[#undescribed + 1] = id .. " (" .. l.text .. ")" end
+		end
+		if #lines == 0 then undescribed[#undescribed + 1] = id .. " (no lines)" end
+		local ok, err = pcall(function()
+			local u = wesnoth.units.create({ type = "Elvish Captain", side = 1, id = "cat_" .. id })
+			u:to_map(5, 5)
+			u = wesnoth.units.get("cat_" .. id)
+			if items.kind(item) == "book" then
+				assert(items.use(u, id))
+			else
+				local targets = items.attune_targets(u, item)
+				local done, why = items.equip(u, id, targets and targets[1])
+				assert(done, why)
+			end
+			u = wesnoth.units.get("cat_" .. id)
+			local _ = u.__cfg -- the rebuilt unit serialises
+			assert(u.max_hitpoints > 0 and #u.attacks > 0, "unit broken")
+			u:erase()
+		end)
+		if not ok then failed[#failed + 1] = id .. ": " .. tostring(err) end
+	end
+	t.check(#undescribed == 0, #undescribed .. " items with undescribed effects: " .. table.concat(undescribed, "; "))
+	t.check(#failed == 0, #failed .. " items failed to equip: " .. table.concat(failed, "; "))
+
+	local function fresh(type_, id)
+		local u = wesnoth.units.create({ type = type_, side = 1, id = id })
+		u:to_map(6, 6)
+		return wesnoth.units.get(id)
+	end
+
+	-- 2. magic attacks: `magic` items change spells only, `damage` items everything else
+	local mage = fresh("Red Mage", "t_mage")
+	local staff, fireball = attack(mage, "staff").damage, attack(mage, "fireball").damage
+	t.check(#items.attune_targets(mage, { attune = "ranged" }) == 0, "a spell can't take a ranged weapon item")
+	local magic_item, damage_item
+	for _, id in ipairs(ids) do
+		local it = items.get(id)
+		if items.kind(it) == "gear" and not wml.get_child(it, "set_bonus") then
+			local only, has_magic, has_dmg = true, false, false
+			for eff in wml.child_range(it, "effect") do
+				if eff.apply_to == "attack" and eff.wc3_target == "magic" and eff.increase_damage then has_magic = true
+				elseif eff.apply_to == "attack" and eff.wc3_target == "nonmagic" and tostring(eff.increase_damage or ""):find("%%") then has_dmg = true
+				elseif eff.apply_to == "attack" then only = false end
+			end
+			if only and has_magic and not has_dmg and not magic_item then magic_item = id end
+			if only and has_dmg and not has_magic and not damage_item then damage_item = id end
+		end
+	end
+	t.note("magic item " .. tostring(magic_item) .. ", damage item " .. tostring(damage_item))
+	items.equip(mage, magic_item)
+	mage = wesnoth.units.get("t_mage")
+	t.check(attack(mage, "fireball").damage > fireball and attack(mage, "staff").damage == staff, "magic item: fireball up, staff same")
+	mage:erase()
+	mage = fresh("Red Mage", "t_mage2")
+	items.equip(mage, damage_item)
+	mage = wesnoth.units.get("t_mage2")
+	t.check(attack(mage, "fireball").damage == fireball and attack(mage, "staff").damage > staff, "damage item: staff up, fireball same")
+	mage:erase()
+
+	-- 3. armour, penetrate, merge, set bonus
+	local u = fresh("Elvish Captain", "t_set")
+	local blade = res(u, "blade")
+	t.check(items.equip(u, "cunctators_sword", "sword"), "equip Cunctator's sword")
+	u = wesnoth.units.get("t_set")
+	t.check(res(u, "blade") > blade, "armour raises blade resistance: " .. blade .. " -> " .. res(u, "blade"))
+	t.check(items.equip(u, "cunctators_armour"), "equip Cunctator's armour")
+	u = wesnoth.units.get("t_set")
+	local sets = 0
+	for obj in wml.child_range(wml.get_child(u.__cfg, "modifications"), "object") do
+		if obj.wc3_set_bonus then sets = sets + 1 end
+	end
+	t.check(sets >= 1, "a set bonus object, got " .. sets)
+	t.check(attack(u, "sword"):matches({ special_id = "struggle_loti" }) or attack(u, "sword"):matches({ special_id = "struggle" }),
+		"the set bonus gives the sword struggle")
+	u:erase()
+
+	local pen
+	for _, id in ipairs(ids) do
+		for eff in wml.child_range(items.get(id), "effect") do
+			if not pen and eff.apply_to == "wc3_penetrate" and items.kind(items.get(id)) == "gear" then pen = { id = id, type = eff.type } end
+		end
+	end
+	u = fresh("Elvish Captain", "t_pen")
+	items.equip(u, pen.id)
+	u = wesnoth.units.get("t_pen")
+	t.check(u:matches({ ability = "wc3_penetrate_" .. pen.type }), pen.id .. " gives " .. pen.type .. " penetration")
+	t.check(attack(u, "sword"):matches({ special_id = "wc3_penetrator" }), "attacks carry the penetrator marker")
+	u:erase()
+
+	u = fresh("Elvish Captain", "t_merge")
+	local sword = attack(u, "sword")
+	local total = sword.damage * sword.number
+	items.equip(u, "dagger_of_surprises", "sword")
+	u = wesnoth.units.get("t_merge")
+	t.check(attack(u, "sword").number == 1 and attack(u, "sword").damage >= total, "merge: one strike of the total")
+	u:erase()
+end)

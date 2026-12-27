@@ -25,6 +25,13 @@
   quality. Items already at the lowest quality can't be melted.
 - The mercenary camp shows its three offers side by side.
 - Invest shows which of your two picks you're on, and what you took first.
+- All of LotI's items (439 of them) are now new-style items, with LotI's own names, looks
+  and effects at Normal-difficulty strength. Any item fits any slot. Weapon items boost
+  the one attack you pick; other items' damage bonuses never touch magic attacks, and
+  magic bonuses only touch them. Matching items still give set bonuses. The nine strongest
+  items were toned down, and the 17 items that existed twice are now one each. Devastating
+  blow, which never worked in LotI's era, now works. Not yet found on maps or dropped by
+  enemies: for now they come from the shop and the blacksmith.
 - Wocopedia has a new Items section: how slots and the stash work, every item, what each
   effect does, and the blacksmith.
 - Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep

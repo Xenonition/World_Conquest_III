@@ -515,12 +515,29 @@ Replaces both WC2 artifacts and LotI items (`docs/adr/0002-item-system.md`); bui
 So far:
 
 - **Catalogue:** `[item]`s in `resources/data/wc3_items.cfg`, in the `wc3_item_data`
-  resource every generated scenario loads. String ids (saves refer to them). Two items so
-  far (Lucky Farmer's Amulet, Deathwhirl); the generator converts the rest.
+  resource every generated scenario loads. String ids from the name (saves refer to them:
+  never rename). **Generated** by `tools/item_port.py` from `loti/utils/item_list.cfg`:
+  439 items (LotI's 469 minus gems, gold piles and 17 duplicate names). Its docstring lists
+  every translation rule; the main ones:
+  - NORMAL values on every difficulty; the nine over-cap items get the audit's changes.
+  - Weapon items (`attune=melee/ranged`, `any` for legendary weapons) put their
+    `wc3_target=attuned` effects on the one attack the player picks; magic attacks can't
+    be picked. Other items' attack bonuses use `wc3_target=nonmagic` (`_melee`/`_ranged`)
+    or `magic`; `items.lua` turns these into the engine's attack filter (`[or]`/`[not]`
+    on LotI's magic types and names, `items.MAGIC_*`).
+  - LotI keys become effects: `defence` → `wc3_armour`, `dodge` → `wc3_dodge`, resistances
+    → `wc3_resistance`, penetration → `wc3_penetrate`, `merge` → `wc3_merge`, `vision`,
+    and LotI's dummy specials for suck, spell suck and devastating blow. Custom effects are
+    in `lua/wc2x/item_effects.lua`; devastating blow (which LotI's era never implemented)
+    is an attack-hit handler there.
+  - `[latent]` → `[set_bonus] needs=<ids>`: `items.refresh_sets` keeps one
+    `wc3_set_bonus=<id>` object per active bonus, recomputed on every equip.
+  - `[on_equip]` WML runs with the unit in `$armed`, as in LotI; its LotI text
+    (`on_equip_text`) shows when the effects alone say nothing.
+  - `drop_weight` 0 (LotI's scripted rewards) keeps an item out of the shop and the forge.
 - **Equipped item** = one `[object]` on the unit with the item's `[effect]`s and
   `wc3_item`, `wc3_slot`, `wc3_attack`. Slots = level, at most 4. Equipping into a full unit
-  replaces (destroys) the chosen item. An item with `attune=melee/ranged` puts its
-  `attuned=yes` effects on the one attack of that range the player picks.
+  replaces (destroys) the chosen item.
 - **Stash:** side variable `wc3_stash`, comma-separated item ids (`lua/wc2x/items.lua`).
 - **Unit items dialog** (`lua/wc2x/ui/unit_items.lua`, `gui/unit_items_dialog.cfg`):
   right-click one of your units, "Items...". One unit's 4 slots (locked past its level), its

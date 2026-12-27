@@ -55,7 +55,9 @@ end
 local function roll_wc3_items(count)
 	if not (wc2x.items and wc2x.items.catalog) then return {} end
 	local ids = {}
-	for id in pairs(wc2x.items.catalog()) do ids[#ids + 1] = id end
+	for id, item in pairs(wc2x.items.catalog()) do
+		if (tonumber(item.drop_weight) or 1) > 0 then ids[#ids + 1] = id end
+	end
 	table.sort(ids)
 	local picks = {}
 	while #picks < count and #ids > 0 do

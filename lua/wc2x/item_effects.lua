@@ -211,3 +211,105 @@ function wesnoth.effects.improve_bonus_attack(u, cfg)
 	if cfg.increase_attacks then effect.increase_attacks = tostring(cfg.increase_attacks) .. "%" end
 	apply_unsaved(u, effect)
 end
+
+-------------------------------------------------------------------------------
+-- Effects the ported LotI items use (tools/item_port.py)
+-------------------------------------------------------------------------------
+
+-- apply_to=wc3_armour value=X (LotI `defence`): blade and pierce damage taken x (100-X)%,
+-- impact x (100-X/2)% ("hammers always beat armour"). Stops at 80% resistance and never
+-- lowers one that is already above it, like LotI's caps (stats.lua PART V).
+function wesnoth.effects.wc3_armour(u, cfg)
+	local x = tonumber(cfg.value) or 0
+	if x == 0 then return end
+	local current = wml.get_child(u.__cfg, "resistance") -- damage taken, in %
+	local set = {}
+	for dtype, factor in pairs({ blade = x, pierce = x, impact = x / 2 }) do
+		local taken = current[dtype] or 100
+		local new = math.floor(taken * (100 - factor) / 100 + 0.5)
+		if new < 20 then new = math.min(taken, 20) end
+		set[dtype] = new
+	end
+	apply_unsaved(u, { apply_to = "resistance", replace = true, T.resistance(set) })
+end
+
+-- apply_to=wc3_merge plus an attack filter (LotI `merge`): the matching attacks' strikes
+-- become one strike of their total damage.
+function wesnoth.effects.wc3_merge(u, cfg)
+	local filter = wml.clone(cfg)
+	filter.apply_to = nil
+	for _, a in ipairs(u.attacks) do
+		if a.number > 1 and a:matches(filter) then
+			apply_unsaved(u, { apply_to = "attack", name = a.name, set_damage = a.damage * a.number, set_attacks = 1 })
+		end
+	end
+end
+
+local _ = wesnoth.textdomain 'wesnoth-wc'
+local PENETRATOR = "wc3_penetrator" -- dummy special on every attack of a unit that penetrates
+local DTYPE_NAME = { blade = _ "blade", pierce = _ "pierce", impact = _ "impact", fire = _ "fire",
+	cold = _ "cold", arcane = _ "arcane" }
+
+-- apply_to=wc3_penetrate type=T value=X (LotI `T_penetrate`): enemies this unit attacks get
+-- -X% T resistance (all such effects on the unit add up; at most 80). One ability per type,
+-- added by the first of the unit's effects of that type.
+function wesnoth.effects.wc3_penetrate(u, cfg)
+	local dtype = cfg.type
+	if not DTYPE_NAME[dtype] then return end
+	local id = "wc3_penetrate_" .. dtype
+	local abilities = wml.get_child(u.__cfg, "abilities") or {}
+	for _i, ab in ipairs(abilities) do
+		if ab[2].id == id then return end -- an earlier effect added the total
+	end
+	local total = 0
+	for _i, mod in ipairs(wml.get_child(u.__cfg, "modifications") or {}) do
+		for eff in wml.child_range(mod[2], "effect") do
+			if eff.apply_to == "wc3_penetrate" and eff.type == dtype then total = total + (tonumber(eff.value) or 0) end
+		end
+	end
+	if total <= 0 then return end
+	apply_unsaved(u, { apply_to = "new_ability", T.abilities { T.resistance {
+		id = id, sub = total, max_value = 80, apply_to = dtype,
+		affect_self = false, affect_allies = false, affect_enemies = true,
+		name = string.format(tostring(_ "%s penetration %d%%"), tostring(DTYPE_NAME[dtype]), total),
+		description = string.format(tostring(_ "Enemies this unit attacks get %d%% less %s resistance (it can't go below -80%%)."), total, tostring(DTYPE_NAME[dtype])),
+		T.affect_adjacent { adjacent = "n,ne,se,s,sw,nw" },
+		T.filter_second_weapon { special_id = PENETRATOR },
+	} } })
+	local has = false
+	for _i, a in ipairs(u.attacks) do
+		if a:matches({ special_id = PENETRATOR }) then has = true end
+	end
+	if not has then
+		apply_unsaved(u, { apply_to = "attack", T.set_specials { mode = "append", T.dummy { id = PENETRATOR } } })
+	end
+end
+
+-- LotI's devastating blow ([dummy] id=devastating_blow devastating_blow=X on an attack): on each
+-- hit, X% chance that the target loses 20% of its current HP; it can't kill. LotI's era had the
+-- special but no code for it. Synced (attack events), so mathx.random is safe.
+local function devastate(hitter_x, hitter_y, target_x, target_y, weapon_cfg)
+	if not weapon_cfg then return end
+	local specials = wml.get_child(weapon_cfg, "specials")
+	if not specials then return end
+	local target = wesnoth.units.get(target_x, target_y)
+	if not target or target.hitpoints <= 1 then return end
+	for _i, s in ipairs(specials) do
+		local chance = s[1] == "dummy" and s[2].id == "devastating_blow" and tonumber(s[2].devastating_blow)
+		if chance and mathx.random(100) <= chance then
+			local loss = math.floor(target.hitpoints * 0.2)
+			if loss > 0 then
+				target.hitpoints = math.max(1, target.hitpoints - loss)
+				wesnoth.interface.float_label(target_x, target_y, "<span color='#ff8f80'>" .. tostring(_ "devastating blow") .. "</span>")
+			end
+		end
+	end
+end
+
+local on_event = wesnoth.require("on_event")
+on_event("attacker_hits", function(ctx)
+	devastate(ctx.x1, ctx.y1, ctx.x2, ctx.y2, wml.get_child(ctx, "weapon"))
+end)
+on_event("defender_hits", function(ctx)
+	devastate(ctx.x2, ctx.y2, ctx.x1, ctx.y1, wml.get_child(ctx, "second_weapon"))
+end)

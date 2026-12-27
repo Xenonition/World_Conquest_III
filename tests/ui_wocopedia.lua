@@ -5,16 +5,16 @@ t.run(function()
 	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
 	local config = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/config.lua")
 	local pages = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/wocopedia_items.lua")(items, config)
-	t.check(#pages == 5, "5 pages, got " .. #pages)
-	local all
+	t.note(#pages .. " pages")
+	local all, count = "", 0
 	for _, p in ipairs(pages) do
-		if tostring(p.title) == "All items" then all = p.text end
-		t.check(not p.text:lower():find("point"), "no points on page " .. tostring(p.title))
+		if p.group then all = all .. p.text; count = count + p.count end
+		t.check(not p.text:gsub("<i>.-</i>", ""):lower():find("point"), "no points on page " .. tostring(p.title))
+		t.check(#p.text < 60000, "page " .. tostring(p.title) .. " is short enough to show, " .. #p.text)
 	end
-	if t.check(all, "an All items page") then
-		t.check(all:find("Deathwhirl", 1, true) and all:find("Lucky Farmer", 1, true), "both items listed")
-		t.check(all:find("Lucky Farmer", 1, true) < all:find("Deathwhirl", 1, true) == false, "sorted by name")
-	end
+	t.check(count == #(function() local l = {} for id in pairs(items.catalog()) do l[#l + 1] = id end return l end)(),
+		"every item is on a page, " .. count)
+	t.check(all:find("Deathwhirl", 1, true) and all:find("Lucky Farmer", 1, true), "both items listed")
 	-- the markup must parse: show it in the help dialog's simple page label
 	local layout = wml.get_child(wml.load("~add-ons/wc2-extras/gui/help_dialog.cfg"), "resolution")
 	local ui = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/common.lua")

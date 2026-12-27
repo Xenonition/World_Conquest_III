@@ -137,6 +137,10 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
 
 ## Open
 
+- **Port done (2026-12-27):** `tools/item_port.py` generates the catalogue; decisions 14,
+  15, 17 and 19 and the audit's duplicate merge are applied there. Not yet: WC2/WC3
+  artifacts (still the old system), drops and enemy items, deleting the stat builder.
+
 - **The stat builder's remaining jobs** (`loti/lua/stats.lua`), to move before it is deleted:
   LotI item keys (replaced by the ported items); resistance caps on *every* unit, not just
   from items (the builder clamps all resistances; candidate: a hidden resistance ability with

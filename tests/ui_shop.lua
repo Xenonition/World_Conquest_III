@@ -20,10 +20,10 @@ t.run(function()
 	wesnoth.sides[1].gold = 500
 
 	t.expect("shop", function(_, ctx)
-		t.check(#ctx.shown == 2, "Items tab lists the 2 WC3 items, got " .. #ctx.shown)
+		t.check(#ctx.shown == 3, "Items tab lists 3 WC3 items (config.wc3_shop_item_slots), got " .. #ctx.shown)
 		for _, it in ipairs(ctx.shown) do
 			t.check(it.category == "wc3", "Items tab row is a WC3 item")
-			t.check(not tostring(it.card):find("point"), "the item card hides points")
+			t.check(not tostring(it.card):gsub("<i>.-</i>", ""):find("point"), "the item card hides points (flavour aside)")
 		end
 		ctx.select(1)
 		local first = ctx.shown[1].id

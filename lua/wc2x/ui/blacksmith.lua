@@ -25,7 +25,8 @@ function M.candidates(item)
 	local limit = points(item) - config.blacksmith_point_loss
 	local list = {}
 	for id, it in pairs(items.catalog()) do
-		if id ~= item.id and items.kind(it) ~= "book" and it.points and points(it) <= limit then
+		if id ~= item.id and items.kind(it) ~= "book" and it.points and points(it) <= limit
+			and (tonumber(it.drop_weight) or 1) > 0 then
 			list[#list + 1] = id
 		end
 	end
