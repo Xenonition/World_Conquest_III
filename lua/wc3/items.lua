@@ -566,8 +566,10 @@ end
 
 -- The item card shown in every dialog: name, kind, effect lines, set bonuses, why it can't be
 -- used, flavour.
+local card_ui -- loaded once: card() runs for every item when the Wocopedia is built
 function items.card(item, reason)
-	local ui = wesnoth.dofile("./ui/common.lua")
+	card_ui = card_ui or wesnoth.dofile("./ui/common.lua")
+	local ui = card_ui
 	local out = { ui.bold(item.name), ui.color(ui.GOLD, items.kind_label(item)), "" }
 	for _i, l in ipairs(items.describe(item)) do
 		out[#out + 1] = l.good and l.text or ui.color(ui.RED, l.text)

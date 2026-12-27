@@ -589,7 +589,10 @@ So far:
   and the engine's own advancement dialog offers the choices, as before.
 - **Wocopedia** gets a "WC3 Items" section (`lua/wc3/ui/wocopedia_items.lua`): slots and
   the stash, every item's card (from `items.card`, sorted by name), effects explained, the
-  blacksmith. WC2's artifact page stays until artifacts are converted.
+  blacksmith. At most 20 cards a page ("Melee weapons (1/5)"): GUI2 draws a page as one
+  image, which can't pass 32767 px. The pages are built once per game and an item page's
+  cards are filled in when it is first opened (`help.lua`), since laying out all ~480 cards
+  made the Wocopedia slow to open.
 - **Sending:** `items.send` moves one copy between two human sides' stashes, with a chat line.
 - **Counter-attack choice** (was LotI's "Select weapons for retaliation"): unticked attacks
   get `defense_weight=0` through one `[object] wc3_retaliation=yes`, so the engine keeps it

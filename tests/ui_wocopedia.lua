@@ -4,8 +4,9 @@ local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_wo
 t.run(function()
 	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
 	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
+	local clock = os.clock()
 	local pages = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/wocopedia_items.lua")(items, config)
-	t.note(#pages .. " pages")
+	t.note(string.format("%d pages, built in %.2f s", #pages, os.clock() - clock))
 	local all, count = "", 0
 	for _, p in ipairs(pages) do
 		if p.group then all = all .. p.text; count = count + p.count end
@@ -24,10 +25,12 @@ t.run(function()
 	t.expect("help", function(d)
 		local root = d:find("treeview_topics")
 		local details = d:find("details")
+		local c2 = os.clock()
 		for _, p in ipairs(pages) do
 			root:add_item_of_type("category").label_topic.label = p.title
 			details:add_item_of_type("simple").label_content.marked_up_text = p.text
 		end
+		t.note(string.format("pages filled into the dialog in %.2f s", os.clock() - c2))
 		return nil
 	end)
 	ui.show("help", layout, nil, nil, {})

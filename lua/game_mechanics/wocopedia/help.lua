@@ -18,6 +18,7 @@ function wesnoth.wml_actions.wc2_show_wocopedia(cfg)
 	local show_help_settings = cfg.show_settings ~= false
 	-- maps the treeview rows to pagenumber in the help page.
 	local index_map = {}
+	local lazy_pages = {} -- details page index -> { page, text } still to fill in
 
 	local current_side = wesnoth.interface.get_viewing_side()
 	local preshow = function(dialog)
@@ -165,13 +166,16 @@ function wesnoth.wml_actions.wc2_show_wocopedia(cfg)
 		end
 
 		-- WC3 items (0.21 UI revamp, ADR 0002): how they work, every item's card, effect rules
+		-- The ~480 item cards are filled in when their page is first opened: laying out every
+		-- page's text up front made the Wocopedia slow to open.
 		if show_help_artifacts and wc3 and wc3.items then
 			local pages = wc3.wocopedia_item_pages(wc3.items, wc3.config)
 			local node, page = root_node:add_help_page { title = pages[1].title }
 			page.label_content.marked_up_text = make_caption(pages[1].title) .. "\n\n" .. pages[1].text
 			for i = 2, #pages do
 				local sub_page = select(2, node:add_help_page { title = pages[i].title, node_type = "subcategory" })
-				sub_page.label_content.marked_up_text = make_caption(pages[i].title) .. "\n\n" .. pages[i].text
+				sub_page.label_content.marked_up_text = make_caption(pages[i].title)
+				lazy_pages[details.item_count] = { page = sub_page, text = make_caption(pages[i].title) .. "\n\n" .. pages[i].text }
 			end
 		end
 
@@ -207,6 +211,11 @@ function wesnoth.wml_actions.wc2_show_wocopedia(cfg)
 		function root_node.on_modified()
 			local selected_index = index_map[table.concat(root_node.selected_item_path, '_')]
 			if selected_index ~= nil then
+				local lazy = lazy_pages[selected_index]
+				if lazy then
+					lazy.page.label_content.marked_up_text = lazy.text
+					lazy_pages[selected_index] = nil
+				end
 				details.selected_index = selected_index
 			end
 		end

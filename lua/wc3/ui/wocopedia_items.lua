@@ -22,8 +22,10 @@ end
 for _i, s in ipairs({ "bow", "xbow", "knife", "sling", "thunderstick" }) do GROUP_OF[s] = "ranged" end
 
 local CARDS_PER_PAGE = 20
+local cached -- the catalogue doesn't change during a game, so the pages are built once
 
 return function(items, config)
+	if cached then return cached end
 	local pages = {}
 	local function page(title, text) pages[#pages + 1] = { title = title, text = tostring(text) } end
 
@@ -90,5 +92,6 @@ return function(items, config)
 	page(_ "Blacksmith", string.format(tostring(
 		_ "Bought once in the shop. A blacksmith hex appears next to your keep on every map: right-click it to melt an item from your stash. The item is destroyed and a random item of lower quality is forged from it. You can melt %d items per map. Items already at the lowest quality can't be melted."),
 		config.blacksmith_melts_per_map or 4))
+	cached = pages
 	return pages
 end
