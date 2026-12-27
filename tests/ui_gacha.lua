@@ -29,17 +29,32 @@ t.run(function()
 		kinds.stats or 0, kinds.resists or 0, kinds.abilities or 0, kinds.attacks or 0))
 	t.check((kinds.abilities or 0) > 0 and (kinds.attacks or 0) > 0 and (kinds.resists or 0) > 0, "every filter has buffs")
 
+	-- a bonus giving what the hero already has is noted; the hero row is the unit without bonuses
+	local explain = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/explain.lua")
+	local whelp = wesnoth.units.create { type = "Troll Whelp", random_traits = false }
+	local regen
+	for _, b in ipairs(pool) do if b.name == "Ability: Regenerates" then regen = b end end
+	if t.check(regen and explain.overlap(regen, whelp)[1] == "regenerates", "regenerates on a troll is an overlap") then
+		t.check(explain.buff(regen, nil, explain.overlap(regen, whelp)):find("already has regenerates", 1, true),
+			"its card notes the troll already regenerates")
+	end
+	t.check(#explain.overlap(regen, wesnoth.units.create { type = "Spearman", random_traits = false }) == 0,
+		"no overlap on a unit without it")
+
 	t.expect("gacha", function(_, ctx)
 		local ht = ctx.state()
 		t.check(ht == "Spearman", "rolled the stubbed hero, got " .. tostring(ht))
 		-- the list explains the hero, its bonuses and what its specials do
-		local kinds, firststrike = {}, nil
+		-- rows: the hero, then one per bonus; nothing else, so no description shows twice
+		t.check(#ctx.parts == 1 + #select(2, ctx.state()), "one row for the hero and one per bonus, got " .. #ctx.parts)
 		for i, p in ipairs(ctx.parts) do
-			kinds[tostring(p.sub)] = true
-			if tostring(p.text):find("first strike", 1, true) then ctx.select(i); firststrike = ctx.detail end
+			local sub = tostring(p.sub)
+			t.check(i == 1 and sub == "The hero" or i > 1 and sub:find("^Bonus"), "row " .. i .. " is " .. sub)
 		end
-		t.check(kinds["The hero"] and kinds["Bonus"] and kinds["Weapon special"], "hero, bonus and special rows")
-		t.check(firststrike and #firststrike > 30, "first strike is explained: " .. tostring(firststrike))
+		ctx.select(1)
+		local hero = ctx.detail
+		t.check(hero:find("first strike", 1, true) and hero:find("strikes first", 1, true),
+			"the hero row explains the Spearman's own first strike: " .. hero)
 		return 2 -- Debug: edit roll
 	end)
 	t.expect("gacha_debug", function(_, ctx)

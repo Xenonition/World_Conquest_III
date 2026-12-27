@@ -28,7 +28,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_gui_smoke` | Every `gui/*.cfg` dialog layout builds |
 | `wc3_ui_blacksmith` | Blacksmith: meltable rule, forge candidates, melt, melts per map |
 | `wc3_ui_debug` | Debug panel: sections, an action, a follow-up pick, info view, item actions, turn off |
-| `wc3_ui_gacha` | Gacha: debug button opens the editor; hero type, bonus filter, add/remove, accept |
+| `wc3_ui_gacha` | Gacha: one row for the hero and one per bonus, the hero row explaining its own specials; a bonus the hero already has is noted; debug button opens the editor; hero type, bonus filter, add/remove, accept |
 | `wc3_ui_invest` | Invest: entries listed, a pick returns with its name for the tracker |
 | `wc3_ui_item_popup` | Pick up / leave, Don't ask again, the reminder popup |
 | `wc3_ui_merc` | Mercenary camp: three offers, affordability, hire, leave |

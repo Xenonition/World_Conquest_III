@@ -85,11 +85,13 @@ function gacha.show(side_num, discount_pct)
 	local bonus_count = mathx.random(2, 3)
 	local buffs = gacha.roll_bonuses(pool, bonus_count, gacha.create_hero(hero_type, side_num))
 
-	-- the list's rows: the hero, its bonuses, then every ability and weapon special it would
-	-- have (bonuses included), each explained in the detail pane
+	-- the list's rows: what is on offer, each explained once in the detail pane. The hero row
+	-- is the unit before its bonuses (its own abilities and specials); each bonus row says what
+	-- the bonus adds, and notes what the hero already has of it.
 	local parts = {}
 	local function build_parts()
 		parts = {}
+		local base = gacha.create_hero(hero_type, side_num)
 		local probe = gacha.create_hero(hero_type, side_num)
 		gacha.apply_bonuses(probe, (function()
 			local s = {}
@@ -98,19 +100,13 @@ function gacha.show(side_num, discount_pct)
 		end)())
 		local ut = wesnoth.unit_types[hero_type]
 		parts[#parts + 1] = { icon = (ut and ut.image or "units/unknown-unit.png") .. "~SCALE(36,36)",
-			text = ui.bold(ut and ut.name or hero_type), sub = _ "The hero", detail = explain.unit(probe) }
+			text = ui.bold(ut and ut.name or hero_type), sub = _ "The hero", detail = explain.unit(base) }
 		for _i, idx in ipairs(buffs) do
+			local overlap = explain.overlap(pool[idx], base)
 			parts[#parts + 1] = { icon = "items/altar.png~SCALE(36,36)", text = "★ " .. tostring(pool[idx].name),
-				sub = _ "Bonus", detail = explain.buff(pool[idx], wc3.items) }
-		end
-		local abilities, specials = explain.parts(probe)
-		for _i, a in ipairs(abilities) do
-			parts[#parts + 1] = { icon = "icons/potion_green_small.png", text = a.name, sub = _ "Ability",
-				detail = ui.bold(a.name) .. "\n\n" .. (a.desc ~= "" and a.desc or tostring(_ "No description.")) }
-		end
-		for _i, s in ipairs(specials) do
-			parts[#parts + 1] = { icon = "icons/potion_red_small.png", text = s.name, sub = _ "Weapon special",
-				detail = ui.bold(s.name) .. "\n\n" .. (s.desc ~= "" and s.desc or tostring(_ "No description.")) }
+				sub = #overlap > 0 and string.format(tostring(_ "Bonus — already has %s"), table.concat(overlap, ", "))
+					or _ "Bonus",
+				detail = explain.buff(pool[idx], wc3.items, overlap) }
 		end
 		return probe
 	end

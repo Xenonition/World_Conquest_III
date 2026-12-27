@@ -6,6 +6,9 @@
   the unit's own, LotI's generic ones for units without them, and its legacy). A new
   Legacies category shows each of LotI's twelve legacies step by step. Options only a book
   unlocks are left to the book's card.
+- Gacha: the list is the hero and its bonuses, nothing else, so each ability or special is
+  explained once (the hero's own on the hero row, a bonus's on that bonus). A bonus that
+  gives something the hero already has says so ("already has regenerates").
 - Fixed: Pyromancer's Ring with the Pyromancer's Sword gave a 0-4 fireball; it is 11-4 as in
   LotI (the port had read its damage as a +11% bonus to other attacks).
 

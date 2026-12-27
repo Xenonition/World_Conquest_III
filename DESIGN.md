@@ -216,9 +216,13 @@ For each surviving player, in side order:
    mediocre roll is worth it. Rerolls: everything (15g), buffs only (10g), or a
    "bigger" roll with 4–5 buffs (35g). What you see is exactly what you get — the unit is
    shown at its real level. The dialog opens even if the player can't afford anything.
-   Since 0.23 (`gui/gacha_dialog.cfg`) it lists the hero, each bonus, and every ability and
-   weapon special the hero would have (bonuses applied to an unplaced copy); selecting a row
-   explains it (`lua/wc3/ui/explain.lua`: descriptions from the unit's own WML).
+   Since 0.23 (`gui/gacha_dialog.cfg`) it lists what is on offer, one row each, and selecting
+   a row explains it (`lua/wc3/ui/explain.lua`: descriptions from the unit's own WML). Since
+   0.24 that is the hero (stats, attacks and its own abilities and specials, before bonuses)
+   and one row per bonus (what it changes, and what any ability or special it gives does), so
+   each description shows once. A bonus giving an ability or special the hero already has
+   (`explain.overlap`, by name) says so on its row and card: they don't stack (the engine
+   uses the best value per id, `wc3_tidy_specials` keeps the strongest special).
 2. **Shop.** Skipped at 0 gold. Two random offers per consumable category plus all
    permanent upgrades, on four tabs: Items, Training, Heroes, Upgrades. The Items tab also
    offers `config.wc3_shop_item_slots` (3) WC3 items, priced `wc3_item_price_base` (20) +

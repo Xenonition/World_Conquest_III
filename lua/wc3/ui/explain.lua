@@ -70,7 +70,37 @@ function M.unit_type(type_id)
 end
 
 -- One shrine/gacha buff: what it changes, then any ability or special it gives, explained
-function M.buff(buff, items)
+-- The ability and special names a buff gives, in order
+local function buff_parts(buff)
+	local container = buff.trait or { wml.tag.effect(buff.effect or {}) }
+	local abil, spec, seen = {}, {}, {}
+	local function scan(cfg)
+		for _i, child in ipairs(cfg) do
+			if child[1] == "abilities" then named(child[2], abil, seen)
+			elseif child[1] == "specials" or child[1] == "set_specials" then named(child[2], spec, seen)
+			elseif type(child[2]) == "table" then scan(child[2]) end
+		end
+	end
+	scan(container)
+	return abil, spec, container
+end
+
+-- The names of what a buff gives that unit u already has
+function M.overlap(buff, u)
+	local abil, spec = buff_parts(buff)
+	local have = {}
+	local ua, us = M.parts(u)
+	for _i, p in ipairs(ua) do have[p.name] = true end
+	for _i, p in ipairs(us) do have[p.name] = true end
+	local out = {}
+	for _i, list in ipairs({ abil, spec }) do
+		for _j, p in ipairs(list) do if have[p.name] then out[#out + 1] = p.name end end
+	end
+	return out
+end
+
+-- overlap (optional): names from M.overlap, noted at the end
+function M.buff(buff, items, overlap)
 	local container = buff.trait or { wml.tag.effect(buff.effect or {}) }
 	local lines = { ui.bold(str(buff.name)) }
 	if items and items.describe_effects then
@@ -89,6 +119,11 @@ function M.buff(buff, items)
 	local a, s = section(_ "Ability", abil), section(_ "Weapon special", spec)
 	if a then lines[#lines + 1] = "\n" .. a end
 	if s then lines[#lines + 1] = "\n" .. s end
+	if overlap and #overlap > 0 then
+		lines[#lines + 1] = "\n" .. ui.color(ui.MUTED, string.format(tostring(
+			_ "The hero already has %s. They don't stack: where both apply, only the stronger counts."),
+			table.concat(overlap, ", ")))
+	end
 	return table.concat(lines, "\n")
 end
 
