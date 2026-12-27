@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The invest screen and the shop show artifacts with the same item card as every other
+  item, and the shop no longer offers artifacts meant only for enemies.
 - LotI's stat builder is gone: units are built by the game itself, so items, level-ups and
   loading a save can no longer drop a unit's bonuses. Units keep LotI's resistance caps,
   random legacy and build-up abilities. LotI's Items menu and its "geared" trait are gone

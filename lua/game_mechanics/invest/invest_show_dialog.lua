@@ -78,13 +78,16 @@ function wc2_show_invest_dialog_impl(dialog_args)
 					error("invalid item id'" .. v .. "'")
 				end
 
+				-- WC3: artifacts are WC3 items; show the item card (picking one sends it to the stash)
+				local item_id = wc3 and wc3.items and wc3.items.by_artifact(tonumber(v))
+				local item = item_id and wc3.items.get(item_id)
 				local subnode, page = node:add_invest_item {
-					icon = artifact_info.icon,
-					name = artifact_info.name,
-					desc = wc2_color.tc_text(artifact_info.description),
-					result = { pick = "item", type=v, name = tostring(artifact_info.name) }
+					icon = item and item.image or artifact_info.icon,
+					name = item and item.name or artifact_info.name,
+					desc = item and wc3.items.kind_label(item) or wc2_color.tc_text(artifact_info.description),
+					result = { pick = "item", type=v, name = tostring(item and item.name or artifact_info.name) }
 				}
-				page.info_label.label = artifact_info.info
+				page.info_label.label = item and wc3.items.card(item) or artifact_info.info
 			end
 		end
 

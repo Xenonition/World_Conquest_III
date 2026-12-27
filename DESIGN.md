@@ -262,10 +262,10 @@ appears: the killer's player for death drops, the finder for bonus points, ruins
 the buyer for invest and shop items. Items with no owner, or whose owner has been defeated, go to
 the player whose leader is nearest. LotI items are not affected.
 
-**Shop consumables** (random each visit): artifacts (30 + 10/scenario), training
-(40 + 8/scenario) and heroes from the unit pool (50 + 12/scenario). Artifacts bought here
-are placed next to the leader at the start of the next map — on a free castle hex if there
-is one, otherwise the nearest free hex outside the castle.
+**Shop consumables** (random each visit): artifacts (30 + 10/scenario; only ones players
+may get, shown and sold as their WC3 item straight into the stash), training
+(40 + 8/scenario) and heroes from the unit pool (50 + 12/scenario). The shop's random WC3
+item rows leave artifacts out, so one can't show twice.
 
 **LotI items**: `config.loti_shop_slots` (3) items from LotI's
 `config.loti_shop_group` drop group (`drop`, LotI's normal kill drops), weighted as LotI weights
@@ -543,7 +543,7 @@ So far:
 - **Artifact routing** (`lua/game_mechanics/artifacts.lua`): every WC2 path that hands a
   player an artifact (invest, bonus points, caravans, hoards, the shop's artifact offers,
   next-map delivery) goes through `place_item` or `give_item`, which now put the WC3 item in
-  the player's stash. Inside a die event the item goes on the ground instead. Enemies no
+  the player's stash. The invest dialog shows an artifact's WC3 item card. Inside a die event the item goes on the ground instead. Enemies no
   longer get artifacts (WC2's recruit handler in `lua/campaign/enemy.lua` is gone). WC2's own Wocopedia artifact page is gone.
 - **Enemy items and drops** (`lua/wc3/item_drops.lua`, ADR 0002 decision 23; replaces
   LotI's `DROPS`, which also fired for players' units, and WC2's one artifact per enemy

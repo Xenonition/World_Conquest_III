@@ -56,7 +56,8 @@ local function roll_wc3_items(count)
 	if not (wc3.items and wc3.items.catalog) then return {} end
 	local ids = {}
 	for id, item in pairs(wc3.items.catalog()) do
-		if (tonumber(item.drop_weight) or 1) > 0 then ids[#ids + 1] = id end
+		-- artifacts have their own rows below
+		if (tonumber(item.drop_weight) or 1) > 0 and not item.wc2_artifact then ids[#ids + 1] = id end
 	end
 	table.sort(ids)
 	local picks = {}
@@ -90,19 +91,33 @@ function shop.build_consumable_list(side_num)
 
 	if wc2_artifacts then
 		local all_artifacts = wc2_artifacts.get_artifact_list()
-		local indices = wc2_artifacts.fresh_artifacts_list()
+		-- only artifacts players may get (was every non-retired one, enemy-only ones included)
+		local indices = wc2_artifacts.fresh_artifacts_list("player")
 		mathx.shuffle(indices)
-		local offset = ((side_num - 1) * slots) % #indices
+		local offset = #indices > 0 and ((side_num - 1) * slots) % #indices or 0
 		for i = 1, math.min(slots, #indices) do
 			local idx = ((offset + i - 1) % #indices) + 1
 			local artifact = all_artifacts[indices[idx]]
-			table.insert(consumables, {
-				category = "artifact", id = indices[idx],
-				name = artifact.name, description = artifact.description or "",
-				icon = artifact.icon or "items/chest.png",
-				info = artifact.info or "",
-				price = 30 + (scenario_num * 10),
-			})
+			local item_id = wc3.items and wc3.items.by_artifact and wc3.items.by_artifact(indices[idx])
+			local item = item_id and wc3.items.get(item_id)
+			if item then
+				-- artifacts are WC3 items now: same card, bought into the stash
+				table.insert(consumables, {
+					category = "wc3", id = item.id,
+					name = item.name, description = wc3.items.kind_label(item),
+					icon = item.image or artifact.icon or "items/chest.png",
+					card = wc3.items.card(item),
+					price = 30 + (scenario_num * 10),
+				})
+			else
+				table.insert(consumables, {
+					category = "artifact", id = indices[idx],
+					name = artifact.name, description = artifact.description or "",
+					icon = artifact.icon or "items/chest.png",
+					info = artifact.info or "",
+					price = 30 + (scenario_num * 10),
+				})
+			end
 		end
 	end
 
