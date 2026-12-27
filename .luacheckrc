@@ -32,8 +32,10 @@ globals = {
 	-- WC3 global (set by campaign_main.lua)
 	"wc2x",
 
-	-- LotI's global; nil unless the LotI modification is loaded, so always check before use
+	-- LotI's global, from WC3's copy (loti/) or the separate LotI_Era add-on
 	"loti",
+	-- Set by loti/_main.cfg when the separate LotI_Era add-on's Lua already loaded
+	"wc3_loti_addon_preloaded",
 
 	-- Common aliases
 	"T",

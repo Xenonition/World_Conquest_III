@@ -1,6 +1,8 @@
 # World Conquest III (repo `wc2-extras`)
 
-Co-op Wesnoth 1.18 campaign forked from World Conquest II, played in multiplayer with LotI Era.
+Co-op Wesnoth 1.18 campaign forked from World Conquest II, played in multiplayer. Includes LotI,
+forked from the LotI Era add-on into `loti/` (`git subtree`; edits marked `WC3:`; plan in
+[docs/adr/0001-fork-loti-into-wc3.md](docs/adr/0001-fork-loti-into-wc3.md)).
 Read before working: [DESIGN.md](DESIGN.md) (systems, numbers, technical notes, known issues,
 open items), [CHANGELOG.md](CHANGELOG.md) (what each release changed and why). Shared Wesnoth
 paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filtered to `wc3`.

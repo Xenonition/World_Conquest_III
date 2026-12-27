@@ -41,14 +41,16 @@ and buffs, and a final boss. 1–4 players, five random maps.
   mobile faction of riders, flyers and skirmishers).
 - **Unit Finder** (right-click): find which of your units has a given trait or ability.
 
-Works alongside the LotI Era.
+Includes LotI (Legend of the Invincibles units, after-max-level advancements, titles, items
+and crafting), forked from the LotI Era add-on into `loti/`. Switch off the LotI Modification
+and remove the `LotI_Era` add-on: WC3 refuses to start with the modification on.
 
 ## Install
 
 Install from the in-game add-on server (once published), or copy this folder into
 `Documents/My Games/Wesnoth1.18/data/add-ons/`.
 
-In multiplayer every player needs the same WC3 and LotI versions. On turn 1 of each map, WC3
+In multiplayer every player needs the same WC3 version. On turn 1 of each map, WC3
 posts a chat warning to any player whose unit list differs from Player 1's.
 
 ## For developers
@@ -57,3 +59,9 @@ Design, numbers and technical notes: [DESIGN.md](DESIGN.md). Release notes:
 [CHANGELOG.md](CHANGELOG.md). Tuning values live in `lua/wc2x/config.lua`.
 Working conventions (worktrees, release steps, multiplayer-safety rules, lint):
 [CLAUDE.md](CLAUDE.md). `tools/retag_saves.py` updates local saves to a new release.
+
+## Licence
+
+GPL-3.0 (`LICENSE`). WC3 derives from World Conquest II (Battle for Wesnoth, GPL-2.0 or
+later) and includes LotI (`loti/`, GPL-3.0, by lhybrideur after Dugi's *Legend of the
+Invincibles*; image credits in `loti/images/origins.txt`).

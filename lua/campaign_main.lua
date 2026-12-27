@@ -54,6 +54,8 @@ wc2x.dawnbreakers = wesnoth.dofile("./wc2x/dawnbreakers.lua")
 wc2x.dawnbreakers.init()
 wc2x.migrations = wesnoth.dofile("./wc2x/migrations.lua")
 wc2x.migrations.init()
+wc2x.loti_guard = wesnoth.dofile("./wc2x/loti_guard.lua")
+wc2x.loti_guard.init()
 
 wc2_scenario = wesnoth.dofile("./campaign/scenario.lua")
 wesnoth.dofile("./campaign/autorecall.lua")

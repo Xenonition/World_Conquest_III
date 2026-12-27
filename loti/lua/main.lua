@@ -8,17 +8,17 @@ loti.util = {}
 -- Syntax sugar to make GUI2 dialogs more compact, e.g. T.column, T.row, etc.
 T = wml.tag
 
-wesnoth.dofile("~add-ons/LotI_Era/lua/debug.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/utils.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/hacks.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/items.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/item_pick.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/inventory/dialog.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/unitdata.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/crafting.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/titles.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/recall.lua")
-wesnoth.dofile("~add-ons/LotI_Era/lua/stats.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/debug.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/utils.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/hacks.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/items.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/item_pick.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/inventory/dialog.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/unitdata.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/crafting.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/titles.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/recall.lua")
+wesnoth.dofile("~add-ons/wc2-extras/loti/lua/stats.lua")
 
 --! #textdomain "wesnoth-loti-era"
 

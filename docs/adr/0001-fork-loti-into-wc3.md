@@ -51,8 +51,10 @@ Each phase ships as its own release and is played before the next starts.
 1. **Lift.** Bring LotI in unchanged (git subtree, own folder), load its units, macros, Lua and
    global events from WC3, block the separate add-on. Done when a game plays the same as
    0.20.x with LotI enabled.
-2. **Fix at source.** Replace the six runtime workarounds and the `die` nil guards with fixes in
-   the forked code.
+2. **Fix at source, non-item bugs only:** `controller=` filters, elite mods on player recruits
+   (`$enemy_sides`), and the zombie `die` echo (which removes WC3's `die` nil guards). The
+   three item workarounds (AI item-pick dialog, own-drop pickup, ground items on victory) stay
+   until phase 4 replaces LotI's item code.
 3. **Design the item system** (its own ADR: equipment and swapping mechanic, slots, storage,
    drops, crafting, what replaces gems).
 4. **Build it and port items.** WC2/WC3 artifacts and LotI items move into it; shop, drops,
@@ -80,12 +82,12 @@ Each phase ships as its own release and is played before the next starts.
 - **Fork as a separate add-on of ours.** Smaller WC3 updates and reusable by others, but two
   repos and releases per change, and the item merge would span add-ons.
 
-## Open for phase 1
+## Phase 1 notes
 
-- How LotI's global events load inside a campaign (a `[resource]` loaded by WC3's scenarios, as
-  `wc2x_scenario_res` already does, versus a WC3-side `[modification]`).
-- How to detect the original add-on before its duplicate unit definitions break loading.
-- Whether the add-on server only sends changed files on update (affects the size cost).
+- Loading and the guard against the separate add-on are described in DESIGN.md
+  (*LotI Era compatibility*). Duplicate unit types don't break loading: the engine logs an
+  error and keeps the first (`src/units/types.cpp`, 1.18).
+- Still open: whether the add-on server only sends changed files on update (size cost).
 
 ## Open for phase 3
 

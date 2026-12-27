@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- LotI is now built into World Conquest III. Switch off the LotI Modification in the lobby
+  and remove the LotI_Era add-on; WC3 stops with a message if the modification is on, and
+  warns if the add-on is still installed. Everything LotI does plays the same as before.
+- Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep
+  the LotI_Era add-on installed for them).
+
 ## 0.20.1 — 2026-12-27
 
 - Enemy leaders are harder to assassinate. They are less eager to leave their keep to

@@ -265,7 +265,7 @@ the player whose leader is nearest. LotI items are not affected.
 are placed next to the leader at the start of the next map — on a free castle hex if there
 is one, otherwise the nearest free hex outside the castle.
 
-**LotI items** (only when LotI is loaded): `config.loti_shop_slots` (3) items from LotI's
+**LotI items**: `config.loti_shop_slots` (3) items from LotI's
 `config.loti_shop_group` drop group (`drop`, LotI's normal kill drops), weighted as LotI weights
 them, no duplicates, at the artifact price. A purchase goes into LotI's shared item storage
 (`loti.item.storage.add`), from which any unit can equip it. LotI's own roller
@@ -553,7 +553,28 @@ Ruin guardians live on a dedicated side with:
 
 ### LotI Era compatibility
 
-WC3 works alongside LotI Era as a lobby-toggled modification. Several LotI behaviours
+**LotI is forked into `loti/`** (since 0.21.0, `docs/adr/0001-fork-loti-into-wc3.md`): the
+upstream era repo (`rodolphecombe/loti-era` commit `ddd67d7`, whose code matches the 3.0.4a
+add-on release) imported with `git subtree --squash`, so `git subtree pull --prefix=loti` can
+still merge upstream. Edits to the fork are marked `WC3:` in comments. How it loads:
+
+- `_main.cfg` includes `{./loti}`, which defines LotI's units, macros, terrain and two
+  resources. Paths were rewritten from `~add-ons/LotI_Era/` to `~add-ons/wc2-extras/loti/`.
+- `wc3_loti_lua` (LotI's `lua/main.lua`) is the first resource in every generated scenario
+  (`lua/map/main.lua`), because WC3's Lua wraps LotI functions as it loads. Upstream ran it as
+  a global preload script, which runs in every multiplayer game.
+- `wc3_loti_events` (was `[modification] id=LotI_Era`) is loaded by the WC3 `[campaign]`;
+  campaign resources are appended after the scenario's, where modification events went.
+- `lua/wc2x/loti_guard.lua`: with the separate LotI Modification enabled, every LotI event
+  would run twice, so the game ends at start with a message (all clients share the
+  modification list). With the add-on only installed, its preload script defines `loti` first
+  and WC3's copy skips itself (`wc3_loti_addon_preloaded`), so nothing is wrapped twice while
+  both copies match; that player gets a chat warning to remove it. Both copies' unit types
+  load too, and the engine keeps whichever `[unit_type]` of an id it reads first (not checked
+  which), so the add-on must be gone before the fork's units diverge (phase 2).
+- WC3 code still checks `if loti`; it is always set now.
+
+Several LotI behaviours
 assume a standard campaign side layout and break in WC3's co-op structure. WC3 applies
 runtime workarounds; none modify LotI's files.
 

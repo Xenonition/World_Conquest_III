@@ -53,6 +53,10 @@ function wc_ii_generate_scenario(nplayers, gen_args)
 		},
 		lua = {},
 		load_resource = {
+			-- LotI's Lua first: WC3's Lua wraps LotI functions when it loads
+			{
+				id = "wc3_loti_lua"
+			},
 			{
 				id = "wc2x_era_res"
 			},

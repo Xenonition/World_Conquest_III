@@ -180,7 +180,7 @@ loti.testsuite = function()
 	local failed_count = 0
 
 	-- Find the tests.
-	local testdir = "~/add-ons/LotI_Era/tests/lua"
+	local testdir = "~/add-ons/wc2-extras/loti/tests/lua"
 	for _, filename in ipairs(filesystem.read_file(testdir)) do
 		if filename:match("%.test%.lua$") then
 			print("Testsuite: running " .. filename)
