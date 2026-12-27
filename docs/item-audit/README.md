@@ -44,6 +44,7 @@ WC2/WC3 artifacts 14. Highest: Dugi's Wrath 116, Dugi's Ward 75.5, Soul Render 7
    HARD value, for 16 the EASY value, and 13 values are missing entirely. Every numeric one
    (123) makes the item weaker as difficulty rises (Deathbringer: damage 70 / 50 / 30), so
    Peasant players mostly get Hard-strength items. Checked by preprocessing with each define and comparing.
+   **Decided:** the WC3 items use the NORMAL value on every difficulty (ADR 0002, 14).
 3. **Typos that do nothing.** `resist_pierce` and `resist_blade` (Bringer of Fragility),
    `arcane_resit` (Redshirt Armour) and `fire_resistance` (Chaos) are never read by the stat
    builder. Two items use `apply_to=new animation` instead of `new_animation`.

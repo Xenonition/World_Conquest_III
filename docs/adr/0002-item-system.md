@@ -71,11 +71,14 @@ costs (49 items), set bonuses (`[latent]`, 181), and difficulty-scaled values (`
     Reinforcements and Training Ground. It places a blacksmith hex; right-clicking it opens
     the salvage menu.
 13. **Set bonuses stay**, shown on the item card.
+14. **No difficulty-scaled item values.** Each item has one value on every difficulty: the
+    NORMAL value where LotI used `QUANTITY` (the audit's numbers). Reason: values that change
+    with difficulty confuse players, and LotI's only covered 3 of WC3's 6 difficulties.
 
 ## Open
 
 - **Audit first** (`docs/item-audit/`): every item is catalogued and scored; which items
-  stay, and how difficulty-scaled values are handled, is decided from it.
+  stay is decided from it.
 - **Enemies:** which enemies carry items and whether they drop them, designed after the
   core system and the audit.
 - **X** for the blacksmith reroll, and the blacksmith's price.
