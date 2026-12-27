@@ -240,7 +240,7 @@ function wesnoth.effects.wc3_merge(u, cfg)
 	filter.apply_to = nil
 	for _, a in ipairs(u.attacks) do
 		if a.number > 1 and a:matches(filter) then
-			apply_unsaved(u, { apply_to = "attack", name = a.name, set_damage = a.damage * a.number, set_attacks = 1 })
+			apply_unsaved(u, { apply_to = "attack", name = a.name, range = a.range, set_damage = a.damage * a.number, set_attacks = 1 })
 		end
 	end
 end

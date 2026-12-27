@@ -72,11 +72,19 @@ local function strip_retired_artifacts()
 	end
 end
 
+-- 0.25: weapons no longer sit on one chosen attack (items.drop_attack_choice)
+local function drop_attack_choice()
+	local items = wc3.items
+	if not (items and items.drop_attack_choice) then return end
+	for _i, u in ipairs(all_units()) do items.drop_attack_choice(u) end
+end
+
 function migrations.init()
 	wesnoth.game_events.add_repeating("preload", function()
 		repair_backstab()
 		convert_scout_network()
 		strip_retired_artifacts()
+		drop_attack_choice()
 	end)
 end
 

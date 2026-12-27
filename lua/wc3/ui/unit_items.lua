@@ -124,7 +124,7 @@ function M.choose(u, side_num)
 					string.format(tostring(_ "Locked: opens at level %d"), s)) }
 			elseif it then
 				slot_rows[s] = { icon = it.image or "items/chest.png", text = ui.bold(it.name) .. "\n"
-					.. ui.small(ui.color(ui.MUTED, e.attack and string.format(tostring(_ "On: %s"), e.attack) or items.kind_label(it))) }
+					.. ui.small(ui.color(ui.MUTED, items.kind_label(it))) }
 			else
 				slot_rows[s] = { icon = "misc/blank-hex.png", text = ui.color(ui.MUTED, _ "Empty slot") }
 			end
@@ -173,32 +173,6 @@ function M.choose(u, side_num)
 	-- Follow-up questions, still on this client
 	local item = res.item and items.get(res.item)
 	if res.action == "equip" and item then
-		local targets = items.attune_targets(u, item)
-		if targets then
-			if #targets == 1 then
-				res.attack = targets[1]
-			else
-				-- one row per target name; an "any" item on two attacks sharing the name reaches both,
-				-- so the row lists both
-				local rows = {}
-				for _i, n in ipairs(targets) do
-					local row
-					for _j, a in ipairs(u.attacks) do
-						if a.name == n and (item.attune == "any" or a.range == item.attune) then
-							if row then row.sub = row.sub .. "\n" .. attack_line(a)
-							else
-								row = { attack = n, icon = a.icon, name = tostring(a.description), sub = attack_line(a) }
-								rows[#rows + 1] = row
-							end
-						end
-					end
-				end
-				local j = ui.pick(string.format(tostring(_ "Which attack takes %s?"), tostring(item.name)), _ "Choose", rows,
-					function(r) return r.sub end)
-				if not j then return { action = "again", retal = res.retal } end
-				res.attack = rows[j].attack
-			end
-		end
 		if #equipped >= nslots then
 			local rows = {}
 			for _i, e in ipairs(equipped) do

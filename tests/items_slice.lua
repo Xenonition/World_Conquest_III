@@ -181,10 +181,8 @@ do
 	check(items.take(1, "lucky_farmers_amulet") and items.take(1, "deathwhirl"), "take both from the stash")
 	check(#items.stash(1) == 0, "stash empty after taking")
 
-	local ok, why = items.equip(u, "deathwhirl", "bow")
-	check(not ok, "deathwhirl refuses a ranged attack (" .. tostring(why) .. ")")
 	check(items.equip(u, "lucky_farmers_amulet"), "equip amulet")
-	check(items.equip(u, "deathwhirl", "sword"), "equip deathwhirl on the sword")
+	check(items.equip(u, "deathwhirl"), "equip deathwhirl (melee weapon)")
 	check(not items.equip(u, "lucky_farmers_amulet"), "a third item doesn't fit")
 	check(#items.equipped(u) == 2, "two items equipped")
 

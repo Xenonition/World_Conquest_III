@@ -646,7 +646,7 @@ function catalogue.mechanics_pages(src)
 		{ title = _ "Items: slots and the stash", text = table.concat({
 			tostring(_ "From invest, the shop, map events and enemies. They wait in your stash. The Items category lists them all."),
 			tostring(_ "<b>Slots</b>: 1 per level, max 4. Level 0: none."),
-			tostring(_ "<b>Equip</b>: right-click a unit, Items..., pick, Equip. A weapon asks which attack (of its range) takes it."),
+			tostring(_ "<b>Equip</b>: right-click a unit, Items..., pick, Equip."),
 			tostring(_ "<b>Full</b>: equipping asks which item to replace; that item is destroyed."),
 			tostring(_ "<b>Death</b>: the unit's items are lost."),
 			tostring(_ "<b>Stash</b>: one per player. Send items to another player from the Items screen."),
@@ -655,7 +655,7 @@ function catalogue.mechanics_pages(src)
 			tostring(_ "<b>Enemies</b> carry items too and may drop one when killed."),
 		}, "\n\n") },
 		{ title = _ "Items: effects explained", text = table.concat({
-			tostring(_ "<b>Chosen attack</b>: the attack picked on equipping: melee for melee weapons, ranged for ranged, any for legendary."),
+			tostring(_ "<b>Weapons</b>: a melee weapon boosts every non-magic melee attack, a ranged one every non-magic ranged attack, a legendary one all non-magic attacks."),
 			tostring(_ "<b>Magic attacks</b>: ranged fire, cold and arcane, plus spell-like ones (ensnare, thorns). Only bonuses that name magic attacks reach them."),
 			tostring(_ "<b>Non-magic attacks</b>: all others."),
 			tostring(_ "<b>Dodge X%</b>: enemies hit X% less often. Multiplies; chance to be hit stays at least 20%."),

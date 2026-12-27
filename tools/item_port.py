@@ -490,8 +490,8 @@ def main():
            "#",
            "# Keys: id (never reused or renamed: saves refer to it), name, image, points (hidden),",
            "# kind (weapon / gear / book), attune (weapons: melee / ranged / any), loti_number,",
-           "# loti_sort, drop_weight, flavour. wc3_target on an attack effect: attuned (the attack",
-           "# picked when equipping), nonmagic, nonmagic_melee, nonmagic_ranged or magic.",
+           "# loti_sort, drop_weight, flavour. wc3_target on an attack effect: attuned (every",
+           "# non-magic attack of the weapon's range), nonmagic, nonmagic_melee, nonmagic_ranged or magic.",
            "", "#define WC3_ITEM_DEFINITIONS"]
     stats = {"items": 0, "sets": 0, "books": 0, "weapons": 0}
     for iid, o, numbers in chosen:

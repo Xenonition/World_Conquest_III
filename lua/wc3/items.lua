@@ -101,7 +101,8 @@ function items.slots(u)
 	return math.max(0, math.min(u.level, items.MAX_SLOTS))
 end
 
--- { { slot = n, id = item id, attack = attuned attack name or nil }, ... } by slot
+-- { { slot = n, id = item id, attack = the chosen attack of a weapon equipped before 0.25 }, ... }
+-- by slot
 function items.equipped(u)
 	local list = {}
 	local mods = wml.get_child(u.__cfg, "modifications") or {}
@@ -127,16 +128,17 @@ function items.is_magic(a)
 	return a:matches({ range = "ranged", type = items.MAGIC_TYPES, T["or"] { name = items.MAGIC_NAMES } })
 end
 
--- Turns wc3_target into the engine's attack filter, in place. attack: the attuned attack's name;
--- attune: the item's attune range ("melee"/"ranged"), so a melee weapon never also reaches a
--- ranged attack that shares the name (a dagger and thrown daggers both called "dagger")
-local function expand_target(e, attack, attune)
+-- Turns wc3_target into the engine's attack filter, in place. attune: the item's attune.
+-- Since 0.25 a weapon's own effects ("attuned") reach every non-magic attack of its range
+-- (melee, ranged, or all for `any`): no attack is chosen, so nothing breaks when a level-up
+-- renames an attack or the item that added an attack is gone.
+local function expand_target(e, attune)
 	local target = e.wc3_target or (e.attuned and "attuned")
 	e.wc3_target, e.attuned = nil, nil
 	if target == "attuned" then
-		e.name = attack
-		if attune == "melee" or attune == "ranged" then e.range = e.range or attune end
-	elseif target == "magic" then
+		target = (attune == "melee" or attune == "ranged") and ("nonmagic_" .. attune) or "nonmagic"
+	end
+	if target == "magic" then
 		e.range, e.type = "ranged", items.MAGIC_TYPES
 		table.insert(e, T["or"] { name = items.MAGIC_NAMES })
 	elseif target and target:match("^nonmagic") then
@@ -186,16 +188,15 @@ end
 local ARMOUR_SORTS = { armour = true, helm = true, boots = true, gauntlets = true, armourword = true }
 
 -- The [object] an item puts on a unit.
-local function item_object(item, slot, attack)
+local function item_object(item, slot)
 	local obj = {
 		wc3_item = item.id,
 		wc3_slot = slot,
-		wc3_attack = attack,
 		name = item.name,
 		image = item.image,
 	}
 	for eff in wml.child_range(item, "effect") do
-		if items.effect_applies(eff) then table.insert(obj, T.effect(expand_target(wml.clone(eff), attack, item.attune))) end
+		if items.effect_applies(eff) then table.insert(obj, T.effect(expand_target(wml.clone(eff), item.attune))) end
 	end
 	if items.makes_loyal(item) then
 		table.insert(obj, T.effect { apply_to = "wc2_overlay", add = "misc/loyal-icon.png" })
@@ -253,7 +254,7 @@ function items.active_sets(equipped)
 				if have[id] then n = n + 1 end
 			end
 			if n >= (tonumber(bonus.needed) or 1) then
-				list[#list + 1] = { item = item, bonus = bonus, attack = e.attack }
+				list[#list + 1] = { item = item, bonus = bonus }
 			end
 		end
 	end
@@ -266,7 +267,7 @@ function items.refresh_sets(u)
 	for _i, s in ipairs(items.active_sets(items.equipped(u))) do
 		local obj = { wc3_set_bonus = s.item.id, name = s.item.name }
 		for eff in wml.child_range(s.bonus, "effect") do
-			table.insert(obj, T.effect(expand_target(wml.clone(eff), s.attack, s.item.attune)))
+			table.insert(obj, T.effect(expand_target(wml.clone(eff), s.item.attune)))
 		end
 		u:add_modification("object", obj)
 	end
@@ -274,30 +275,38 @@ end
 
 -- After an engine rebuild (removing a modification rebuilds the unit): puts back what a rebuild
 -- drops, i.e. LotI's build-up abilities (lua/wc3/unit_rules.lua).
+-- 0.25 save repair: weapons equipped before carry a chosen attack (wc3_attack) and reach only
+-- the attack of that name. Rebuilds their objects the 0.25 way, in slot order (on-equip
+-- effects such as books' advancements are not run again). Returns true if anything changed.
+function items.drop_attack_choice(u)
+	local list, changed = items.equipped(u), false
+	for _i, e in ipairs(list) do
+		local item = e.attack and items.get(e.id)
+		if item then
+			u:remove_modifications({ wc3_slot = e.slot }, "object")
+			u:add_modification("object", item_object(item, e.slot))
+			changed = true
+		end
+	end
+	if changed then items.refresh_sets(u) end
+	return changed
+end
+
 function items.after_rebuild(u)
 	local w = rawget(_G, "wc3")
 	if w and w.unit_rules and u.x and u.x > 0 then return w.unit_rules.apply(u) end
 	return u
 end
 
--- Puts item `id` on unit u. attack: the attack name for an attuning item. replace_slot: the
--- slot to replace when the unit is full (that item is destroyed). Does not touch the stash.
--- Returns true, or false and a reason. Synced code only.
-function items.equip(u, id, attack, replace_slot)
+-- Puts item `id` on unit u. _attack: unused since 0.25 (weapons reach every attack of their
+-- range; kept so callers and replays from before still fit). replace_slot: the slot to replace
+-- when the unit is full (that item is destroyed). Does not touch the stash. Returns true, or
+-- false and a reason. Synced code only.
+function items.equip(u, id, _attack, replace_slot)
 	local item = items.get(id)
 	if not item then return false, "unknown item" end
 	local reason = items.unusable_reason(u, item)
 	if reason then return false, reason end
-	local targets = items.attune_targets(u, item)
-	if targets then
-		local ok = false
-		for _i, n in ipairs(targets) do
-			if n == attack then ok = true end
-		end
-		if not ok then return false, "attack " .. tostring(attack) .. " can't take this item" end
-	else
-		attack = nil
-	end
 
 	local equipped = items.equipped(u)
 	local used = {}
@@ -313,7 +322,7 @@ function items.equip(u, id, attack, replace_slot)
 		end
 		if not slot then return false, "no free slot" end
 	end
-	u:add_modification("object", item_object(item, slot, attack))
+	u:add_modification("object", item_object(item, slot))
 	items.refresh_sets(u)
 	u = run_on_equip(u, item)
 	items.after_rebuild(u) -- refresh_sets and replacing rebuild the unit
@@ -336,7 +345,7 @@ function items.kind_label(item)
 	if k == "weapon" then
 		if item.attune == "melee" then return _ "Weapon (melee)" end
 		if item.attune == "ranged" then return _ "Weapon (ranged)" end
-		return _ "Weapon (any attack)"
+		return _ "Weapon (all attacks)"
 	elseif k == "book" then
 		return _ "Used once, takes no slot"
 	end
@@ -364,9 +373,9 @@ local function dname(t) return tostring(DTYPE_NAMES[t] or t) end
 local function target_text(eff, item)
 	local t = eff.wc3_target or (eff.attuned and "attuned")
 	if t == "attuned" then
-		if item.attune == "melee" then return tostring(_ "Chosen melee attack") end
-		if item.attune == "ranged" then return tostring(_ "Chosen ranged attack") end
-		return tostring(_ "Chosen attack")
+		if item.attune == "melee" then return tostring(_ "Non-magic melee attacks") end
+		if item.attune == "ranged" then return tostring(_ "Non-magic ranged attacks") end
+		return tostring(_ "All non-magic attacks")
 	elseif t == "magic" then return tostring(_ "Magic attacks")
 	elseif t == "nonmagic" then return tostring(_ "All non-magic attacks")
 	elseif t == "nonmagic_melee" then return tostring(_ "Non-magic melee attacks")
@@ -656,7 +665,7 @@ function items.use(u, id)
 	if reason then return false, reason end
 	local obj = { wc3_book = item.id, name = item.name, image = item.image }
 	for eff in wml.child_range(item, "effect") do
-		if items.effect_applies(eff) then table.insert(obj, T.effect(expand_target(wml.clone(eff)))) end
+		if items.effect_applies(eff) then table.insert(obj, T.effect(expand_target(wml.clone(eff), nil))) end
 	end
 	-- as for gear: the loyal mark, and no attack lists a special twice
 	if items.makes_loyal(item) then

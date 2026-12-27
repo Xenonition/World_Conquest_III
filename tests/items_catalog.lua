@@ -187,34 +187,60 @@ t.run(function()
 	table.sort(bad)
 	t.check(#bad == 0, "new attacks without damage: " .. table.concat(bad, ", "))
 
-	-- a melee weapon on a unit whose melee and ranged attacks share a name: the choice lists the
-	-- name once, and the item changes only the melee one (it once reached both, and the attack
-	-- choice listed every attack twice)
-	local twin = fresh("Spearman", "t_twin")
-	twin:add_modification("object", { wml.tag.effect { apply_to = "new_attack", name = "spear", description = "thrown spear",
-		type = "pierce", range = "ranged", damage = 5, number = 2 } })
-	twin = wesnoth.units.get("t_twin")
+	-- weapons (0.25) reach every non-magic attack of their range, no attack is chosen: a melee
+	-- weapon boosts a Spearman's spear and a second melee attack another item added, not a
+	-- ranged attack sharing the spear's name; it keeps working when a level-up renames the
+	-- attack (Thug's club -> Bandit's mace-spiked); a pre-0.25 weapon tied to one attack is
+	-- rebuilt by the save repair
 	local melee_item
 	for _j, id in ipairs(ids) do
 		local it = items.get(id)
-		if it.attune == "melee" and not wml.get_child(it, "filter") then
+		if it.attune == "melee" and not wml.get_child(it, "filter") and not melee_item then
 			for eff in wml.child_range(it, "effect") do
-				if eff.wc3_target == "attuned" and tostring(eff.increase_damage or ""):match("^%d+$") then melee_item = melee_item or it end
+				if eff.wc3_target == "attuned" and eff.apply_to == "attack" and tostring(eff.increase_damage or ""):match("^%d+$")
+					and not eff.range and not eff.name then melee_item = it end
 			end
 		end
 	end
-	if t.check(melee_item, "some melee weapon adds flat damage") then
-		local targets = items.attune_targets(twin, { attune = "any" })
-		t.check(#targets == 2 and targets[1] == "spear" and targets[2] == "javelin", "one choice per attack name, got " .. table.concat(targets, ","))
-		local function ranged_spear(u)
-			for _, a in ipairs(u.attacks) do if a.name == "spear" and a.range == "ranged" then return a.damage end end
-		end
-		local before = ranged_spear(twin)
-		items.equip(twin, melee_item.id, "spear")
-		twin = wesnoth.units.get("t_twin")
-		t.check(ranged_spear(twin) == before, melee_item.id .. " leaves the ranged spear alone: " .. before .. " -> " .. ranged_spear(twin))
+	local function dmg(u, name, range)
+		for _, a in ipairs(u.attacks) do if a.name == name and a.range == range then return a.damage end end
 	end
-	twin:erase()
+	if t.check(melee_item, "some melee weapon adds flat damage") then
+		local twin = fresh("Spearman", "t_twin")
+		twin:add_modification("object", { wml.tag.effect { apply_to = "new_attack", name = "spear", description = "thrown spear",
+			type = "pierce", range = "ranged", damage = 5, number = 2 } })
+		twin:add_modification("object", { wml.tag.effect { apply_to = "new_attack", name = "kick", description = "kick",
+			type = "impact", range = "melee", damage = 3, number = 1 } })
+		twin = wesnoth.units.get("t_twin")
+		local spear, kick, thrown = dmg(twin, "spear", "melee"), dmg(twin, "kick", "melee"), dmg(twin, "spear", "ranged")
+		t.check(items.equip(twin, melee_item.id), "equip " .. melee_item.id)
+		twin = wesnoth.units.get("t_twin")
+		t.check(dmg(twin, "spear", "melee") > spear and dmg(twin, "kick", "melee") > kick,
+			melee_item.id .. " boosts every melee attack, including one another item added")
+		t.check(dmg(twin, "spear", "ranged") == thrown, melee_item.id .. " leaves the ranged spear alone")
+		twin:erase()
+
+		local thug = fresh("Thug", "t_thug")
+		items.equip(thug, melee_item.id)
+		thug = wesnoth.units.get("t_thug")
+		thug:transform("Bandit")
+		thug = wesnoth.units.get("t_thug")
+		local plain = wesnoth.units.create { type = "Bandit", random_traits = false }
+		t.check(#items.equipped(thug) == 1 and dmg(thug, "mace-spiked", "melee") > dmg(plain, "mace-spiked", "melee"),
+			"after Thug -> Bandit the weapon boosts the new mace: " .. tostring(dmg(thug, "mace-spiked", "melee"))
+			.. " vs " .. tostring(dmg(plain, "mace-spiked", "melee")))
+		thug:erase()
+
+		-- a pre-0.25 save: the weapon's object names one attack
+		local old = fresh("Spearman", "t_old")
+		old:add_modification("object", { wc3_item = melee_item.id, wc3_slot = 1, wc3_attack = "spear",
+			wml.tag.effect { apply_to = "attack", name = "spear", increase_damage = 1 } })
+		old = wesnoth.units.get("t_old")
+		t.check(items.drop_attack_choice(old), "the save repair rebuilds a weapon tied to one attack")
+		old = wesnoth.units.get("t_old")
+		t.check(items.equipped(old)[1].attack == nil and not items.drop_attack_choice(old), "and does nothing the second time")
+		old:erase()
+	end
 
 	-- cards say what a special or ability does, in numbers (the invest and shop lists show cards)
 	local said

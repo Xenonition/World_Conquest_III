@@ -548,14 +548,17 @@ So far:
   439 items (LotI's 469 minus gems, gold piles and 17 duplicate names). Its docstring lists
   every translation rule; the main ones:
   - NORMAL values on every difficulty; the nine over-cap items get the audit's changes.
-  - Weapon items (`attune=melee/ranged`, `any` for legendary weapons) put their
-    `wc3_target=attuned` effects on the one attack the player picks; magic attacks can't
-    be picked. Other items' attack bonuses use `wc3_target=nonmagic` (`_melee`/`_ranged`)
-    or `magic`; `items.lua` turns these into the engine's attack filter (`[or]`/`[not]`
-    on LotI's magic types and names, `items.MAGIC_*`). The attuned filter is the attack's
-    name plus, for melee/ranged weapons, the range (0.25: before, a melee weapon also
-    reached a ranged attack of the same name, and the choice listed such attacks twice);
-    `attune_targets` lists each name once.
+  - Weapon items (`attune=melee/ranged`, `any` for legendary weapons): since 0.25 their
+    `wc3_target=attuned` effects reach every non-magic attack of that range (`any`: all
+    non-magic attacks), the same filter as `nonmagic_melee`/`_ranged`/`nonmagic`. No attack
+    is chosen on equipping. Before, the effect sat on one attack picked by name, which broke
+    silently when a level-up renamed it (Thug `club` → Bandit `mace-spiked`) or the item
+    that added it was gone. `items.drop_attack_choice` (save repair in `migrations.lua`)
+    rebuilds pre-0.25 weapon objects (`wc3_attack` set) without the choice. A weapon still
+    needs one non-magic attack of its range to be equipped (`attune_targets`). Other items'
+    attack bonuses use `wc3_target=nonmagic` (`_melee`/`_ranged`) or `magic`; `items.lua`
+    turns these into the engine's attack filter (`[or]`/`[not]` on LotI's magic types and
+    names, `items.MAGIC_*`).
   - **Short stat lines** (`lua/wc3/ui/short.lua`, 0.25): every ability and weapon special a
     player can meet has a one-line summary in numbers ("Adjacent allies +25% damage"). Built
     from the WML values for heals, regenerate, illuminates, leadership, chance_to_hit,
@@ -621,7 +624,7 @@ So far:
   right-click one of your units, "Items...". One unit's 4 slots (locked past its level), its
   attacks with counter-attack ticks, the stash (filter: weapons / gear / books and potions)
   and the item card. Each button (Equip, Use on unit, Send to player) ends the dialog with
-  one action; follow-up questions (which attack, which item to replace, which player) use
+  one action; follow-up questions (which item to replace, which player) use
   the pick dialog. The handler applies the action in synced code and reopens the dialog, so
   it always shows the real state; every result also carries the counter-attack ticks.
   Results are flat (`retal` = allowed attack names, comma-separated).

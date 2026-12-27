@@ -9,10 +9,12 @@
   on the ability's own WoCopedia page. AMLA and legacy steps are listed as stat changes
   ("+5% pierce/impact resistance", "Defence +2% on all terrain"), and the rules pages and
   some card lines are shorter ("Dodge +5%", "Fearless", "Loyal (no upkeep)").
-- Fixed: equipping a weapon on a unit whose attacks share a name listed its attacks twice,
-  and a melee weapon also boosted a ranged attack with the same name. Each name is listed
-  once and a weapon stays on its range. Items already equipped keep their old effect until
-  they are re-equipped.
+- Weapons no longer ask which attack: a melee weapon boosts every non-magic melee attack, a
+  ranged one every non-magic ranged attack, a legendary one all non-magic attacks. Before,
+  the bonus sat on one attack by name and silently stopped working when a level-up renamed
+  that attack (a Thug's club becomes a Bandit's mace) or the item that added it was
+  removed; the choice also listed some attacks twice. Weapons already equipped are
+  converted when a save is loaded.
 
 ## 0.24.0 — 2026-12-28
 

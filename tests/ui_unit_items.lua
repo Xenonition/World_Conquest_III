@@ -52,8 +52,8 @@ local function run_tests()
 		return 1 -- Equip
 	end }
 	local res = M.choose(u, 1)
-	check(res.action == "equip" and res.item == "deathwhirl" and res.attack == "sword",
-		"equip deathwhirl on sword, got " .. tostring(res.action) .. "/" .. tostring(res.item) .. "/" .. tostring(res.attack))
+	check(res.action == "equip" and res.item == "deathwhirl" and res.attack == nil,
+		"equip deathwhirl, no attack asked, got " .. tostring(res.action) .. "/" .. tostring(res.item) .. "/" .. tostring(res.attack))
 	check(res.retal == "sword,bow", "both attacks counter-attack by default, got " .. tostring(res.retal))
 	check(M.apply(u, 1, res), "equip reopens the dialog")
 	u = wesnoth.units.get(5, 5)
