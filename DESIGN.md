@@ -460,10 +460,9 @@ the files swaps the art without code changes.
 
 WC2's era plus two WC3 factions built from base-game units: **The Outriders** and **The
 Wildcard** (below). Eight pairs, where WC2 factions have six or seven, is fine: nothing in
-the code limits it. `era/factions/` also still defines **The Coil** (naga/saurian/merfolk)
-and **Monsters** (beasts), but they have been out of the era since the gacha release
-(`a209559`). Removed factions: Magnoshutadt and The Swarm (0.15.0), The Rainbow (0.22.0,
-replaced by The Wildcard; its every-faction hero lists live on as `Wildcard_*`). A save that
+the code limits it. Removed factions: Magnoshutadt and The Swarm (0.15.0), The Rainbow
+(0.22.0, replaced by The Wildcard; its every-faction hero lists live on as `Wildcard_*`), The
+Coil and Monsters (out of the era since the gacha release, `a209559`; files deleted 0.22.1). A save that
 used a removed faction still plays (pairs and hero lists live in side variables) but loses
 the faction lookup, e.g. the recruit-info dialog.
 
@@ -754,6 +753,16 @@ and the Micro AI id counter (`ai_director.lua`), the assassin id counter
   differs from side 1's. Before 0.10.1 each client rolled on its own pool and bonus-point
   heroes came out as different units per player.
 - No `os.time`, `os.clock`, `tostring(table)` or other client-local values in game logic.
+- Strings are sorted with `lua/shared_utils/byte_order.lua` wherever the order feeds
+  randomness: Lua's `<` and a plain `table.sort` use the C library's locale collation. Before
+  0.22.1 the item drop roll, shop item offers, blacksmith melts, enemy scaling type pools, the
+  debug random item, WC2's hero-list arrays and `world_conquest_data` merge order, and the AI
+  director's tactic pick sorted that way (the tactic pick also summed float weights in
+  `pairs()` order). The Wildcard's roll is broadcast like the unit pool
+  (`wildcard.synced_roll`).
+- GUI2: never refill a listbox from inside its own `on_modified` (the engine crashes with no
+  Lua error; 1.18 has no GUI timer to defer it). The WoCopedia's Related lists take turns
+  instead.
 
 ### Neutral POI side
 

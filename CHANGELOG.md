@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Multiplayer: closed possible out-of-sync causes. Some random picks sorted their options
+  in an order that depends on each computer's language settings: item drops, shop items,
+  blacksmith melts, enemy reinforcements, the AI's choice of tactic and WC2's hero lists.
+  The Wildcard's recruit roll is now made on one computer and shared.
+- The Coil and Monsters faction files are deleted (unused since the gacha release).
+
 ## 0.22.0 — 2026-12-27
 
 - New faction **The Wildcard**: your recruits are rolled when the campaign starts. Two each

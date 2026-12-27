@@ -4,9 +4,10 @@
 -- unit that is a recruit of another WC3 faction; each unit has one role (the first in that
 -- order it qualifies for), and no unit is rolled twice.
 --
--- Multiplayer: this runs in prestart (synced) on every machine with mathx.random, over a pool
--- sorted in byte order and roles read from unit stats. The pool is fixed WC3/mainline types,
--- the same on every machine, so every client rolls the same list.
+-- Multiplayer: the pool and roles come from loaded unit types (client-local data), so the roll
+-- runs on one machine and is broadcast (synced_roll, wesnoth.sync.evaluate_single; it works in
+-- prestart because it shows nothing). The pool is also byte-sorted, so a second machine
+-- rolling the same way would get the same list anyway.
 
 local wildcard = {}
 
@@ -18,13 +19,7 @@ local MAGIC = { fire = true, cold = true, arcane = true }
 local SPECIAL_ABILITIES = { skirmisher = true, nightstalk = true, concealment = true, feeding = true }
 local SPECIAL_SPECIALS = { backstab = true, poison = true, marksman = true, slow = true, plague = true }
 
-local function byte_less(a, b)
-	for i = 1, math.min(#a, #b) do
-		local ca, cb = a:byte(i), b:byte(i)
-		if ca ~= cb then return ca < cb end
-	end
-	return #a < #b
-end
+local byte_less = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua").less
 
 -- The role of a unit type, from its stats
 function wildcard.role(id)
@@ -121,6 +116,13 @@ function wildcard.roll(factions)
 		if #pick == 2 then pairs_out[#pairs_out + 1] = table.concat(pick, ",") end
 	end
 	return pairs_out
+end
+
+-- roll() on one machine, the same list on all. Synced code (era.lua's prestart).
+function wildcard.synced_roll(factions)
+	local function encode() return { pairs = table.concat(wildcard.roll(factions), ";") } end
+	local res = wesnoth.sync.evaluate_single("wc3 wildcard roll", encode, encode)
+	return (res.pairs or "") ~= "" and stringx.split(res.pairs, ";") or {}
 end
 
 return wildcard

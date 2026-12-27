@@ -4,6 +4,7 @@
 local on_event = wesnoth.game_events.add_repeating
 
 local director = {}
+local byte_less = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua").less
 local state = {}       -- per-side tactic assignments, mirrored into side variables (see persist_slot)
 local guards = {}      -- per-side leader guard { unit_ids, ca_ids, x, y }, mirrored likewise (see persist_guard)
 
@@ -269,13 +270,6 @@ local function maintain_guard(side_num)
 		-- Tie-break on the id compared byte by byte: Lua's string < follows the player's locale,
 		-- which could order units differently on each client. (Was underlying_id, which 1.18's
 		-- Lua unit doesn't expose: nil < nil errored whenever two candidates had equal HP.)
-		local function byte_less(x, y)
-			for i = 1, math.min(#x, #y) do
-				local cx, cy = x:byte(i), y:byte(i)
-				if cx ~= cy then return cx < cy end
-			end
-			return #x < #y
-		end
 		table.sort(candidates, function(a, b)
 			if a.max_hitpoints ~= b.max_hitpoints then return a.max_hitpoints > b.max_hitpoints end
 			return byte_less(a.id, b.id)
@@ -965,13 +959,13 @@ local function weighted_pick(tactics_table, sit)
 	local total = 0
 	for name, tactic in pairs(tactics_table) do
 		local w = tactic.weight(sit)
-		if w > 0 then
-			table.insert(weights, { name = name, w = w })
-			total = total + w
-		end
+		if w > 0 then table.insert(weights, { name = name, w = w }) end
 	end
+	-- byte order (a.name < b.name follows the locale), and sum after sorting: float sums in
+	-- pairs() order could differ in the last bit between clients
+	table.sort(weights, function(a, b) return byte_less(a.name, b.name) end)
+	for _, entry in ipairs(weights) do total = total + entry.w end
 	if total == 0 then return nil end
-	table.sort(weights, function(a, b) return a.name < b.name end)
 
 	local roll = rand_float(0, total)
 	local cumulative = 0

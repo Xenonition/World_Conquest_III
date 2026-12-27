@@ -18,6 +18,7 @@ local _ = wesnoth.textdomain 'wesnoth-wc'
 local on_event = wesnoth.require("on_event")
 
 local drops = {}
+local byte_order = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua")
 local items, config, popup
 
 local function is_enemy_side(side_num)
@@ -32,7 +33,7 @@ function drops.roll(accept)
 	for id, item in pairs(items.catalog()) do
 		if (tonumber(item.drop_weight) or 0) > 0 and (not accept or accept(item)) then ids[#ids + 1] = id end
 	end
-	table.sort(ids) -- pairs() order differs between clients
+	byte_order.sort(ids) -- pairs() order differs between clients, and plain sort by locale
 	for _i, id in ipairs(ids) do total = total + tonumber(items.get(id).drop_weight) end
 	if total <= 0 then return nil end
 	local r = mathx.random(total)

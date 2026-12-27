@@ -1,6 +1,7 @@
 -- WC3 enemy scaling — recruit expansion, assassin spawns, AI personality
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
+local byte_order = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua")
 local on_event = wesnoth.game_events.add_repeating
 
 local enemy_scaling = {}
@@ -42,7 +43,7 @@ local function find_types_at_level(base_recruits, level)
 	for _, t in ipairs(base_recruits) do walk(t) end
 	local result = {}
 	for t in pairs(found) do table.insert(result, t) end
-	table.sort(result)
+	byte_order.sort(result) -- byte order: Lua's string order follows the locale (desync)
 	return result
 end
 
@@ -96,7 +97,7 @@ function enemy_scaling.expand_recruits(side_num)
 			end
 			local sorted = {}
 			for t in pairs(pool) do table.insert(sorted, t) end
-			table.sort(sorted)
+			byte_order.sort(sorted) -- byte order: Lua's string order follows the locale (desync)
 			mathx.shuffle(sorted)
 			for i = 1, math.min(count, #sorted) do
 				table.insert(to_add, sorted[i])

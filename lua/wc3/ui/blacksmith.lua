@@ -9,6 +9,7 @@
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
 local ui = wesnoth.dofile("./common.lua")
+local byte_order = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua")
 
 local M = {}
 local items, config -- set by bind
@@ -30,7 +31,7 @@ function M.candidates(item)
 			list[#list + 1] = id
 		end
 	end
-	table.sort(list)
+	byte_order.sort(list) -- byte order: Lua's string order follows the locale (desync)
 	return list
 end
 

@@ -21,6 +21,11 @@ t.run(function()
 		end
 	end
 
+	-- what era.lua's prestart uses: the broadcast roll decodes to 8 "A,B" pairs
+	local synced = wildcard.synced_roll(factions)
+	t.check(#synced == 8, "synced_roll gives 8 pairs, got " .. #synced)
+	for _, p in ipairs(synced) do t.check(#stringx.split(p) == 2, "pair has 2 types: " .. p) end
+
 	local pool = wildcard.pool(factions)
 	local sizes = {}
 	for _, r in ipairs(wildcard.ROLES) do

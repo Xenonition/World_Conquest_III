@@ -3,6 +3,7 @@
 local _ = wesnoth.textdomain 'wesnoth-wc'
 
 local ui = wesnoth.dofile("./ui/common.lua")
+local byte_order = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua")
 
 local shop = {}
 
@@ -59,7 +60,7 @@ local function roll_wc3_items(count)
 		-- artifacts have their own rows below
 		if (tonumber(item.drop_weight) or 1) > 0 and not item.wc2_artifact then ids[#ids + 1] = id end
 	end
-	table.sort(ids)
+	byte_order.sort(ids) -- byte order: Lua's string order follows the locale (desync)
 	local picks = {}
 	while #picks < count and #ids > 0 do
 		picks[#picks + 1] = table.remove(ids, mathx.random(#ids))

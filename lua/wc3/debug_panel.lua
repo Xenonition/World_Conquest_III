@@ -3,6 +3,7 @@
 -- Dialog flow runs on the acting client only; mutations run on both clients.
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
+local byte_order = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua")
 
 local debug_panel = {}
 
@@ -241,7 +242,7 @@ local function apply_action(data)
 		for id, it in pairs(wc3.items.catalog()) do
 			if (tonumber(it.points) or 0) <= data.max_points then ids[#ids + 1] = id end
 		end
-		table.sort(ids) -- pairs() order differs between clients
+		byte_order.sort(ids) -- pairs() order differs between clients, and plain sort by locale
 		if #ids > 0 then
 			local id = ids[mathx.random(#ids)]
 			wc3.items.give(data.side, id)

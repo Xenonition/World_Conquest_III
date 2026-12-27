@@ -1,13 +1,15 @@
 local on_event = wesnoth.require "on_event"
 
 local wc2_utils = {}
+local byte_order = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua")
 
 function wc2_utils.set_to_array(s, res)
 	res = res or {}
 	for k,v in pairs(s) do
 		table.insert(res, k)
 	end
-	table.sort( res )
+	-- WC3: byte order, not Lua's locale order: the result is shuffled in synced code (era.lua)
+	byte_order.sort(res)
 	return res
 end
 
@@ -185,7 +187,9 @@ function wc2_utils.load_wc2_data()
 
 
 		-- make sure the result does not depend on the order in which these addons are loaded.
-		table.sort(data_dict, function(a,b) return a.id<b.id end)
+		-- WC3: byte order: a.id < b.id follows the locale, and this order decides e.g. the
+		-- artifact list's indices, which every client must agree on
+		byte_order.sort(data_dict, function(e) return e.id end)
 
 
 		wc2_utils.world_conquest_data = {}

@@ -76,7 +76,7 @@ local function init_side(side_num)
 	local pair_list
 	if faction and faction.wc3_wildcard then
 		pair_list = {}
-		for _i, types in ipairs(wc2_era.wildcard().roll(wc2_era.factions_wml)) do
+		for _i, types in ipairs(wc2_era.wildcard().synced_roll(wc2_era.factions_wml)) do
 			pair_list[#pair_list + 1] = { types = types }
 		end
 	elseif faction then

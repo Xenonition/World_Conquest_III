@@ -9,13 +9,7 @@ local pools_by_level = {}
 local built = false
 
 -- byte order, independent of the player's locale (Lua's string < uses strcoll)
-local function byte_less(a, b)
-	for i = 1, math.min(#a, #b) do
-		local ca, cb = a:byte(i), b:byte(i)
-		if ca ~= cb then return ca < cb end
-	end
-	return #a < #b
-end
+local byte_less = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua").less
 
 local function build_pools()
 	if built then return end
