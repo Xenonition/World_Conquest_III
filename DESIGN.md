@@ -490,8 +490,10 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
 - **Debug panel** (hidden): enabled from Wocopedia → Settings → "Enable detailed logging".
   Grants gold, XP, stats, any buff from the buff pool, upgrades; inspects and forces AI
   director tactics; toggles a per-side 100% shop/gacha discount and LotI free crafting. A per-side
-  "Gacha Pick" toggle adds a Pick button to the gacha that sets the hero type (by level) and
-  its bonuses from the full shrine pool, skipping the can-it-use-this check. Its "Final Boss" menu
+  "Gacha Pick" toggle adds a "Debug: edit roll..." button to the gacha. It opens one editor
+  (`lua/wc2x/ui/gacha_debug.lua`): hero type by level with a search box, the full shrine pool
+  filtered by Stats / Resists / Abilities / Attacks (from the buff name) with a search box,
+  and the chosen bonuses to remove or clear. Picks skip the can-it-use-this check. Its "Final Boss" menu
   forces which boss spawns, skips straight to scenario 5 (wins the current scenario with
   `wc2_scenario` set to 4), and on scenario 5 kills every enemy leader to spawn the boss. It
   also shows the adaptive-army readout (roster value, key-unit score with the units behind it,
