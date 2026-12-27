@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.23.0 — 2026-12-28
 
 - Multiplayer: closed possible out-of-sync causes. Some random picks sorted their options
   in an order that depends on each computer's language settings: item drops, shop items,

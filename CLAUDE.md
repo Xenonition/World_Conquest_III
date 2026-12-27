@@ -25,7 +25,7 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
 
 ## Checks
 
-- `luacheck lua` — compare the warning total with master (currently 36); new code adds none.
+- `luacheck lua` — compare the warning total with master (currently 26); new code adds none.
 - `lint.bat` also runs lua-language-server over `lua/` minus `loti/` and `tests/`, with the
   1.18 API stubs in `types/` (currently 33 warnings). Judge it as a diff against master; when a
   warning is a missing or wrong stub, fix the stub against the 1.18 source.
