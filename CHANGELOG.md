@@ -13,6 +13,9 @@
 - LotI's bonus attacks (such as the Nightprowler's fury) no longer gain bonuses from LotI
   weapon items: the new item system builds them differently, and LotI items are on their way
   out.
+- New Items screen: right-click one of your units and pick "Items..." to see its item
+  slots, equip items from your stash, use books, send items to another player, and choose
+  which attacks the unit counter-attacks with. Item cards list exactly what each item does.
 - Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep
   the LotI_Era add-on installed for them).
 

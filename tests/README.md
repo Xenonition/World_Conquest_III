@@ -22,3 +22,8 @@ mklink /J "<scratch>\data\add-ons\wc2-extras" "<worktree>"
 | Test | Covers |
 |---|---|
 | `wc3_items_slice` | LotI's Lua loads; LotI bonus attacks; WC3 items through level-up, transform, LotI's stat builder and save/load; slots, replacing, level 0 |
+| `wc3_gui_smoke` | Every `gui/*.cfg` dialog layout builds |
+| `wc3_ui_unit_items` | Unit items dialog: equip, counter-attack ticks through a rebuild, book, filter, send, replace |
+
+A pass needs exit code 0 **and** "all checks passed" in the test's log: an error inside a
+dialog callback ends the game with exit code 0 before the test finishes.

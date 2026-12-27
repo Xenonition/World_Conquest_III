@@ -509,9 +509,23 @@ So far:
   replaces (destroys) the chosen item. An item with `attune=melee/ranged` puts its
   `attuned=yes` effects on the one attack of that range the player picks.
 - **Stash:** side variable `wc3_stash`, comma-separated item ids (`lua/wc2x/items.lua`).
-- **Equip dialog:** right-click a unit, "Equip an item" (shown only when the stash has
-  items); `gui/pick_dialog.cfg` is a generic pick-one dialog. The choice is made in
-  `evaluate_single` and re-validated on every client.
+- **Unit items dialog** (`lua/wc2x/ui/unit_items.lua`, `gui/unit_items_dialog.cfg`):
+  right-click one of your units, "Items...". One unit's 4 slots (locked past its level), its
+  attacks with counter-attack ticks, the stash (filter: weapons / gear / books and potions)
+  and the item card. Each button (Equip, Use on unit, Send to player) ends the dialog with
+  one action; follow-up questions (which attack, which item to replace, which player) use
+  the pick dialog. The handler applies the action in synced code and reopens the dialog, so
+  it always shows the real state; every result also carries the counter-attack ticks.
+  Results are flat (`retal` = allowed attack names, comma-separated).
+- **Item card:** effect lines are generated from the `[effect]`s (`items.describe`).
+  Points are a hidden balancing number and never shown.
+- **Books** (`kind=book`): Use applies the effects as an `[object]` with `wc3_book`, no slot.
+- **Sending:** `items.send` moves one copy between two human sides' stashes, with a chat line.
+- **Counter-attack choice** (was LotI's "Select weapons for retaliation"): unticked attacks
+  get `defense_weight=0` through one `[object] wc3_retaliation=yes`, so the engine keeps it
+  across rebuilds. LotI's `disabled_defences` unit variable is read too and dropped the first
+  time the player changes the setting here. Attacks whose type never counter-attacks show
+  without a tick box.
 - **Custom effect types** (`lua/wc2x/item_effects.lua`, loaded first in `campaign_main.lua`):
   `wc3_dodge`, `wc3_resistance`, and LotI's `bonus_attack` / `improve_bonus_attack`, which
   moved here from the stat builder. The engine re-applies them on every rebuild, so they
@@ -530,7 +544,17 @@ logs to a global variable (`userdata/persist/wc3_test.cfg`) that the runner prin
 no engine log file appeared in these runs on Windows (with or without `--log-to-file`). The userdata dir must hold this
 checkout as `data/add-ons/wc2-extras`: the normal one links master, so a worktree needs a
 scratch userdata dir with a junction. `wc3_items_slice` covers the item system and LotI's
-loading. Tests run at the start event, before LotI activates its placement rebuild, so they
+loading; `wc3_gui_smoke` builds every `gui/*.cfg` layout; `wc3_ui_*` drive one dialog each.
+
+**Dialog tests.** Every WC3 dialog is shown through `ui.show` (`lua/wc2x/ui/common.lua`).
+With `ui.test_hook` set (tests only), the dialog is built and its preshow runs, the hook
+checks widgets and drives the dialog through a `ctx` table, and the dialog closes at once;
+a number returned by the hook acts as the button pressed. Two engine traps: an error that
+escapes a GUI2 callback ends the whole test run with exit code 0 (so `ui.show` catches it
+inside the callback and re-raises it, and the runner only counts a pass whose log ends
+"all checks passed"); and widget properties such as `enabled` can't be read back, so
+dialogs record what tests need in `ctx`. A listbox row must be a `toggle_panel`: a plain
+`panel` row crashes the engine. Tests run at the start event, before LotI activates its placement rebuild, so they
 fire `unit placed activate` themselves.
 
 ## Technical notes

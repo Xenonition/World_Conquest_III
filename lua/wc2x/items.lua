@@ -25,7 +25,7 @@ local catalog -- id -> item cfg, built on first use from the wc3_item_data resou
 function items.catalog()
 	if not catalog then
 		catalog = {}
-		for _, res in ipairs(wesnoth.scenario.resources) do
+		for _i, res in ipairs(wesnoth.scenario.resources) do
 			for list in wml.child_range(res, "wc3_items") do
 				for item in wml.child_range(list, "item") do
 					catalog[item.id] = item
@@ -105,7 +105,7 @@ end
 function items.attune_targets(u, item)
 	if not item.attune then return nil end
 	local names = {}
-	for _, a in ipairs(u.attacks) do
+	for _i, a in ipairs(u.attacks) do
 		if a.range == item.attune then
 			names[#names + 1] = a.name
 		end
@@ -150,7 +150,7 @@ end
 
 -- While LotI's stat builder still exists, any native rebuild drops the stats it computes
 -- for LotI items; run it again. Goes away with the builder.
-local function loti_rebuild(u)
+function items.loti_rebuild(u)
 	if wesnoth.wml_actions.update_stats and u.x and u.x > 0 then
 		wesnoth.wml_actions.update_stats { id = u.id }
 	end
@@ -167,7 +167,7 @@ function items.equip(u, id, attack, replace_slot)
 	local targets = items.attune_targets(u, item)
 	if targets then
 		local ok = false
-		for _, n in ipairs(targets) do
+		for _i, n in ipairs(targets) do
 			if n == attack then ok = true end
 		end
 		if not ok then return false, "attack " .. tostring(attack) .. " can't take this item" end
@@ -177,7 +177,7 @@ function items.equip(u, id, attack, replace_slot)
 
 	local equipped = items.equipped(u)
 	local used = {}
-	for _, e in ipairs(equipped) do used[e.slot] = true end
+	for _i, e in ipairs(equipped) do used[e.slot] = true end
 	local slot
 	if replace_slot then
 		if not used[replace_slot] then return false, "nothing in slot " .. tostring(replace_slot) end
@@ -191,145 +191,173 @@ function items.equip(u, id, attack, replace_slot)
 	end
 	u:add_modification("object", item_object(item, slot, attack))
 	if replace_slot then
-		loti_rebuild(u)
+		items.loti_rebuild(u)
 	end
 	return true
 end
 
 -------------------------------------------------------------------------------
--- Equip dialog (right-click a unit)
+-- Kinds, descriptions
 -------------------------------------------------------------------------------
 
-local pick_wml
-local function pick(title, ok_label, rows, detail_fn)
-	pick_wml = pick_wml or wml.get_child(wml.load "~add-ons/wc2-extras/gui/pick_dialog.cfg", "resolution")
-	local chosen
-	local result = gui.show_dialog(pick_wml, function(dialog)
-		dialog.title.label = title
-		dialog.ok.label = ok_label
-		local list = dialog.pick_list
-		for i, r in ipairs(rows) do
-			local row = list:add_item()
-			row.item_icon.label = r.icon or "items/chest.png"
-			row.item_name.label = r.name
-			row.item_sub.label = r.sub or ""
-		end
-		local function update()
-			local i = list.selected_index
-			if i and rows[i] then
-				dialog.detail_text.label = detail_fn(rows[i])
-				dialog.ok.enabled = not rows[i].disabled
+-- "weapon" (attunes to an attack), "book" (used once, no slot) or "gear".
+function items.kind(item)
+	if item.kind then return item.kind end
+	if item.attune then return "weapon" end
+	return "gear"
+end
+
+function items.kind_label(item)
+	local k = items.kind(item)
+	if k == "weapon" then
+		return item.attune == "melee" and _ "Weapon (melee)" or _ "Weapon (ranged)"
+	elseif k == "book" then
+		return _ "Book: used once, takes no slot"
+	end
+	return _ "Gear"
+end
+
+local DTYPE_NAMES = { blade = _ "blade", pierce = _ "pierce", impact = _ "impact",
+	fire = _ "fire", cold = _ "cold", arcane = _ "arcane" }
+local DTYPE_ORDER = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
+
+local function signed(n) return (n >= 0 and "+" or "") .. tostring(n) end
+local function pct(v) -- "40%" or 40 -> 40
+	return tonumber(tostring(v):match("^(-?[%d.]+)"))
+end
+
+-- What an item does, one line per effect: { { text = string, good = bool }, ... }. Generated
+-- from the [effect]s so the text can't drift from the numbers (ADR 0002, decision 8). Points
+-- are never shown: they are a hidden balancing number.
+function items.describe(item)
+	local lines = {}
+	local function add(good, fmt, ...)
+		lines[#lines + 1] = { text = string.format(tostring(fmt), ...), good = good }
+	end
+	local range = item.attune == "melee" and tostring(_ "melee") or tostring(_ "ranged")
+	for eff in wml.child_range(item, "effect") do
+		local a = eff.apply_to
+		if a == "hitpoints" and eff.increase_total then
+			local n = tonumber(eff.increase_total) or 0
+			add(n >= 0, _ "%s max HP", signed(n))
+		elseif a == "movement" and eff.increase then
+			local n = tonumber(eff.increase) or 0
+			add(n >= 0, _ "%s moves", signed(n))
+		elseif a == "wc3_dodge" then
+			local n = tonumber(eff.value) or 0
+			add(n >= 0, _ "Dodge %d%%: enemies hit %d%% less often", n, n)
+		elseif a == "wc3_resistance" then
+			local r = wml.get_child(eff, "resistance") or {}
+			for _i, t in ipairs(DTYPE_ORDER) do
+				local n = tonumber(r[t])
+				if n then add(n >= 0, _ "%s%% %s resistance", signed(n), DTYPE_NAMES[t]) end
 			end
-		end
-		list.on_modified = update
-		if #rows > 0 then
-			list.selected_index = 1
-			update()
-		else
-			dialog.ok.enabled = false
-		end
-	end, function(dialog)
-		chosen = dialog.pick_list.selected_index
-	end)
-	-- the "ok" button closes the dialog with retval -1 (GUI2's OK), anything else is cancel
-	if result ~= -1 or not chosen or not rows[chosen] or rows[chosen].disabled then return nil end
-	return chosen
-end
-
-local function item_card(item, reason)
-	local lines = { "<b>" .. tostring(item.name) .. "</b>" }
-	if item.points then lines[#lines + 1] = string.format(tostring(_ "Value: %s points"), item.points) end
-	if item.attune then
-		lines[#lines + 1] = item.attune == "melee" and tostring(_ "Weapon: bonuses apply to one melee attack you choose")
-			or tostring(_ "Weapon: bonuses apply to one ranged attack you choose")
-	end
-	if reason then lines[#lines + 1] = "<span color='#ff6060'>" .. tostring(reason) .. "</span>" end
-	if item.flavour then lines[#lines + 1] = "<i>" .. tostring(item.flavour) .. "</i>" end
-	return table.concat(lines, "\n\n")
-end
-
--- Runs on one client: returns { item=id, attack=name, slot=n } or {} when cancelled.
-local function choose(u, side_num)
-	local stash = items.stash(side_num)
-	local rows = {}
-	for _, id in ipairs(stash) do
-		local item = items.get(id)
-		if item then
-			local reason = items.unusable_reason(u, item)
-			rows[#rows + 1] = { id = id, item = item, reason = reason, disabled = reason ~= nil,
-				icon = item.image, name = reason and ("<span color='gray'>" .. tostring(item.name) .. "</span>") or tostring(item.name),
-				sub = item.points and string.format(tostring(_ "%s points"), item.points) or "" }
-		end
-	end
-	local equipped = items.equipped(u)
-	local title = string.format(tostring(_ "Equip %s (%d of %d slots used)"), tostring(u.name ~= "" and u.name or wesnoth.unit_types[u.type].name), #equipped, items.slots(u))
-	local i = pick(title, _ "Equip", rows, function(r) return item_card(r.item, r.reason) end)
-	if not i then return {} end
-	local choice = { item = rows[i].id }
-	local item = rows[i].item
-
-	local targets = items.attune_targets(u, item)
-	if targets then
-		if #targets == 1 then
-			choice.attack = targets[1]
-		else
-			local arows = {}
-			for _, n in ipairs(targets) do
-				for _, a in ipairs(u.attacks) do
-					if a.name == n then
-						arows[#arows + 1] = { attack = n, icon = a.icon, name = tostring(a.description),
-							sub = string.format("%d-%d %s", a.damage, a.number, a.type) }
-					end
+		elseif a == "attack" then
+			local target = eff.attuned and string.format(tostring(_ "Chosen %s attack"), range)
+				or (eff.range and string.format(tostring(_ "All %s attacks"), eff.range)) or tostring(_ "All attacks")
+			if eff.increase_damage then
+				local n = pct(eff.increase_damage) or 0
+				local unit = tostring(eff.increase_damage):find("%%") and "%" or ""
+				add(n >= 0, "%s: %s%s %s", target, signed(n), unit, tostring(_ "damage"))
+			end
+			if eff.increase_attacks then
+				local n = pct(eff.increase_attacks) or 0
+				local unit = tostring(eff.increase_attacks):find("%%") and "%" or ""
+				add(n >= 0, "%s: %s%s %s", target, signed(n), unit, tostring(_ "strikes"))
+			end
+			local sp = wml.get_child(eff, "set_specials")
+			if sp then
+				for _i, c in ipairs(sp) do
+					if c[2].name then add(true, "%s: %s", target, tostring(c[2].name)) end
 				end
 			end
-			local j = pick(_ "Which attack takes the weapon?", _ "Choose", arows, function(r) return r.name end)
-			if not j then return {} end
-			choice.attack = arows[j].attack
+		elseif a == "new_ability" then
+			local ab = wml.get_child(eff, "abilities") or {}
+			for _i, c in ipairs(ab) do
+				if c[2].name then add(true, _ "Ability: %s", tostring(c[2].name)) end
+			end
+		elseif a == "bonus_attack" then
+			add(true, _ "Extra attack: %s", tostring(eff.description or eff.name or "?"))
 		end
 	end
-
-	if #equipped >= items.slots(u) then
-		local srows = {}
-		for _, e in ipairs(equipped) do
-			local it = items.get(e.id)
-			srows[#srows + 1] = { slot = e.slot, item = it, icon = it and it.image, name = it and tostring(it.name) or e.id }
-		end
-		local k = pick(_ "All slots are full. Replace which item? It will be destroyed.", _ "Replace", srows,
-			function(r) return r.item and item_card(r.item) or "" end)
-		if not k then return {} end
-		choice.slot = srows[k].slot
-	end
-	return choice
+	return lines
 end
 
+-------------------------------------------------------------------------------
+-- Using a book, sending items
+-------------------------------------------------------------------------------
+
+-- Applies a book's effects for good, without a slot. Synced code only.
+function items.use(u, id)
+	local item = items.get(id)
+	if not item or items.kind(item) ~= "book" then return false, "not usable" end
+	local obj = { wc3_book = item.id, name = item.name, image = item.image }
+	for eff in wml.child_range(item, "effect") do table.insert(obj, T.effect(wml.clone(eff))) end
+	u:add_modification("object", obj)
+	return true
+end
+
+-- Moves one copy of id from one stash to another. Synced code only.
+function items.send(from_side, to_side, id)
+	if from_side == to_side or not items.take(from_side, id) then return false end
+	items.give(to_side, id)
+	return true
+end
+
+-------------------------------------------------------------------------------
+-- Counter-attack choice ("retaliation")
+-------------------------------------------------------------------------------
+-- An attack the player doesn't want to counter-attack with gets defense_weight=0, through one
+-- [object] wc3_retaliation=yes, so the engine keeps it across rebuilds. LotI's own version
+-- (unit variable disabled_defences, re-applied by its stat builder) is folded into it the first
+-- time the player changes the setting here.
+
+-- Names of attacks the player turned off (ours and LotI's), as a set.
+function items.retaliation_off(u)
+	local off = {}
+	local mods = wml.get_child(u.__cfg, "modifications") or {}
+	for obj in wml.child_range(mods, "object") do
+		if obj.wc3_retaliation then
+			for eff in wml.child_range(obj, "effect") do off[eff.name] = true end
+		end
+	end
+	-- LotI stores one [disabled_defences] name= per attack in the unit's [variables]
+	for d in wml.child_range(wml.get_child(u.__cfg, "variables") or {}, "disabled_defences") do
+		if d.name then off[d.name] = true end
+	end
+	return off
+end
+
+-- Sets which attacks may counter-attack. on: set of attack names allowed. Synced code only.
+function items.set_retaliation(u, on)
+	local off_now = items.retaliation_off(u)
+	local effects, changed = {}, false
+	for _i, a in ipairs(u.attacks) do
+		local want_off = not on[a.name] and (off_now[a.name] or a.defense_weight > 0)
+		if want_off ~= (off_now[a.name] or false) then changed = true end
+		if want_off then
+			effects[#effects + 1] = T.effect { apply_to = "attack", name = a.name, defense_weight = 0 }
+		end
+	end
+	if not changed then return false end
+	u.variables.disabled_defences = nil
+	u:remove_modifications({ wc3_retaliation = "yes" }, "object")
+	if #effects > 0 then
+		local obj = { wc3_retaliation = "yes", name = _ "Counter-attack choice" }
+		for _i, e in ipairs(effects) do table.insert(obj, e) end
+		u:add_modification("object", obj)
+	end
+	items.loti_rebuild(u)
+	return true
+end
+
+-------------------------------------------------------------------------------
+-- Right-click menu
+-------------------------------------------------------------------------------
+
 function items.init()
-	wc2_utils.menu_item {
-		id = "3_WC3_Equip",
-		description = _ "Equip an item",
-		image = "items/chest-plain-closed.png~SCALE(25,25)",
-		synced = true,
-		filter = function(x, y)
-			local u = wesnoth.units.get(x, y)
-			return u and u.side == wesnoth.current.side and wesnoth.sides[u.side].is_local
-				and items.slots(u) > 0 and #items.stash(u.side) > 0
-		end,
-		handler = function(cx)
-			local u = wesnoth.units.get(cx.x1, cx.y1)
-			if not u or items.slots(u) == 0 then return end
-			local side_num = u.side
-			local res = wesnoth.sync.evaluate_single(_ "Equip an item", function()
-				return choose(u, side_num)
-			end, function() return {} end, side_num)
-			if not res.item then return end
-			-- re-checked here: this runs on every client
-			if not items.take(side_num, res.item) then return end
-			local ok, reason = items.equip(u, res.item, res.attack, res.slot)
-			if not ok then
-				items.give(side_num, res.item)
-				wesnoth.log("warning", "wc3 items: equip refused: " .. tostring(reason))
-			end
-		end,
-	}
+	local unit_items = wesnoth.dofile("./ui/unit_items.lua")
+	unit_items.register(items)
 end
 
 return items

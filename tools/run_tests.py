@@ -14,7 +14,7 @@ import re
 import subprocess
 import sys
 
-TESTS = ["wc3_items_slice"]
+TESTS = ["wc3_items_slice", "wc3_gui_smoke", "wc3_ui_unit_items"]
 DEFAULT_EXE = r"D:\SteamLibrary\steamapps\common\wesnoth\wesnoth.exe"
 DEFAULT_UD = os.path.expanduser(r"~\Documents\My Games\Wesnoth1.18")
 RESULTS = {0: "pass", 1: "fail", 2: "fail: loading the replay", 3: "fail: playing the replay",
@@ -49,8 +49,12 @@ def main():
         except subprocess.TimeoutExpired:
             code = None
         verdict = "fail: timed out" if code is None else RESULTS.get(code, "fail: exit %s" % code)
-        print("%s: %s" % (t, verdict))
         log = test_log(a.userdata_dir, t)
+        # An error escaping a GUI2 callback ends the game with exit code 0, so a pass only counts
+        # when the test also logged that it got to the end.
+        if verdict == "pass" and not (log and "all checks passed" in log):
+            verdict = "fail: ended early (no 'all checks passed' in the log)"
+        print("%s: %s" % (t, verdict))
         if log:
             print("  " + log.replace("\n", "\n  "))
         if verdict != "pass":
