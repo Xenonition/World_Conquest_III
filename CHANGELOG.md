@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.22.0 — 2026-12-27
 
 - New faction **The Wildcard**: your recruits are rolled when the campaign starts. Two each
   of healer, flier, cavalry, mage, specialist, archer, tank and fighter, picked from every
