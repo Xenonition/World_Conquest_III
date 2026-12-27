@@ -503,8 +503,24 @@ function items.describe_effects(container, item)
 			end
 			if #lines == before then before = -1 end -- hidden helper abilities
 		elseif a == "remove_ability" then
-			for _i, n in ipairs(names_in(wml.get_child(eff, "abilities"))) do add(false, _ "Loses ability: %s", n) end
-			if #lines == before then add(false, _ "Loses an ability") end
+			-- WC2 artifacts remove an ability that would clash with the one they add (darkness
+			-- for illuminates, heals +4 for cures): a replacement, shown neutral. The removal
+			-- tags carry only an id, so the id is the name.
+			local adds = false
+			for e2 in wml.child_range(container, "effect") do adds = adds or e2.apply_to == "new_ability" end
+			local ids = {}
+			for _i, c in ipairs(wml.get_child(eff, "abilities") or {}) do
+				local n = c[2].name and tostring(c[2].name) or tostring(c[2].id or ""):gsub("_", " ")
+				if n ~= "" then ids[#ids + 1] = n end
+			end
+			local list = table.concat(ids, ", ")
+			if adds and list ~= "" then
+				add("neutral", _ "Replaces %s, if the unit has it", list)
+			elseif list ~= "" then
+				add(false, _ "Loses ability: %s", list)
+			else
+				add(false, _ "Loses an ability")
+			end
 		elseif a == "new_attack" then
 			add(true, _ "New attack: %s %d-%d %s (%s)", tostring(eff.description or eff.name or "?"),
 				tonumber(eff.damage) or 0, tonumber(eff.number) or 0, dname(eff.type), tostring(eff.range or ""))
@@ -585,7 +601,8 @@ function items.card(item, reason)
 	local ui = card_ui
 	local out = { ui.bold(item.name), ui.color(ui.GOLD, items.kind_label(item)), "" }
 	for _i, l in ipairs(items.describe(item)) do
-		out[#out + 1] = l.good and l.text or ui.color(ui.RED, l.text)
+		if l.good == "neutral" then out[#out + 1] = ui.color(ui.MUTED, l.text)
+		else out[#out + 1] = l.good and l.text or ui.color(ui.RED, l.text) end
 	end
 	for _i, s in ipairs(items.describe_sets(item)) do
 		out[#out + 1] = ui.color(ui.BLUE, string.format(tostring(_ "Set bonus, worn with %s:"), s.with))
@@ -606,8 +623,16 @@ end
 function items.use(u, id)
 	local item = items.get(id)
 	if not item or items.kind(item) ~= "book" then return false, "not usable" end
+	local reason = items.unusable_reason(u, item)
+	if reason then return false, reason end
 	local obj = { wc3_book = item.id, name = item.name, image = item.image }
 	for eff in wml.child_range(item, "effect") do table.insert(obj, T.effect(expand_target(wml.clone(eff)))) end
+	-- as for gear: WC2 artifacts make their holder loyal, and no attack lists a special twice
+	if items.makes_loyal(item) then
+		table.insert(obj, T.effect { apply_to = "loyal" })
+		table.insert(obj, T.effect { apply_to = "wc2_overlay", add = "misc/loyal-icon.png" })
+	end
+	table.insert(obj, T.effect { apply_to = "wc3_tidy_specials" })
 	u:add_modification("object", obj)
 	-- LotI books unlock advancement trees: new_advancement id=X records advancement X as taken,
 	-- which the tree's require_amla needs (was LotI's stat builder)

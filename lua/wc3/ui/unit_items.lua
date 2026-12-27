@@ -67,10 +67,10 @@ function M.choose(u, side_num)
 		dialog.equip_btn.enabled = kind ~= "book" and not r.reason
 		local equip_label = (#equipped >= nslots and nslots > 0) and _ "Equip (replace)..." or _ "Equip"
 		dialog.equip_btn.label = equip_label
-		dialog.use_btn.enabled = kind == "book"
+		dialog.use_btn.enabled = kind == "book" and not r.reason
 		dialog.send_btn.enabled = #send_targets(side_num) > 0
 		-- GUI2 widgets can't be read back from Lua; tests look here
-		ctx.buttons = { equip = kind ~= "book" and not r.reason, use = kind == "book",
+		ctx.buttons = { equip = kind ~= "book" and not r.reason, use = kind == "book" and not r.reason,
 			send = #send_targets(side_num) > 0, equip_label = tostring(equip_label) }
 	end
 
@@ -80,7 +80,7 @@ function M.choose(u, side_num)
 		for _i, id in ipairs(stash) do
 			local item = items.get(id)
 			if item and (f == "all" or items.kind(item) == f) then
-				local reason = items.kind(item) ~= "book" and items.unusable_reason(u, item) or nil
+				local reason = items.unusable_reason(u, item)
 				shown[#shown + 1] = { id = id, item = item, reason = reason and tostring(reason) or nil }
 			end
 		end

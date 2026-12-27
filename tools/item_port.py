@@ -548,6 +548,9 @@ def main():
 
 # the special id each WEAPON_SPECIAL_* macro defines (data/core/macros/weapon_specials.cfg,
 # resources/data/specials.cfg)
+# WC2 artifacts that are potions, books or food: one use, no slot (kind=book), like LotI's
+CONSUMABLE_ARTIFACTS = {"forbidden_grimoire", "tome_of_secrets", "trolls_blood_potion", "holy_water", "melange"}
+
 SPECIAL_MACRO_IDS = {"BACKSTAB": "backstab", "DRAIN": "drains", "CHARGE": "charge", "MARKSMAN": "marksman",
                      "PLAGUE": "plague", "FIRSTSTRIKE": "firststrike", "POISON": "poison", "SLOW": "slow",
                      "MAGICAL": "magical", "SWARM": "swarm", "ABSORB": "absorb", "DEFLECT": "deflect"}
@@ -603,7 +606,8 @@ def port_artifacts(used, stats):
             sys.exit("artifact id collides with a LotI item: " + iid)
         used[iid] = nm
         lines = ["\t[item]", "\t\tid=" + iid, "\t\tname=" + tstr(a["name"]), "\t\timage=" + clean(a["icon"]),
-                 "\t\tpoints=" + fmt(points.get(nm, 0)), "\t\tkind=gear", "\t\twc2_artifact=%d" % index,
+                 "\t\tpoints=" + fmt(points.get(nm, 0)), "\t\tkind=" + ("book" if iid in CONSUMABLE_ARTIFACTS else "gear"),
+                 "\t\twc2_artifact=%d" % index,
                  "\t\twc2_loyal=yes", "\t\tloti_sort=artifact", "\t\tdrop_weight=1"]
         if "info" in a:
             lines.append("\t\tflavour=" + tstr(a["info"]))

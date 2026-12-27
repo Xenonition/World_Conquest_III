@@ -24,6 +24,26 @@ t.run(function()
 	-- an artifact that removes a special only to add it back doesn't say it loses it
 	local ring = items.card(items.get("assassins_ring"))
 	t.check(ring:find("backstab", 1, true) and not ring:find("loses", 1, true), "assassin's ring card: gains backstab, loses nothing: " .. ring)
+	-- an ability removed to make room for the one added reads as a replacement, not a loss
+	local herald = items.card(items.get("herald_armor"))
+	t.check(herald:find("Replaces darkness", 1, true) and not herald:lower():find("loses", 1, true),
+		"herald armor card: replaces darkness, loses nothing: " .. herald)
+
+	-- potions, books and food from WC2 are consumables: used once, no slot, still make loyal
+	for _, id in ipairs({ "forbidden_grimoire", "tome_of_secrets", "trolls_blood_potion", "holy_water", "melange" }) do
+		t.check(items.kind(items.get(id)) == "book", id .. " is a consumable")
+	end
+	local reader = wesnoth.units.create({ type = "Spearman", side = 1, id = "reader" })
+	reader:to_map(6, 6)
+	local xp = reader.max_experience
+	t.check(items.use(reader, "tome_of_secrets"), "tome of secrets can be used")
+	reader = wesnoth.units.get("reader")
+	t.check(reader.max_experience < xp and #items.equipped(reader) == 0, "it lowers XP needed and takes no slot")
+	t.check(reader.status.loyal or reader.upkeep == "loyal", "a used WC2 artifact still makes the unit loyal")
+	local ghoul = wesnoth.units.create({ type = "Ghoul", side = 1, id = "ghoul" })
+	ghoul:to_map(7, 7)
+	t.check(not items.use(ghoul, "melange"), "melange can't be used on the undead (its filter)")
+	reader:erase(); wesnoth.units.get("ghoul"):erase()
 
 	-- 1. a delivery (invest, bonus point, caravan, shop) goes to the stash
 	artifacts.place_item(4, 4, 1, 1)
