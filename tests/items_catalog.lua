@@ -129,6 +129,32 @@ t.run(function()
 	t.check(overlays:find("sword-overlay", 1, true), "weapon item mark on the unit: " .. overlays)
 	wesnoth.units.get("t_stab"):erase()
 
+	-- same-id duplicates: the Assassin's Ring on a Rogue (who backstabs already) and a shrine
+	-- backstab buff on a Thief each leave one backstab (wc3_tidy_specials)
+	local function stab_count(id, name)
+		local n = 0
+		for _, s in ipairs(attack(wesnoth.units.get(id), name).specials) do
+			if s[1] == "damage" and tostring(s[2].id):find("backstab") then n = n + 1 end
+		end
+		return n
+	end
+	u = fresh("Rogue", "t_ring")
+	t.check(items.equip(u, "assassins_ring"), "equip the Assassin's Ring")
+	t.check(stab_count("t_ring", "dagger") == 1, "one backstab with the ring, got " .. stab_count("t_ring", "dagger"))
+	wesnoth.units.get("t_ring"):erase()
+	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
+	local stab_buff
+	for _, b in ipairs(config.shrine_buffs) do if b.trait and b.trait.id == "wc3_backstab" then stab_buff = b end end
+	if t.check(stab_buff, "the backstab buff exists") then
+		u = fresh("Thief", "t_buff")
+		u:add_modification("trait", stab_buff.trait)
+		t.check(stab_count("t_buff", "dagger") == 1, "one backstab with the buff, got " .. stab_count("t_buff", "dagger"))
+		u = wesnoth.units.get("t_buff")
+		u:transform(u.type)
+		t.check(stab_count("t_buff", "dagger") == 1, "still one after a rebuild")
+		wesnoth.units.get("t_buff"):erase()
+	end
+
 	-- a LotI book records the advancement its tree needs
 	u = fresh("Elvish Captain", "t_book")
 	items.use(u, "book_of_magical_swordplay")

@@ -151,7 +151,8 @@ that had walked out alone. Two fixes:
   tactics are reassessed, the side keeps `config.leader_guard_count` (2) units as
   `stationed_guardian` Micro AIs around its leader, attacking within
   `config.leader_guard_distance` (5) hexes. Dead guards are replaced by the side's
-  highest-HP unit that no tactic owns (ties by `underlying_id`), and the station moves to the
+  highest-HP unit that no tactic owns (ties by id, compared byte by byte; 1.18's Lua unit has
+  no `underlying_id`, which 0.20.1–0.21.0 read and so errored on a tie), and the station moves to the
   leader once it is `config.leader_guard_restation` (3) hexes away. Guards are excluded from
   tactics; castle defense still adds more. Persisted in the side variable `wc3_dir_guard`.
   This replaced the opportunistic "leader bodyguard" tactic, which guarded only when the
@@ -657,8 +658,19 @@ So far:
   - Build-up abilities (latent wrath, resolve, elusiveness, precision, briskness) are set
     straight into a unit's abilities, which a rebuild drops; their intensities are mirrored
     in `wc3_buildup_<id>` unit variables and put back after a rebuild (`loti.restore_buildup`).
-  - "Only the strongest backstab" and the item marks on the unit picture (sword, armour,
-    orb overlays; the loyal icon for loyal artifacts): effects in each item's `[object]`.
+  - The item marks on the unit picture (sword, armour, orb overlays; the loyal icon for
+    loyal artifacts): effects in each item's `[object]`.
+  - **Tidy specials** (`wc3_tidy_specials`, `lua/wc3/item_effects.lua`): no attack lists a
+    special twice. Same id: the strongest is kept; the engine already uses only the best
+    value per id (1.18 `unit_abilities::effect`), so this only cleans what the attack
+    shows. LotI's backstab variants have different ids and would multiply: only the
+    strongest backstab is kept, as LotI's builder did. It runs from every item's `[object]`
+    and from every shrine/gacha trait buff that adds a special (`config.lua`, after
+    `shrine_buffs`); the engine applies advancements, then traits, then objects, so it sees
+    everything added before it. 0.21.0 saves name it `wc3_best_backstab` (an alias). WC2
+    artifacts no longer remove a special they add back (`tools/item_port.py`
+    `drop_readded_specials`); real removals stay (marksman for the magical ring, deflect for
+    parry, drains for the Bloodprice drain).
   - LotI books' `new_advancement id=X` (which unlocks an advancement tree) also records
     advancement X, as the tree's `require_amla` needs.
   - `[update_stats]` (still used by LotI's AMLA and respec WML) is now an engine rebuild

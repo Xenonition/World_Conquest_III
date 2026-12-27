@@ -314,25 +314,55 @@ on_event("defender_hits", function(ctx)
 	devastate(ctx.x2, ctx.y2, ctx.x1, ctx.y1, wml.get_child(ctx, "second_weapon"))
 end)
 
--- apply_to=wc3_best_backstab (added to every item's object): an attack with several backstab
--- specials keeps only the strongest, as LotI's stat builder did (stats.lua PART VII), so a
--- backstab item on a unit that already backstabs doesn't stack. A charge-style backstab
--- (apply_to other than "both") counts 3/4 when comparing.
-function wesnoth.effects.wc3_best_backstab(u)
+-- apply_to=wc3_tidy_specials: no attack lists a weapon special twice. Added to every item's
+-- object and to every shrine/gacha buff that adds a special (lua/wc3/config.lua), so it runs
+-- after them (the engine applies a unit's advancements, then traits, then objects, each in the
+-- order taken). Two rules:
+--   - specials with the same id: only the strongest is kept. The engine already uses only the
+--     best value per id (1.18 units/abilities.cpp, unit_abilities::effect), so this changes
+--     what the attack shows, not the numbers;
+--   - LotI's backstab variants have different ids (backstab, greater backstab...), which the
+--     engine would multiply together: only the strongest is kept, as LotI's stat builder did
+--     (stats.lua PART VII). A charge-style backstab (apply_to other than "both") counts 3/4.
+-- Saves from 0.21.0 name it wc3_best_backstab: that name runs the same rule.
+local function special_strength(s)
+	local cfg = s[2]
+	local q = tonumber(cfg.multiply) or tonumber(cfg.value) or tonumber(cfg.add) or 0
+	if s[1] == "damage" and cfg.id and cfg.id:find("backstab", 1, true) and cfg.apply_to ~= "both" then q = q * 0.75 end
+	return q
+end
+
+function wesnoth.effects.wc3_tidy_specials(u)
 	for _i, a in ipairs(u.attacks) do
-		local found, best, best_q = {}, nil, 0
+		local groups, order = {}, {}
 		for _j, s in ipairs(a.specials) do
 			local cfg = s[2]
-			if s[1] == "damage" and cfg.id and cfg.id:find("backstab", 1, true) and cfg.multiply then
-				local q = tonumber(cfg.multiply) or 0
-				if cfg.apply_to ~= "both" then q = q * 0.75 end
-				found[#found + 1] = cfg.id
-				if q > best_q then best, best_q = s, q end
+			if cfg.id and cfg.id ~= "" then
+				local key = cfg.id
+				if s[1] == "damage" and cfg.multiply and cfg.id:find("backstab", 1, true) then key = "\0backstab" end
+				if not groups[key] then groups[key] = {}; order[#order + 1] = key end
+				table.insert(groups[key], s)
 			end
 		end
-		if #found > 1 and best then
-			apply_unsaved(u, { apply_to = "attack", name = a.name, remove_specials = table.concat(found, ","),
-				T.set_specials { mode = "append", T[best[1]](best[2]) } })
+		local remove, keep = {}, {}
+		for _j, key in ipairs(order) do
+			local g = groups[key]
+			if #g > 1 then
+				local best = g[1]
+				for _k = 2, #g do
+					if special_strength(g[_k]) > special_strength(best) then best = g[_k] end
+				end
+				local ids = {}
+				for _k, s in ipairs(g) do
+					if not ids[s[2].id] then ids[s[2].id] = true; remove[#remove + 1] = s[2].id end
+				end
+				keep[#keep + 1] = T[best[1]](best[2])
+			end
+		end
+		if #remove > 0 then
+			apply_unsaved(u, { apply_to = "attack", name = a.name, remove_specials = table.concat(remove, ","),
+				T.set_specials { mode = "append", table.unpack(keep) } })
 		end
 	end
 end
+wesnoth.effects.wc3_best_backstab = wesnoth.effects.wc3_tidy_specials

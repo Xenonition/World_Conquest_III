@@ -545,6 +545,35 @@ def main():
     print("wrote", os.path.relpath(OUT, ROOT), stats, "from", len(objs), "LotI objects")
 
 
+# the special id each WEAPON_SPECIAL_* macro defines (data/core/macros/weapon_specials.cfg,
+# resources/data/specials.cfg)
+SPECIAL_MACRO_IDS = {"BACKSTAB": "backstab", "DRAIN": "drains", "CHARGE": "charge", "MARKSMAN": "marksman",
+                     "PLAGUE": "plague", "FIRSTSTRIKE": "firststrike", "POISON": "poison", "SLOW": "slow",
+                     "MAGICAL": "magical", "SWARM": "swarm", "ABSORB": "absorb", "DEFLECT": "deflect"}
+
+
+def drop_readded_specials(lines):
+    """WC2 artifacts remove a special and then append it again (remove_specials=backstab plus
+    {WEAPON_SPECIAL_BACKSTAB}) so an attack never has it twice. wc3_tidy_specials does that for
+    every unit now, so ids the same effect adds back are dropped; real removals (marksman for
+    magical, deflect for parry, drains for the Bloodprice drain) stay."""
+    text = "\n".join(lines)
+    readded = set(re.findall(r"^\s*id\s*=\s*(\w+)", text, re.M))
+    for macro in re.findall(r"\{WEAPON_SPECIAL_(\w+)", text):
+        if macro in SPECIAL_MACRO_IDS:
+            readded.add(SPECIAL_MACRO_IDS[macro])
+    out = []
+    for line in lines:
+        m = re.match(r"^(\s*)remove_specials\s*=\s*(\S+)\s*$", line)
+        if m:
+            kept = [i for i in m.group(2).split(",") if i not in readded]
+            if not kept:
+                continue
+            line = m.group(1) + "remove_specials=" + ",".join(kept)
+        out.append(line)
+    return out
+
+
 def port_artifacts(used, stats):
     """WC2/WC3 artifacts (resources/data/artifacts.cfg) as WC3 items: their effects as written,
     wc2_artifact=<index in that list> so WC2 code that hands out artifacts can hand out the item
@@ -579,7 +608,7 @@ def port_artifacts(used, stats):
             lines.append("\t\tflavour=" + tstr(a["info"]))
         for e in art["entries"]:
             if e[0] == "node" and e[1]["tag"] in ("effect", "filter"):
-                lines += reindent(e[1]["lines"], 2)
+                lines += drop_readded_specials(reindent(e[1]["lines"], 2))
             elif e[0] == "macro" and e[1].strip("{}").split()[0] not in ARTIFACT_SKIP_MACROS:
                 lines.append("\t\t" + e[1])
             elif e[0] == "node":

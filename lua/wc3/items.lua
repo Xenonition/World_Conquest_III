@@ -201,7 +201,7 @@ local function item_object(item, slot, attack)
 	local mark = item.attune and "misc/sword-overlay.png"
 		or (ARMOUR_SORTS[item.loti_sort or ""] and "misc/armour-overlay.png") or "misc/orb-overlay.png"
 	table.insert(obj, T.effect { apply_to = "wc2_overlay", add = mark })
-	table.insert(obj, T.effect { apply_to = "wc3_best_backstab" })
+	table.insert(obj, T.effect { apply_to = "wc3_tidy_specials" })
 	return obj
 end
 
@@ -339,7 +339,9 @@ local STATUS_NAMES = { unpoisonable = _ "poison", unslowable = _ "slow", undrain
 	unplagueable = _ "plague", unpetrifiable = _ "petrify" }
 -- Effects that only change looks: not described
 local COSMETIC = { new_animation = true, image_mod = true, overlay = true, profile = true, ellipse = true,
-	halo = true, wc2_update_aura = true }
+	halo = true, wc2_update_aura = true, wc2_overlay = true,
+	-- bookkeeping, not an effect a player sees
+	wc3_tidy_specials = true, wc3_best_backstab = true }
 
 local function signed(n) return (n >= 0 and "+" or "") .. tostring(n) end
 local function pct(v) -- "40%" or 40 -> 40

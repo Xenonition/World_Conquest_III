@@ -9,6 +9,10 @@
   WoCopedia's Factions entry shows your roll.
 - Item cards no longer say an artifact "loses" a special it then adds (14 artifacts, e.g.
   the Assassin's Ring: it only makes sure an attack never gets backstab twice).
+- An attack never lists the same special twice, from items, shrine or gacha buffs alike.
+  Combat numbers are unchanged (the game already used only the best copy).
+- Fixed a Lua error on enemy turns when the leader's guard picked between units with
+  equal HP (since 0.20.1).
 - The Rainbow is removed; The Wildcard replaces it. A campaign already started with it
   plays on, but its recruit-info dialog no longer knows the faction.
 

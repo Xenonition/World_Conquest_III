@@ -192,7 +192,8 @@ config.ruin_guardian_types = {
 	{ scenario = 5, types = { "Bone Shooter", "Wraith", "Troll Warrior", "Orcish Crossbowman", "Ogre" } },
 }
 
--- Shrine buff table (weight = relative chance)
+-- Shrine buff table (weight = relative chance). A trait buff that adds a weapon special also
+-- tidies the unit's specials (lua/wc3/item_effects.lua wc3_tidy_specials): see the end of it.
 -- "effect" buffs are applied as objects; "trait" buffs are applied as traits
 config.shrine_buffs = {
 	{ name = "+8 Hitpoints",      weight = 5, effect = { apply_to = "hitpoints", increase_total = 8 } },
@@ -688,6 +689,19 @@ config.shrine_buffs = {
 			hills = -10, mountains = -10, village = -10, castle = -10, cave = -10, frozen = -10, fungus = -10,
 			deep_water = -10, unwalkable = -10 } } },
 }
+-- trait buffs that add a weapon special also tidy the unit's specials, so a second backstab
+-- (say) shows once (wc3_tidy_specials, lua/wc3/item_effects.lua)
+for _i, buff in ipairs(config.shrine_buffs) do
+	local adds_special = false
+	for _j, child in ipairs(buff.trait or {}) do
+		if child[1] == "effect" and child[2].apply_to == "attack" then
+			for _k, c in ipairs(child[2]) do
+				if c[1] == "set_specials" then adds_special = true end
+			end
+		end
+	end
+	if adds_special then table.insert(buff.trait, wml.tag.effect { apply_to = "wc3_tidy_specials" }) end
+end
 
 -- Legendary leaders: from legendary_from_scenario, every enemy leader gets
 -- the legendary trait (legendary_hp_bonus, legendary_damage_bonus) and affixes (count by scenario). Each affix part is a shrine buff name or an
