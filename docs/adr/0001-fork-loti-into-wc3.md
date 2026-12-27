@@ -1,6 +1,6 @@
-# ADR 0001: Fork LotI into wc2-extras and unify the item systems
+# ADR 0001: Fork LotI into wc2-extras; replace both item systems with WC3's own
 
-- **Status:** proposed (2026-12-27)
+- **Status:** accepted (2026-12-27)
 - **Bead:** `workplan-wc3-loti-fork`
 
 ## Context
@@ -30,13 +30,16 @@ Running it as a separate add-on has cost us:
    (`github.com/rodolphecombe/loti-era`, GPL-3.0, active as of 2026-10), not from the installed
    files, so upstream fixes can still be merged while the two stay close.
 2. **Inside wc2-extras, not a separate add-on of ours.** WC3 is the only consumer, and the item
-   merge needs both systems in one codebase; two add-ons would recreate the boundary we are
+   rework needs LotI and WC3 in one codebase; two add-ons would recreate the boundary we are
    removing. Cost accepted: WC3's download grows by about 29 MB (mostly images).
 3. **Keep LotI's ids** (unit types, item numbers, ability ids) so behaviour is unchanged on day
    one. Consequence: WC3 and the original `LotI_Era` add-on cannot both be active; WC3 must
    detect it and refuse to start with a clear message.
-4. **One item system: LotI's.** WC2/WC3 artifacts become items in the forked LotI system,
-   using its swappable-slot model; the artifact code paths are retired.
+4. **One item system, WC3's own.** Neither LotI's equipment nor WC2's artifacts survive as
+   systems: WC3 builds its own, and both item sets are ported into it as data (definitions,
+   effects, art), along with the LotI abilities and specials those items need. Reason: William
+   wants to change how equipping and swapping work, which neither system's model allows
+   without a rewrite. The equipment mechanic itself is a separate decision (a later ADR).
 5. **Licence.** LotI is GPL-3.0; WC3 derives from World Conquest II (Wesnoth, GPL-2.0-or-later),
    so the combined add-on is distributed under GPL-3.0. Add a LICENSE file and keep LotI's
    credits (`[about]` entries, `images/origins.txt`).
@@ -50,12 +53,11 @@ Each phase ships as its own release and is played before the next starts.
    0.20.x with LotI enabled.
 2. **Fix at source.** Replace the six runtime workarounds and the `die` nil guards with fixes in
    the forked code.
-3. **Merge items.** Artifacts become LotI items; shop, drops, invest, caravans, carryover and
-   boss scoring use one system.
-4. **Optional: native item effects.** Replace `update_stats`' full rebuild with engine
-   add/remove of objects (`[object]` / `[remove_object]`, which calls
-   `unit:remove_modifications`, `data/lua/wml/object.lua`), only if the rebuild still causes
-   bugs after phase 2.
+3. **Design the item system** (its own ADR: equipment and swapping mechanic, slots, storage,
+   drops, crafting, what replaces gems).
+4. **Build it and port items.** WC2/WC3 artifacts and LotI items move into it; shop, drops,
+   invest, caravans, carryover and boss scoring use it; LotI's item code is removed from the
+   fork.
 
 ## Consequences
 
@@ -63,7 +65,7 @@ Each phase ships as its own release and is played before the next starts.
   forked version would load LotI twice. Expect a clean break at phase 1: runs in progress
   finish on 0.20.x. (Unverified until phase 1 is built.)
 - **Upstream:** we own the fork's bugs from now on. Merging upstream gets harder as phases 2–4
-  diverge; after phase 3 assume we no longer track upstream.
+  diverge; once phase 4 removes LotI's item code, assume we no longer track upstream.
 - **Maintenance:** LotI's ~470 items and its abilities become WC3's to balance and document.
 
 ## Alternatives considered
@@ -71,8 +73,10 @@ Each phase ships as its own release and is played before the next starts.
 - **Keep loading LotI, send fixes upstream as pull requests.** Cheapest, and upstream merges
   PRs, but WC3-specific fixes (co-op side layout) would not be accepted, release timing is not
   ours, and the two item systems remain.
-- **New WC3 item core, LotI items ported as data.** Leaves LotI's units, AMLA and titles behind,
-  or requires porting them anyway; rejected once all of LotI was wanted.
+- **New WC3 item core without forking LotI.** Leaves LotI's units, AMLA and titles behind;
+  rejected once those were wanted. (The item core itself is chosen, inside the fork.)
+- **Keep LotI's item system and add WC2 artifacts to it.** Least item work, but locks in LotI's
+  equip and swap model, which William wants to change.
 - **Fork as a separate add-on of ours.** Smaller WC3 updates and reusable by others, but two
   repos and releases per change, and the item merge would span add-ons.
 
@@ -82,3 +86,11 @@ Each phase ships as its own release and is played before the next starts.
   `wc2x_scenario_res` already does, versus a WC3-side `[modification]`).
 - How to detect the original add-on before its duplicate unit definitions break loading.
 - Whether the add-on server only sends changed files on update (affects the size cost).
+
+## Open for phase 3
+
+- LotI's stat rebuild (`wesnoth.update_stats`, `lua/stats.lua`) is not item-only: it also assigns
+  legacies, applies advancement (AMLA) effects, loyalty and visuals, and reads every
+  modification on the unit. The new item system must either feed it or replace the parts it
+  needs; a full replacement (engine `[object]` / `[remove_object]`, which calls
+  `unit:remove_modifications`, `data/lua/wml/object.lua`) is the likely end state.
