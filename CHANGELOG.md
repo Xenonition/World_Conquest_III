@@ -51,8 +51,12 @@
   ground at victory go to the player who made the kill. Your own units no longer drop
   items when they die, and gems no longer drop. The shop sells new-style items instead of
   LotI's.
-- Wocopedia has a new Items section: how slots and the stash work, every item, what each
-  effect does, and the blacksmith.
+- The WoCopedia is now a searchable catalogue: rules, every item, unit, ability, weapon
+  special, training, shrine buff and faction, with one search box across all of them
+  (names and descriptions). Each entry lists related entries you can click: a unit's
+  abilities and specials and what it advances to, an ability's units and the items that
+  give it. Back returns to the previous entry, and a unit can open its page in Wesnoth's
+  own help. Settings moved into it too.
 - Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep
   the LotI_Era add-on installed for them).
 

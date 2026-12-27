@@ -68,7 +68,9 @@ wc3.item_drops = wesnoth.dofile("./wc3/item_drops.lua")
 wc3.item_drops.init(wc3.items, wc3.config)
 -- LotI's Alter advancement asks through this (loti/utils/global_events.cfg)
 wc3.respec_confirm = wesnoth.dofile("./wc3/ui/respec.lua").confirm
-wc3.wocopedia_item_pages = wesnoth.dofile("./wc3/ui/wocopedia_items.lua")
+-- the WoCopedia: a searchable catalogue of rules, items, units, abilities, specials, trainings...
+wc3.catalogue = wesnoth.dofile("./wc3/ui/catalogue.lua")
+wc3.catalogue.register()
 
 wc2_scenario = wesnoth.dofile("./campaign/scenario.lua")
 wesnoth.dofile("./campaign/autorecall.lua")

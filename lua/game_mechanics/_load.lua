@@ -18,7 +18,7 @@ wc2_training = wesnoth.require("./training.lua")
 wc2_unittypedata = wesnoth.require("./unittypedata.lua")
 wc2_utils = wesnoth.require("./utils.lua")
 
-wc2_wiki = wesnoth.require("./wocopedia/help.lua")
+-- (WC2's Wocopedia, wocopedia/help.lua, is replaced by WC3's catalogue: lua/wc3/ui/catalogue.lua)
 
 wc2_invest = wesnoth.require("./invest/invest.lua")
 wc2_invest_show_dialog = wesnoth.require("./invest/invest_show_dialog.lua")

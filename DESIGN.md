@@ -491,7 +491,7 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
   one from the list on the left, and the matching units show on the right with position, XP,
   HP and MP. Sort by XP (closest to levelling first), HP (most wounded first) or MP (most moves
   left first). "Go to" scrolls to the unit and selects it.
-- **Debug panel** (hidden): enabled from Wocopedia → Settings → "Enable detailed logging".
+- **Debug panel** (hidden): enabled from WoCopedia → Settings → "Enable detailed logging" → Change.
   One dialog (`gui/debug_dialog.cfg`): sections on the left (Economy, Items, Unit when you
   right-clicked one, AI director, Final boss, Toggles), their actions on the right, Run, an
   output box for read-only views, and "Turn debug off". Items: give a chosen or random item
@@ -587,12 +587,30 @@ So far:
   question is a dialog (`lua/wc3/ui/respec.lua`, `ui.confirm`) instead of the narrator. The
   answer goes to WML variable `wc3_respec_yes`; on yes, LotI's code gives the experience back
   and the engine's own advancement dialog offers the choices, as before.
-- **Wocopedia** gets a "WC3 Items" section (`lua/wc3/ui/wocopedia_items.lua`): slots and
-  the stash, every item's card (from `items.card`, sorted by name), effects explained, the
-  blacksmith. At most 20 cards a page ("Melee weapons (1/5)"): GUI2 draws a page as one
-  image, which can't pass 32767 px. The pages are built once per game and an item page's
-  cards are filled in when it is first opened (`help.lua`), since laying out all ~480 cards
-  made the Wocopedia slow to open.
+- **The WoCopedia is a catalogue** (`lua/wc3/catalogue.lua` data, `lua/wc3/ui/catalogue.lua`
+  dialog, `gui/catalogue_dialog.cfg`; replaces WC2's `wocopedia/help.lua`, same right-click
+  entry and `[wc2_show_wocopedia]` tag). Categories: Game mechanics (rules pages), Items
+  (`items.card`), Units (every type in an advancement tree, as `unit_pool`, plus faction
+  recruits; LotI's hidden `Advancing<type>` skipped), Abilities and Weapon specials
+  (collected from those units, their after-max-level advancements, items and shrine buffs;
+  keyed by id), Trainings, Shrine buffs, Factions, Settings.
+  - **Search:** one box; every word must appear in the entry's name or text. Categories show
+    their match counts and the view moves to the first with matches. At most 150 rows a
+    category (type to narrow); an entry reached by a link is always shown.
+  - **Links:** 1.18's GUI2 can't make links inside text clickable (a `link_aware` label only
+    offers to open a web address; rich labels came in 1.19), so each entry has a "Related"
+    list: its own abilities, specials, set items or units first, then who has or gives it.
+    Back walks a history of entries.
+  - **Built-in help:** a unit's "Open in Wesnoth help" closes the catalogue, opens the game's
+    help page (`gui.show_help("unit_<id>")`, the older SDL help window, not opened over a
+    GUI2 dialog) and reopens the catalogue at the same entry.
+  - **Speed:** built once per game (~0.5 s headless for ~1000 entries); an entry's text is
+    built when first shown (a unit's makes a unit to read its resistances). Only one entry's
+    text is laid out at a time, so no page approaches GUI2's 32767 px text image limit.
+  - Settings: pickup confirmation (per computer) and "Enable detailed logging" (the hidden
+    debug panel switch) toggle with Change; difficulty, unit markers and experimental
+    pickup are shown read-only, as before. Factions are text now (recruits, heroes,
+    commanders, deserters); WC2's page also listed random leaders, which this one doesn't.
 - **Sending:** `items.send` moves one copy between two human sides' stashes, with a chat line.
 - **Counter-attack choice** (was LotI's "Select weapons for retaliation"): unticked attacks
   get `defense_weight=0` through one `[object] wc3_retaliation=yes`, so the engine keeps it

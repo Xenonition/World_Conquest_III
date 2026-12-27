@@ -1,0 +1,102 @@
+-- Test: the catalogue. Run by tests/ui_catalogue.cfg.
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_catalogue")
+
+t.run(function()
+	wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_effects.lua")
+	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
+	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
+	local unit_pool = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/unit_pool.lua")
+	local catalogue = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/catalogue.lua")
+	local M = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/catalogue.lua")
+	local flags = { pickup = true, debug = false }
+	local function flag(name) return { get = function() return flags[name] end, set = function(v) flags[name] = v end } end
+	local training = {
+		get_list = function() return { { name = "Melee", image = "x.png", grade = { {}, {}, {} } } } end,
+		get_trainer = function() return { name = "Melee", grade = { {}, {}, {} } } end,
+		get_level = function() return 1 end,
+		generate_message = function(_i, g) return { caption = "Melee level " .. g, message = "+1 melee damage" } end,
+	}
+	local era = { factions_wml = { { name = "Test faction", heroes = "Elvish Captain",
+		{ "pair", { types = "Spearman,Elvish Fighter" } } } },
+		expand_hero_types = function(s) return stringx.split(s) end }
+	local clock = os.clock()
+	local d = catalogue.build { items = items, config = config, unit_pool = unit_pool, training = training,
+		era = era, side = 1, settings = { pickup_confirm = flag("pickup"), debug = flag("debug"), difficulty = "Hard" } }
+	local sizes = {}
+	for _, c in ipairs(catalogue.CATEGORIES) do
+		sizes[#sizes + 1] = c.id .. " " .. #d.entries[c.id]
+		t.check(#d.entries[c.id] > 0, "category " .. c.id .. " has entries")
+	end
+	t.note(string.format("built in %.2f s: %s", os.clock() - clock, table.concat(sizes, ", ")))
+
+	-- every entry's text builds, isn't too tall to draw (one image, 32767 px), and its links resolve
+	clock = os.clock()
+	local worst = 0
+	for _, list in pairs(d.entries) do
+		for _, e in ipairs(list) do
+			local ok, text = pcall(catalogue.text_of, d, e)
+			if t.check(ok, "text of " .. e.key .. ": " .. tostring(text)) then
+				local _l, lines = text:gsub("\n", "")
+				worst = math.max(worst, lines)
+				t.check(lines < 300, e.key .. " has " .. lines .. " lines")
+			end
+			for _, k in ipairs(e.related()) do t.check(d.by_key[k], e.key .. " links to missing " .. k) end
+		end
+	end
+	t.note(string.format("every text built in %.2f s, longest %d lines", os.clock() - clock, worst))
+
+	-- links: the troll whelp has regenerates; the ability lists the troll back
+	local whelp = d.by_key["unit:Troll Whelp"]
+	local regen = d.by_key["ability:regenerates"]
+	t.check(whelp and regen, "troll whelp and regenerates are listed")
+	local function has(list, key) for _, k in ipairs(list) do if k == key then return true end end end
+	t.check(has(whelp.related(), "ability:regenerates"), "the whelp links to regenerates")
+	t.check(has(regen.related(), "unit:Troll Whelp"), "regenerates links back to the whelp")
+	t.check(has(whelp.related(), "unit:Troll"), "the whelp links to what it advances to")
+	t.check(has(d.by_key["faction:1"].related(), "unit:Spearman"), "the faction links to its recruits")
+	-- an item that gives an ability links to it, and the ability back
+	local giver
+	for _, e in ipairs(d.entries.items) do
+		for _, k in ipairs(e.related()) do if k:find("^ability:") then giver = giver or { e, k } end end
+	end
+	if t.check(giver, "some item gives an ability") then
+		t.check(has(d.by_key[giver[2]].related(), giver[1].key), giver[2] .. " links back to " .. giver[1].key)
+	end
+
+	-- search: every word must match, name or text
+	local found = catalogue.find(d, "abilities", "regenerat")
+	t.check(#found >= 1 and found[1].key:find("regenerat"), "search finds regenerates")
+	t.check(#catalogue.find(d, "items", "fire resistance") > 0, "search matches card text")
+	t.check(#catalogue.find(d, "items", "zzzz nothing") == 0, "nonsense finds nothing")
+
+	-- the dialog: search, follow a link, Back, a setting, the built-in help button
+	t.expect("catalogue", function(_, ctx)
+		t.check(ctx.current == "mechanics:1", "opens on the first rules page, got " .. tostring(ctx.current))
+		ctx.search("troll whelp")
+		t.check(ctx.counts[3] >= 1, "units category counts the whelp")
+		t.check(ctx.current == "unit:Troll Whelp", "search moves to the units with the match, got " .. tostring(ctx.current))
+		local ri
+		for i, r in ipairs(ctx.related) do if r.key == "ability:regenerates" then ri = i end end
+		if t.check(ri, "Related lists regenerates") then
+			ctx.follow(ri)
+			t.check(ctx.current == "ability:regenerates", "following the link opens regenerates")
+			t.check(ctx.text():find("Units that have it"), "the ability page counts its units")
+			ctx.back()
+			t.check(ctx.current == "unit:Troll Whelp", "Back returns to the whelp, got " .. tostring(ctx.current))
+		end
+		ctx.category("settings")
+		t.check(ctx.current == "setting:pickup_confirm", "settings open on the first setting")
+		ctx.change()
+		t.check(flags.pickup == false, "Change switches the setting")
+		ctx.category("units")
+		t.check(#ctx.shown <= 150, "at most 150 rows, got " .. #ctx.shown)
+		ctx.search("troll whelp")
+		return 3 -- Open in Wesnoth help
+	end)
+	t.expect("catalogue", function(_, ctx)
+		t.check(ctx.opened_help == "unit_Troll Whelp", "help opened for the whelp, got " .. tostring(ctx.opened_help))
+		t.check(ctx.current == "unit:Troll Whelp", "reopens at the same entry")
+		return -2
+	end)
+	M.show(nil, d, {})
+end)

@@ -93,7 +93,26 @@ def debug_panel():
         "Debug panel (lua/wc3/debug_panel.lua): sections on the left, their actions on the right.", body)
 
 
-LAYOUTS = [unit_finder, blacksmith, merc, item_popup, confirm, debug_panel]
+def catalogue():
+    cats = listbox("cat_list", "cat_panel", cell(label("cat_text"), grow=1))
+    entries = listbox("entry_list", "entry_panel", cell(image("entry_icon", "e_icon")), cell(label("entry_text"), grow=1))
+    related = listbox("related_list", "related_panel", cell(label("related_text"), grow=1))
+    detail = grid(row(fill(scroll("detail")), grow=3),
+                  row(cell(label("related_label"))),
+                  row(fill(related), grow=2))
+    body = grid(
+        title_row(),
+        row(hbox(label("search_label"), textbox("search"), label("status"))),
+        row(fill(grid(row(fill(cats, grow=1), fill(entries, grow=2), fill(detail, grow=3)))), grow=1),
+        row(hbox(button("back_btn", "Back"), button("change_btn", "Change"),
+                 button("help_btn", "Open in Wesnoth help", 3), button("cancel", "Close"), align="right")),
+    )
+    return "catalogue_dialog.cfg", dialog(
+        "Catalogue (lua/wc3/ui/catalogue.lua, was the Wocopedia): categories, matching entries, the entry's "
+        "text and its links; one search box across everything.", body, linked_groups=("e_icon",), width=1300, height=760)
+
+
+LAYOUTS = [unit_finder, blacksmith, merc, item_popup, confirm, debug_panel, catalogue]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")

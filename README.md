@@ -39,6 +39,8 @@ and buffs, and a final boss. 1–4 players, five random maps.
 - **Four new factions:** The Coil, Monsters, The Rainbow (a unit from every faction,
   including Peasants, Walking Corpses and Skeleton Riders as recruits) and The Outriders (a
   mobile faction of riders, flyers and skirmishers).
+- **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
+  special, training and shrine buff, with clickable related entries.
 - **Unit Finder** (right-click): find which of your units has a given trait or ability.
 
 Includes LotI (Legend of the Invincibles units, after-max-level advancements, titles, items

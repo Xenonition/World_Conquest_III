@@ -34,7 +34,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_merc` | Mercenary camp: three offers, affordability, hire, leave |
 | `wc3_ui_respec` | Alter advancement's question: Change it / Keep it reach WML |
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
-| `wc3_ui_wocopedia` | Wocopedia item pages: listed, sorted, no points, markup renders |
+| `wc3_ui_catalogue` | WoCopedia catalogue: every category filled, every entry's text builds and its links resolve, search, following a link and Back, a setting's Change, the built-in help button reopening at the entry |
 | `wc3_ui_unit_finder` | Unit finder: ability and item search, XP / HP / MP sort, Go to |
 | `wc3_ui_unit_items` | Unit items dialog: equip, counter-attack ticks through a rebuild, book, filter, send, replace |
 
