@@ -30,8 +30,12 @@
   the one attack you pick; other items' damage bonuses never touch magic attacks, and
   magic bonuses only touch them. Matching items still give set bonuses. The nine strongest
   items were toned down, and the 17 items that existed twice are now one each. Devastating
-  blow, which never worked in LotI's era, now works. Not yet found on maps or dropped by
-  enemies: for now they come from the shop and the blacksmith.
+  blow, which never worked in LotI's era, now works.
+- Enemies drop the new items (5% of enemy units, every enemy leader, as LotI did). Step on
+  one to pick it up into your stash; right-click it to see what it does. Items still on the
+  ground at victory go to the player who made the kill. Your own units no longer drop
+  items when they die, and gems no longer drop. The shop sells new-style items instead of
+  LotI's.
 - Wocopedia has a new Items section: how slots and the stash work, every item, what each
   effect does, and the blacksmith.
 - Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep

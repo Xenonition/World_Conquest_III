@@ -1,0 +1,57 @@
+-- Test: item drops. Run by tests/item_drops.cfg.
+local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_item_drops")
+
+t.run(function()
+	wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_effects.lua")
+	t.stub("wc2_scenario", { is_human_side = function(s) return s == 1 end })
+	t.stub("wc2_utils", { menu_item = function() end, global_vars = {} })
+	rawset(_G, "wc2_dropping", wesnoth.dofile("~add-ons/wc2-extras/lua/game_mechanics/dropping.lua"))
+	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
+	local config = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/config.lua")
+	config.wc3_drop_chance = 100
+	local drops = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_drops.lua")
+	drops.init(items, config)
+
+	-- the roll only picks items that can drop
+	local seen_zero = false
+	for _ = 1, 200 do
+		if (tonumber(items.get(drops.roll()).drop_weight) or 0) <= 0 then seen_zero = true end
+	end
+	t.check(not seen_zero, "never rolls a drop_weight 0 item")
+
+	-- 1. an enemy killed by side 1 drops an item owned by side 1
+	wesnoth.units.create({ type = "Spearman", side = 1, id = "hero" }):to_map(4, 4)
+	wesnoth.units.create({ type = "Orcish Grunt", side = 2, id = "foe" }):to_map(4, 5)
+	wesnoth.wml_actions.kill { id = "foe", fire_event = true, animate = false, wml.tag.secondary_unit { id = "hero" } }
+	local ground = drops.ground_items(4, 5)
+	if t.check(#ground == 1, "one item on the enemy's hex, got " .. #ground) then
+		t.check(tonumber(ground[1].variables.wc3_owner) == 1, "owned by the killer's side")
+	end
+	local dropped = ground[1] and ground[1].variables.wc3_item
+
+	-- 2. a player's own unit dying drops nothing
+	wesnoth.units.create({ type = "Spearman", side = 1, id = "victim" }):to_map(6, 6)
+	wesnoth.wml_actions.kill { id = "victim", fire_event = true, animate = false }
+	t.check(#drops.ground_items(6, 6) == 0, "players' units don't drop items")
+
+	-- 3. stepping on it: Leave it keeps it there, Pick up moves it to the stash
+	local hero = wesnoth.units.get("hero")
+	hero:to_map(4, 5)
+	t.expect("item_popup", function() return -2 end)
+	wesnoth.game_events.fire("moveto", 4, 5)
+	t.check(#drops.ground_items(4, 5) == 1 and #items.stash(1) == 0, "Leave it: still on the ground")
+	t.expect("item_popup", function(_, ctx)
+		return -1
+	end)
+	wesnoth.game_events.fire("moveto", 4, 5)
+	t.check(#drops.ground_items(4, 5) == 0, "Pick up: gone from the ground")
+	t.check(items.stash(1)[1] == dropped, "Pick up: in side 1's stash")
+
+	-- 4. victory sweeps the rest into the owner's stash (the leader-less owner falls back)
+	wesnoth.units.create({ type = "Spearman", side = 1, id = "lead", canrecruit = true }):to_map(8, 6)
+	drops.place(7, 3, "deathwhirl", 1)
+	drops.place(8, 3, "deathwhirl", nil)
+	wesnoth.game_events.fire("victory")
+	t.check(#drops.ground_items(7, 3) + #drops.ground_items(8, 3) == 0, "victory: nothing left on the ground")
+	t.check(#items.stash(1) == 3, "victory: both went to side 1, stash " .. table.concat(items.stash(1), ","))
+end)

@@ -69,9 +69,13 @@ config.shop_discount_half_turns = 12  -- 12 turns left = half the ceiling
 config.shop_slots_per_category = 2
 -- LotI items in the shop (only when LotI is loaded): rolled from this LotI drop group by its weights
 config.loti_shop_group = "drop"
-config.loti_shop_slots = 3
+config.loti_shop_slots = 0 -- 0.21: the WC3 items below replace LotI's (same items, ported)
 -- WC3 items in the shop (ADR 0002): how many are offered, and price = base + points x per_point
 config.wc3_shop_item_slots = 3
+-- WC3 item drops (lua/wc2x/item_drops.lua), LotI's old rates: % chance an enemy unit drops
+-- an item when it dies; enemy leaders always drop one
+config.wc3_drop_chance = 5
+config.wc3_drop_from_leaders = true
 config.wc3_item_price_base = 20
 config.wc3_item_price_per_point = 2
 

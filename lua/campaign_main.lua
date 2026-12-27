@@ -61,6 +61,8 @@ wc2x.loti_guard = wesnoth.dofile("./wc2x/loti_guard.lua")
 wc2x.loti_guard.init()
 wc2x.items = wesnoth.dofile("./wc2x/items.lua")
 wc2x.items.init()
+wc2x.item_drops = wesnoth.dofile("./wc2x/item_drops.lua")
+wc2x.item_drops.init(wc2x.items, wc2x.config)
 -- LotI's Alter advancement asks through this (loti/utils/global_events.cfg)
 wc2x.respec_confirm = wesnoth.dofile("./wc2x/ui/respec.lua").confirm
 wc2x.wocopedia_item_pages = wesnoth.dofile("./wc2x/ui/wocopedia_items.lua")

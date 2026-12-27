@@ -535,6 +535,15 @@ So far:
   - `[on_equip]` WML runs with the unit in `$armed`, as in LotI; its LotI text
     (`on_equip_text`) shows when the effects alone say nothing.
   - `drop_weight` 0 (LotI's scripted rewards) keeps an item out of the shop and the forge.
+- **Drops** (`lua/wc2x/item_drops.lua`, replacing LotI's `DROPS`, which also fired for
+  players' units): an enemy unit that dies drops an item `config.wc3_drop_chance` % of the
+  time (5, LotI's rate), enemy leaders always; weighted by `drop_weight`, rolled in the
+  synced die event from the catalogue sorted by id. Neutral and Dawnbreaker sides don't
+  drop. The item is a map `[item]` with `wc3_item` and `wc3_owner` (the killer's side, if a
+  player), so it survives save/load. A player's unit stopping on it gets "Pick up item?"
+  (evaluate_single; the AI fallback takes it) and yes goes to that player's stash. Right-
+  click shows the card. At victory (priority 10) the rest goes to the owner's stash, or the
+  first player with a leader. LotI's gem drops are gone with gems.
 - **Equipped item** = one `[object]` on the unit with the item's `[effect]`s and
   `wc3_item`, `wc3_slot`, `wc3_attack`. Slots = level, at most 4. Equipping into a full unit
   replaces (destroys) the chosen item.

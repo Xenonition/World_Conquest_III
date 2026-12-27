@@ -3,8 +3,7 @@
 --     "Don't ask again" box (per computer, wc2_utils.global_vars.skip_pickup_dialog: the same
 --     Wocopedia setting as WC2's pickup question);
 --   remind(item): "What does this item do?", OK only.
--- Local; callers run them inside evaluate_single. Wired to drops and ground items when those
--- are built (phase 4).
+-- Local; callers run them inside evaluate_single. Used by lua/wc2x/item_drops.lua.
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
 local ui = wesnoth.dofile("./common.lua")

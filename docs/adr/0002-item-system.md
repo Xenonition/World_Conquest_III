@@ -139,7 +139,8 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
 
 - **Port done (2026-12-27):** `tools/item_port.py` generates the catalogue; decisions 14,
   15, 17 and 19 and the audit's duplicate merge are applied there. Not yet: WC2/WC3
-  artifacts (still the old system), drops and enemy items, deleting the stat builder.
+  artifacts (still the old system), enemy-carried items, deleting the stat builder.
+  Drops use LotI's rates for now (5% of enemy units, every leader; `config.wc3_drop_*`).
 
 - **The stat builder's remaining jobs** (`loti/lua/stats.lua`), to move before it is deleted:
   LotI item keys (replaced by the ported items); resistance caps on *every* unit, not just
