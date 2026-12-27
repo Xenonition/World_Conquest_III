@@ -4,7 +4,12 @@
 
 - LotI is now built into World Conquest III. Switch off the LotI Modification in the lobby
   and remove the LotI_Era add-on; WC3 stops with a message if the modification is on, and
-  warns if the add-on is still installed. Everything LotI does plays the same as before.
+  warns if the add-on is still installed. Everything LotI does plays as it did online.
+- LotI now behaves the same in single-player and hotseat as in online games. Before, some
+  LotI rules applied only to human players offline but to every side online.
+- Enemy units now get LotI titles in online games too (before, only offline).
+- Fewer errors in the game log: about 1700 per session came from LotI's side filters, and
+  an infected unit's death no longer runs every death script a second time.
 - Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep
   the LotI_Era add-on installed for them).
 

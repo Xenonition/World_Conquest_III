@@ -144,16 +144,6 @@ on_event("prestart", function(cx)
 		}
 	}
 
-	-- LotI Era workaround: DROPS macro hardcodes enemy_sides to 1-12,
-	-- which includes the player. Rebuild to actual enemy sides only.
-	if wml.variables["enemy_sides"] then
-		local enemy_list = {}
-		for i = 1, #wesnoth.sides do
-			local s = wesnoth.sides[i]
-			if not wc2_scenario.is_human_side(i) and not s.variables["wc2x_is_neutral"] then
-				table.insert(enemy_list, tostring(i))
-			end
-		end
-		wml.variables["enemy_sides"] = table.concat(enemy_list, ",")
-	end
+	-- enemy_sides (LotI's elite mods and corruption) is now set by the forked LotI's own
+	-- prestart event (loti/utils/global_events.cfg, DROPS_EXT)
 end)

@@ -8,7 +8,7 @@ local strings = {
 
 -- when a leader dies, take a commander and make him the leader.
 on_event("die", function(cx)
-	if not cx.x1 then return end -- [fire_event] without a unit (LotI zombies)
+	if not cx.x1 then return end -- defensive: a die event fired without a unit
 	local u = wesnoth.units.get(cx.x1, cx.y1)
 	if (not u) or (not u:matches({ canrecruit = true })) then
 		return

@@ -53,7 +53,8 @@ are done (decided 2026-12-27).
    global events from WC3, block the separate add-on. Done when a game plays the same as
    0.20.x with LotI enabled.
 2. **Fix at source, non-item bugs only:** `controller=` filters, elite mods on player recruits
-   (`$enemy_sides`), and the zombie `die` echo (which removes WC3's `die` nil guards). The
+   (`$enemy_sides`), and the zombie `die` echo. (WC3's `die` nil checks were kept as defensive
+   guards, not removed: they cost nothing and cover any unit-less die event.) The
    three item workarounds (AI item-pick dialog, own-drop pickup, ground items on victory) stay
    until phase 4 replaces LotI's item code.
 3. **Design the item system:** ADR 0002.

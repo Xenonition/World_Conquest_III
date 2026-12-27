@@ -78,6 +78,9 @@ function wc_ii_generate_scenario(nplayers, gen_args)
 		variables = {
 			wc2_scenario = scenario_num,
 			wc2_player_count = nplayers,
+			-- Player sides as a side-filter range, for the forked LotI's event filters
+			-- (replacing controller=human, which networked MP ignores)
+			wc3_human_sides = "1-" .. nplayers,
 		},
 		side = {},
 		id = gen_args.id,
