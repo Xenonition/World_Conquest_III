@@ -581,8 +581,8 @@ def drop_readded_specials(lines):
 def port_artifacts(used, stats):
     """WC2/WC3 artifacts (resources/data/artifacts.cfg) as WC3 items: their effects as written,
     wc2_artifact=<index in that list> so WC2 code that hands out artifacts can hand out the item
-    instead, wc2_loyal=yes (WC2's "holding an item makes a unit loyal", kept as a visible effect
-    of these items only). Artifacts players can't get (retired, enemy-only) are left out."""
+    instead, and an [effect] apply_to=loyal (WC2's "holding an item makes a unit loyal", a plain
+    effect of these items, listed on their card). Artifacts players can't get (retired, enemy-only) are left out."""
     with open(ARTIFACTS, encoding="utf-8") as f:
         text = f.read()
     body = text.split("#define WORLD_CONQUEST_TEK_ARTIFACT_DEFINITIONS", 1)[1].split("#enddef", 1)[0]
@@ -608,7 +608,7 @@ def port_artifacts(used, stats):
         lines = ["\t[item]", "\t\tid=" + iid, "\t\tname=" + tstr(a["name"]), "\t\timage=" + clean(a["icon"]),
                  "\t\tpoints=" + fmt(points.get(nm, 0)), "\t\tkind=" + ("book" if iid in CONSUMABLE_ARTIFACTS else "gear"),
                  "\t\twc2_artifact=%d" % index,
-                 "\t\twc2_loyal=yes", "\t\tloti_sort=artifact", "\t\tdrop_weight=1"]
+                 "\t\tloti_sort=artifact", "\t\tdrop_weight=1"]
         if "info" in a:
             lines.append("\t\tflavour=" + tstr(a["info"]))
         for e in art["entries"]:
@@ -618,6 +618,9 @@ def port_artifacts(used, stats):
                 lines.append("\t\t" + e[1])
             elif e[0] == "node":
                 sys.exit("%s: unhandled child [%s]" % (iid, e[1]["tag"]))
+        # WC2's "holding an item makes a unit loyal", now a plain effect of these items: the card
+        # lists it like any other (0.23; was a wc2_loyal flag the code added it from)
+        lines += ["\t\t[effect]", "\t\t    apply_to=loyal", "\t\t[/effect]"]
         lines.append("\t[/item]")
         out += lines
         stats["artifacts"] = stats.get("artifacts", 0) + 1

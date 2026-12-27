@@ -18,6 +18,10 @@
 - Items are items: WC2 artifacts are no longer offered separately. The shop lists 5 items
   from the whole catalogue, and invest offers 5 fresh items each scenario (was a list of WC2
   artifacts), both scaled to the campaign like drops.
+- Mercenary camps charge full price, and the unit you hire is now a hero (heroic trait and
+  hero traits, like invest heroes).
+- WC2 artifacts' "makes the holder loyal" is now an ordinary effect of those items, listed on
+  their card.
 - New point of interest, the **Trading Post**: three items for sale; buy one and it packs up.
 - Build a Hero and Invest have the new look: one list with the selected line explained.
   Build a Hero lists the hero's bonuses, abilities and weapon specials and says what each

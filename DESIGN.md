@@ -168,7 +168,7 @@ visit, so they were removed.)
 | POI | Guards | Reward |
 |---|---|---|
 | Guarded Hoard (id `ruins`) | One guardian (type by scenario, `config.ruin_guardian_types`) stands on the hoard's hex from the start, neutral side, `ai_special=guardian` | Paid when the guardian dies: gold (40–80 + 10–20 per scenario), or 50% chance of an item for the stash, scaled to the scenario (`item_drops.reward`). The killing player gets it; if no player landed the kill (e.g. burning), the player with the nearest unit. The chest image (`[item]` named `wc3_hoard`) and label are cleared then. If the guardian can't stand on the hex, the hoard is unguarded and pays whoever steps on it |
-| Mercenary Camp | None | Hire one of 3 off-faction units from the shared unit pool at half their normal cost (offers are rolled on the first visit and fixed for that camp, shared by all players); higher levels appear in later scenarios. Mercs are plain units (no heroic trait or buffs), which is their niche against invest, gacha and shop heroes: cheap reinforcements in the middle of a fight |
+| Mercenary Camp | None | Hire one of 3 off-faction units from the shared unit pool at their normal cost (`config.merc_cost_multiplier`, 1; half price before 0.23). Offers are rolled on the first visit and fixed for that camp, shared by all players; higher levels appear in later scenarios. Since 0.23 a merc is a hero, made by `gacha_hero.create_hero` like invest and gacha heroes (heroic and hero traits, hero XP penalty, overlay), without gacha bonuses; boxed in, it goes to the nearest free hex |
 | Ancient Shrine | None | One random permanent buff from the buff pool for the capturing unit |
 | Trading Post (id `trading_post`, 0.23) | None | Buy one of 3 items (rolled like shop items, scaled to the scenario, at shop price × `config.trade_price_multiplier`, 1) into your stash. Goods are rolled on the first visit and kept for that post (`wc3_trade_offers_s<n>_<x>_<y>`), shared by all players; buying one packs the post up, Leave keeps it. Dialog `gui/trading_post_dialog.cfg` |
 | Trade Caravan | None; the caravan (a Ruffian with 4 moves and +10 HP) is yours to move and can be killed | Move it onto any castle or keep hex: gold (40 + 15/scenario), an item for the stash, scaled to the scenario, or training |
@@ -561,9 +561,10 @@ So far:
   - `drop_weight` 0 (LotI's scripted rewards) keeps an item out of the shop and the forge.
   - **WC2/WC3 artifacts** (`resources/data/artifacts.cfg`) are ported too, 40 of 45 (not the
     retired or enemy-only ones), as `WC3_ARTIFACT_ITEM_DEFINITIONS`: effects and `[filter]`
-    as written, `wc2_artifact=<index>`, and `wc2_loyal=yes`, WC2's "holding an item makes a
-    unit loyal" kept as a shown effect of these items (off with the game's items-make-loyal
-    option). `items.by_artifact(index)` maps back.
+    as written, `wc2_artifact=<index>`, and (0.23) a plain `[effect] apply_to=loyal`: WC2's
+    "holding an item makes a unit loyal" is an ordinary effect of these 40 items, listed on
+    their card as "Loyal: no upkeep" (was the `wc2_loyal` flag). With the game's
+    items-make-loyal option off, `items.effect_applies` drops it and the card leaves it out. `items.by_artifact(index)` maps back.
 - **Artifact routing** (`lua/game_mechanics/artifacts.lua`): every WC2 path that hands a
   player an artifact (invest, bonus points, caravans, hoards, the shop's artifact offers,
   next-map delivery) goes through `place_item` or `give_item`, which now put the WC3 item in

@@ -72,7 +72,7 @@ function poi.merc_choose(offers, gold_now)
 	local function preshow(dialog)
 		dialog.title.label = _ "Mercenary Camp"
 		dialog.gold_label.label = du.gold_header(gold_now)
-		dialog.intro.label = ui.color(ui.MUTED, _ "Half price, hired next to this camp. Plain units: no heroic trait, no bonuses.")
+		dialog.intro.label = ui.color(ui.MUTED, _ "Hired next to this camp, as a hero: heroic trait and hero traits, like invest heroes.")
 		dialog.note.label = ui.color(ui.MUTED, _ "Hire one and the camp is gone. Leave keeps it here with the same offers.")
 		local list = dialog.offer_list
 		ui.fill_list(list, offers, function(row, o)
@@ -85,7 +85,8 @@ function poi.merc_choose(offers, gold_now)
 			end
 			row.offer_stats.label = ui.color(ui.MUTED, string.format(tostring(_ "Level %d, %d HP, %d moves"),
 				ut.level, ut.max_hitpoints, ut.max_moves)) .. "\n" .. table.concat(atk, "\n")
-			local price = string.format("%s %s", du.strike(ut.cost), ui.bold(string.format(tostring(_ "%d gold"), o.cost)))
+			local price = ui.bold(string.format(tostring(_ "%d gold"), o.cost))
+			if o.cost < ut.cost then price = du.strike(ut.cost) .. " " .. price end
 			row.offer_price.label = gold_now >= o.cost and ui.color(ui.GOLD, price) or du.gray(price)
 		end)
 		local function update()
@@ -503,7 +504,7 @@ function poi.activate(unit, poi_type)
 		local scenario_num = wc2_scenario.scenario_num()
 		local level_weights = get_merc_level_weights(scenario_num)
 		local offer_count = config.merc_offer_count or 3
-		local cost_mult = config.merc_cost_multiplier or 0.5
+		local cost_mult = config.merc_cost_multiplier or 1
 
 		-- Offers are rolled on the first visit and kept for this camp for the rest of the scenario,
 		-- shared by every player, so walking in and out no longer re-rolls them.
@@ -560,14 +561,12 @@ function poi.activate(unit, poi_type)
 				end
 			end
 		end
-		if not spawn_hex then spawn_hex = { x = unit.x, y = unit.y } end
-		wesnoth.wml_actions.unit {
-			side = unit.side, type = type_id,
-			x = spawn_hex.x, y = spawn_hex.y,
-			generate_name = true, random_traits = true, moves = 0,
-		}
-		local merc = wesnoth.units.get(spawn_hex.x, spawn_hex.y)
-		if merc and merc.type == type_id and wc2_training then wc2_training.apply(merc) end
+		-- a hero, made like invest and gacha heroes (heroic and hero traits, hero XP penalty, overlay)
+		local hero = wc3.gacha_hero.create_hero(type_id, unit.side)
+		hero.moves = 0
+		if spawn_hex then hero:to_map(spawn_hex.x, spawn_hex.y)
+		else wc3.placement.unit_to_map(hero, unit) end -- boxed in: the nearest free hex
+		if hero.valid == "map" and wc2_training then wc2_training.apply(hero) end
 		side.gold = side.gold - cost
 
 	elseif poi_type == "trading_post" then

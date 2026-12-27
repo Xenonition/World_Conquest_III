@@ -24,6 +24,9 @@ t.run(function()
 	-- an artifact that removes a special only to add it back doesn't say it loses it
 	local ring = items.card(items.get("assassins_ring"))
 	t.check(ring:find("backstab", 1, true) and not ring:find("loses", 1, true), "assassin's ring card: gains backstab, loses nothing: " .. ring)
+	-- WC2's loyal rule is a plain effect of those items, listed on the card
+	t.check(items.card(items.get("assassins_ring")):find("Loyal: no upkeep", 1, true), "artifact card says it makes the unit loyal")
+	t.check(not items.card(items.get("healing_potion")):find("Loyal", 1, true), "a LotI item doesn't")
 	-- an ability removed to make room for the one added reads as a replacement, not a loss
 	local herald = items.card(items.get("herald_armor"))
 	t.check(herald:find("Replaces darkness", 1, true) and not herald:lower():find("loses", 1, true),

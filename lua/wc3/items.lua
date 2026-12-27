@@ -191,10 +191,9 @@ local function item_object(item, slot, attack)
 		image = item.image,
 	}
 	for eff in wml.child_range(item, "effect") do
-		table.insert(obj, T.effect(expand_target(wml.clone(eff), attack)))
+		if items.effect_applies(eff) then table.insert(obj, T.effect(expand_target(wml.clone(eff), attack))) end
 	end
 	if items.makes_loyal(item) then
-		table.insert(obj, T.effect { apply_to = "loyal" })
 		table.insert(obj, T.effect { apply_to = "wc2_overlay", add = "misc/loyal-icon.png" })
 	end
 	-- LotI's item marks on the unit's picture (was its stat builder)
@@ -205,10 +204,18 @@ local function item_object(item, slot, attack)
 	return obj
 end
 
--- WC2's rule, kept for the items ported from its artifacts: their holder is loyal (no upkeep),
--- unless the game's "items make units loyal" option is off.
+-- An item makes its holder loyal (no upkeep) through a plain [effect] apply_to=loyal (WC2's
+-- artifacts carry one since 0.23). The game's "items make units loyal" option off drops it.
+local function loyal_allowed() return wml.variables["wc2_config_items_make_loyal"] ~= false end
+function items.effect_applies(eff)
+	return eff.apply_to ~= "loyal" or loyal_allowed()
+end
 function items.makes_loyal(item)
-	return item.wc2_loyal and wml.variables["wc2_config_items_make_loyal"] ~= false
+	if not loyal_allowed() then return false end
+	for eff in wml.child_range(item, "effect") do
+		if eff.apply_to == "loyal" then return true end
+	end
+	return false
 end
 
 -- Runs an item's [on_equip] WML with the unit stored in $armed (LotI's convention, e.g. a
@@ -460,7 +467,7 @@ function items.describe_effects(container, item)
 		elseif a == "remove_attacks" then
 			add(false, _ "Loses %s", target_text(eff, item):lower())
 		elseif a == "loyal" then
-			add(true, _ "Loyal: no upkeep")
+			if items.effect_applies(eff) then add(true, _ "Loyal: no upkeep") end
 		elseif a == "wc3_penetrate" then
 			add(true, _ "Enemies it attacks: %d%% less %s resistance", tonumber(eff.value) or 0, dname(eff.type))
 		elseif a == "wc3_merge" then
@@ -573,7 +580,6 @@ end
 
 function items.describe(item)
 	local lines = items.describe_effects(item, item)
-	if items.makes_loyal(item) then lines[#lines + 1] = { text = tostring(_ "Loyal: no upkeep"), good = true } end
 	-- an [on_equip] script can't be put in words: the port keeps LotI's own text for it
 	if #lines == 0 and item.on_equip_text then lines[1] = { text = tostring(item.on_equip_text), good = true } end
 	return lines
@@ -626,10 +632,11 @@ function items.use(u, id)
 	local reason = items.unusable_reason(u, item)
 	if reason then return false, reason end
 	local obj = { wc3_book = item.id, name = item.name, image = item.image }
-	for eff in wml.child_range(item, "effect") do table.insert(obj, T.effect(expand_target(wml.clone(eff)))) end
-	-- as for gear: WC2 artifacts make their holder loyal, and no attack lists a special twice
+	for eff in wml.child_range(item, "effect") do
+		if items.effect_applies(eff) then table.insert(obj, T.effect(expand_target(wml.clone(eff)))) end
+	end
+	-- as for gear: the loyal mark, and no attack lists a special twice
 	if items.makes_loyal(item) then
-		table.insert(obj, T.effect { apply_to = "loyal" })
 		table.insert(obj, T.effect { apply_to = "wc2_overlay", add = "misc/loyal-icon.png" })
 	end
 	table.insert(obj, T.effect { apply_to = "wc3_tidy_specials" })

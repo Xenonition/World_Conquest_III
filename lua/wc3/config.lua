@@ -131,8 +131,8 @@ config.merc_offer_count = 3
 -- Trading post (POI): items for sale, rolled like shop items, at shop price x multiplier
 config.trade_offer_count = 3
 config.trade_price_multiplier = 1
--- half price: mercs are plain units (no heroic trait or buffs), the cheap mid-war option
-config.merc_cost_multiplier = 0.5
+-- 0.23: full price, and the merc is a hero (heroic trait, like invest and gacha heroes)
+config.merc_cost_multiplier = 1
 
 -- Enemy leader scaling — target leader level by scenario.
 -- The leader spawns at the highest available level up to this target,
