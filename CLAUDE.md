@@ -1,4 +1,4 @@
-# World Conquest III (repo `wc2-extras`, add-on id `World_Conquest_III`)
+# World Conquest III (repo and add-on id `World_Conquest_III`)
 
 Co-op Wesnoth 1.18 campaign forked from World Conquest II, played in multiplayer. Includes LotI,
 forked from the LotI Era add-on into `loti/` (`git subtree`; edits marked `WC3:`; plan in
@@ -9,7 +9,7 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
 
 ## Working rules
 
-- **Edit in a sibling worktree, never on master**: `git worktree add -b <type>/<name> ../wc2-extras-<name> master`.
+- **Edit in a sibling worktree, never on master**: `git worktree add -b <type>/<name> ../World_Conquest_III-<name> master`.
   The main checkout is symlinked into the game's add-ons folder, so master is what the game
   runs; in-game testing therefore needs a merge.
 - **Don't merge or push until William says "merge and ship".** Then:
@@ -25,7 +25,7 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
 
 ## Checks
 
-- `luacheck lua` — compare the warning total with master (currently 42); new code adds none.
+- `luacheck lua` — compare the warning total with master (currently 36); new code adds none.
 - `lint.bat` also runs lua-language-server; its stubs lack many Wesnoth APIs (4-argument
   `evaluate_single`, `synced_state`, `add_chat_message`…), so judge it as a diff against master.
 - Verify every engine API, WML key and special against the 1.18 source or wiki before using
