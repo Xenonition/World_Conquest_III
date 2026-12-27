@@ -380,7 +380,7 @@ local function names_in(block)
 		local cfg = c[2]
 		local n = cfg.name
 		if c[1] == "dummy" and cfg.id == "suck" then n = string.format(tostring(_ "suck %s"), tostring(cfg.suck))
-		elseif c[1] == "dummy" and cfg.id == "spell_suck" then n = string.format(tostring(_ "suck %s"), tostring(cfg.suck))
+		elseif c[1] == "dummy" and cfg.id == "spell_suck" then n = string.format(tostring(_ "spell suck %s"), tostring(cfg.suck))
 		elseif c[1] == "dummy" and cfg.id == "devastating_blow" then
 			n = string.format(tostring(_ "%s%% devastating blow"), tostring(cfg.devastating_blow))
 		end

@@ -45,6 +45,19 @@ t.run(function()
 	end
 	t.note(string.format("every text built in %.2f s, longest %d lines", os.clock() - clock, worst))
 
+	-- no two weapon specials with different meanings share a name (parry, pierce, suck once did);
+	-- a number in the name (plague (Ghoul), berserk (3)) marks variants of one special
+	local by_name = {}
+	for _, e in ipairs(d.entries.specials) do
+		local n = tostring(e.name):lower():gsub("%s*%b()", ""):gsub("%s*[%+%-]?%d+%%?", "")
+		by_name[n] = by_name[n] or {}
+		table.insert(by_name[n], e.key)
+	end
+	local ALLOWED = { plague = true, cooldown = true, ["lesser berserk"] = true }
+	for n, keys in pairs(by_name) do
+		if #keys > 1 and not ALLOWED[n] then t.check(false, "special name '" .. n .. "' is used by " .. table.concat(keys, ", ")) end
+	end
+
 	-- links: the troll whelp has regenerates; the ability lists the troll back
 	local whelp = d.by_key["unit:Troll Whelp"]
 	local regen = d.by_key["ability:regenerates"]

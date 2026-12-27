@@ -328,8 +328,9 @@ def translate(node, weapon, eff, item_name, ids_by_number, ov):
                 eff.dummy(tgt, "suck", fmt(x), "suck",
                           "Heals this unit %s HP on each hit with blade, pierce, impact or arcane damage." % fmt(x))
             elif k == "spell_suck":
-                eff.dummy("magic", "spell_suck", fmt(x), "suck",
-                          "Heals this unit %s HP on each hit." % fmt(x))
+                # "spell suck", not "suck": the two differ (magic vs non-magic attacks)
+                eff.dummy("magic", "spell_suck", fmt(x), "spell suck",
+                          "Heals this unit %s HP on each hit with a magic attack." % fmt(x))
             elif k == "devastating_blow":
                 eff.dummy(tgt, "devastating_blow", fmt(x), "devastating blow",
                           "%s%% chance on each hit that the target loses 20%% of its HP. It can't kill." % fmt(x))

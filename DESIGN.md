@@ -671,6 +671,10 @@ So far:
     artifacts no longer remove a special they add back (`tools/item_port.py`
     `drop_readded_specials`); real removals stay (marksman for the magical ring, deflect for
     parry, drains for the Bloodprice drain).
+  - **Special names are unique** (`wc3_ui_catalogue` checks it): LotI's `parry_loti` is shown
+    as "riposte" and `pierce_loti` as "pierce through" (`loti/utils/abilities.cfg`, ids
+    unchanged, so LotI's events still find them); the port's `spell_suck` is "spell suck".
+    Variants of one special (plague (Ghoul), lesser berserk (3)) may share a base name.
   - LotI books' `new_advancement id=X` (which unlocks an advancement tree) also records
     advancement X, as the tree's `require_amla` needs.
   - `[update_stats]` (still used by LotI's AMLA and respec WML) is now an engine rebuild
