@@ -532,7 +532,7 @@ So far:
   blacksmith hex, "Blacksmith...". Melting destroys a stash item and forges a random item
   worth at most its points − `config.blacksmith_point_loss` (5), rolled in synced code from
   the catalogue sorted by id; books never melt or come out. An item with nothing cheaper to
-  forge shows "Can't be melted". `config.blacksmith_melts_per_map` (4) melts per player per
+  forge shows "too low quality to melt"; the dialog says melting lowers quality, never by how much. `config.blacksmith_melts_per_map` (4) melts per player per
   map, counted in side variable `wc3_melts_left` (reset when the castle hexes are placed). The
   hex position is kept in `wc2x_forts_blacksmith` for save/load.
 - **Sending:** `items.send` moves one copy between two human sides' stashes, with a chat line.

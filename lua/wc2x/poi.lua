@@ -4,7 +4,6 @@
 local on_event = wesnoth.game_events.add_repeating
 local _ = wesnoth.textdomain 'wesnoth-wc'
 
-local merc_dialog_wml = wml.load "~add-ons/wc2-extras/gui/merc_dialog.cfg"
 
 local poi = {}
 
@@ -55,6 +54,49 @@ poi.types = {
 		min_scenario = 2,
 	},
 }
+
+-- The mercenary camp dialog (local). offers: { type_id, utype, cost }. Returns the flat
+-- result { hire = "type:cost" } or { hire = "" } when the player leaves.
+function poi.merc_choose(offers, gold_now)
+	local ui = wesnoth.dofile("./ui/common.lua")
+	local du = wc2x.dialog_utils
+	local hire_target
+	local ctx = { offers = offers }
+	local function preshow(dialog)
+		dialog.title.label = _ "Mercenary Camp"
+		dialog.gold_label.label = du.gold_header(gold_now)
+		dialog.intro.label = ui.color(ui.MUTED, _ "Half price, hired next to this camp. Plain units: no heroic trait, no bonuses.")
+		dialog.note.label = ui.color(ui.MUTED, _ "Hire one and the camp is gone. Leave keeps it here with the same offers.")
+		local list = dialog.offer_list
+		ui.fill_list(list, offers, function(row, o)
+			local ut = o.utype
+			row.offer_image.label = (ut.image or "units/unknown-unit.png") .. "~SCALE(120,120)"
+			row.offer_name.label = ui.bold(ut.name)
+			local atk = {}
+			for _i, a in ipairs(ut.attacks) do
+				atk[#atk + 1] = string.format("%s %d-%d %s", tostring(a.description), a.damage, a.number, tostring(a.type))
+			end
+			row.offer_stats.label = ui.color(ui.MUTED, string.format(tostring(_ "Level %d, %d HP, %d moves"),
+				ut.level, ut.max_hitpoints, ut.max_moves)) .. "\n" .. table.concat(atk, "\n")
+			local price = string.format("%s %s", du.strike(ut.cost), ui.bold(string.format(tostring(_ "%d gold"), o.cost)))
+			row.offer_price.label = gold_now >= o.cost and ui.color(ui.GOLD, price) or du.gray(price)
+		end)
+		local function update()
+			hire_target = offers[list.selected_index or 0]
+			dialog.ok.enabled = hire_target ~= nil and gold_now >= hire_target.cost
+			ctx.can_hire = hire_target ~= nil and gold_now >= hire_target.cost
+		end
+		list.on_modified = update
+		if #offers > 0 then list.selected_index = 1 end
+		update()
+		ctx.select = function(i) list.selected_index = i; update() end
+	end
+	local d_res = ui.show("merc", ui.layout("merc_dialog.cfg"), preshow, nil, ctx)
+	if d_res ~= ui.OK or not hire_target or gold_now < hire_target.cost then
+		return { hire = "" }
+	end
+	return { hire = hire_target.type_id .. ":" .. tostring(hire_target.cost) }
+end
 
 function poi.get_mercenary_pool()
 	local by_level = {}
@@ -418,7 +460,6 @@ function poi.activate(unit, poi_type)
 			if #pool > 0 then has_any = true; break end
 		end
 		if not has_any then return false end
-		local du = wc2x.dialog_utils
 
 		local scenario_num = wc2_scenario.scenario_num()
 		local level_weights = get_merc_level_weights(scenario_num)
@@ -461,46 +502,7 @@ function poi.activate(unit, poi_type)
 		if #offers == 0 then return false end
 
 		local res = wesnoth.sync.evaluate_single(_ "Mercenary Camp", function()
-			local gold_now = side.gold
-
-			local function format_offer(o)
-				local can_afford = gold_now >= o.cost
-				local name_str = tostring(o.utype.name)
-				if not can_afford then name_str = du.gray(name_str) end
-				local price_str = can_afford
-					and du.colored(string.format("%d gold", o.cost), "yellow")
-					or du.gray(string.format("%d gold", o.cost))
-				return { icon = o.icon, name = name_str, subtitle = price_str }
-			end
-
-			local hire_target = nil
-
-			local function preshow(dialog)
-				dialog.gold_label.label = du.gold_header(gold_now)
-				local list = dialog.shop_list
-				du.populate_list(list, offers, format_offer)
-				list.on_modified = function()
-					local idx = list.selected_index
-					if idx and idx >= 1 and idx <= #offers then
-						hire_target = offers[idx]
-						dialog.detail_text.label = du.unit_detail_text(hire_target.utype, gold_now, hire_target.cost)
-					end
-				end
-				if #offers > 0 then
-					list.selected_index = 1
-					hire_target = offers[1]
-					dialog.detail_text.label = du.unit_detail_text(hire_target.utype, gold_now, hire_target.cost)
-				end
-			end
-
-			local d_wml = wml.get_child(merc_dialog_wml, 'resolution')
-			if not d_wml then return { hire = "" } end
-			local d_res = gui.show_dialog(d_wml, preshow)
-
-			if d_res ~= -1 or not hire_target or gold_now < hire_target.cost then
-				return { hire = "" }
-			end
-			return { hire = hire_target.type_id .. ":" .. tostring(hire_target.cost) }
+			return poi.merc_choose(offers, side.gold)
 		end, function() return { hire = "" } end, unit.side)
 
 		local hire_str = res.hire or ""

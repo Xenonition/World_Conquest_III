@@ -113,3 +113,24 @@ id = "tooltip_large"
         if s.startswith("[") and not s.startswith("[/"):
             depth += 1
     return "\n".join(out)
+
+
+def cards(i, panel, *rows_):
+    """A horizontal_listbox: one card per offer, each card a toggle_panel of stacked rows."""
+    return f'''[horizontal_listbox]
+id = "{i}"
+definition = "default"
+horizontal_scrollbar_mode = "auto"
+vertical_scrollbar_mode = "never"
+[list_definition]
+[row]
+[column]
+vertical_grow = true
+[toggle_panel]
+id = "{panel}"
+{grid(*[row(cell(r, align="center")) for r in rows_])}
+[/toggle_panel]
+[/column]
+[/row]
+[/list_definition]
+[/horizontal_listbox]'''

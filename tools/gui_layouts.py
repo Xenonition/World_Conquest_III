@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from gui_gen import (button, cell, dialog, fill, grid, hbox, image, label, listbox, menu, row,  # noqa: E402
+from gui_gen import (button, cards, cell, dialog, fill, grid, hbox, image, label, listbox, menu, row,  # noqa: E402
                      scroll, textbox, title_row)
 
 
@@ -43,7 +43,20 @@ def blacksmith():
         body, linked_groups=("m_icon",))
 
 
-LAYOUTS = [unit_finder, blacksmith]
+def merc():
+    offers = cards("offer_list", "offer_panel", image("offer_image"), label("offer_name"),
+                   label("offer_stats"), label("offer_price"))
+    body = grid(
+        row(cell(grid(row(cell(label("title", "title"), grow=1), cell(label("gold_label", "gold"), align="right"))))),
+        row(cell(label("intro"))),
+        row(fill(offers), grow=1),
+        row(hbox(label("note"), button("ok", "Hire"), button("cancel", "Leave"), align="right")),
+    )
+    return "merc_dialog.cfg", dialog(
+        "Mercenary camp (lua/wc2x/poi.lua): three offers side by side; hire one or leave.", body)
+
+
+LAYOUTS = [unit_finder, blacksmith, merc]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")
