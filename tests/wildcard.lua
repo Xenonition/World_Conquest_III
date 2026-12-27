@@ -14,12 +14,13 @@ t.run(function()
 		end
 	end
 	t.check(wild, "The Wildcard is in the era")
-	t.check(wild and wild.leader and #stringx.split(wild.leader) > 20, "it has many possible leaders")
-	if wild then
-		for _, id in ipairs(stringx.split(wild.leader)) do
-			t.check(wesnoth.unit_types[id], "leader type exists: " .. id)
-		end
-	end
+	-- the lobby offers one placeholder leader; the real one is rolled from wc3_leaders
+	t.check(wild and wild.leader == "WC3 Wildcard Leader" and wesnoth.unit_types[wild.leader],
+		"lobby leader is the placeholder, got " .. tostring(wild and wild.leader))
+	local wcd = wild and wml.get_child(wild, "world_conquest_data")
+	local leaders = stringx.split(wcd and wcd.wc3_leaders or "")
+	t.check(#leaders > 20, "many possible leaders, got " .. #leaders)
+	for _, id in ipairs(leaders) do t.check(wesnoth.unit_types[id], "leader type exists: " .. id) end
 
 	-- what era.lua's prestart uses: the broadcast roll decodes to 8 "A,B" pairs
 	local synced = wildcard.synced_roll(factions)
@@ -39,9 +40,12 @@ t.run(function()
 	for run = 1, 20 do
 		local pairs_list = wildcard.roll(factions)
 		t.check(#pairs_list == 8, "8 pairs, got " .. #pairs_list)
-		local seen, n, healer = {}, 0, false
+		local seen, n, healer, singles = {}, 0, false, 0
 		for _, p in ipairs(pairs_list) do
-			for _, id in ipairs(stringx.split(p)) do
+			local two = stringx.split(p)
+			t.check(#two == 2, "each slot names 2 types: " .. p)
+			if two[1] == two[2] then singles = singles + 1; two = { two[1] } end
+			for _, id in ipairs(two) do
 				t.check(not seen[id], "no unit twice: " .. id)
 				seen[id] = true
 				n = n + 1
@@ -49,7 +53,8 @@ t.run(function()
 				t.check(wesnoth.unit_types[id] and wesnoth.unit_types[id].level <= 1, "level 0-1 recruit: " .. id)
 			end
 		end
-		t.check(n == 16, "16 recruits, got " .. n)
+		t.check(singles == wildcard.SINGLES, wildcard.SINGLES .. " single-unit slots, got " .. singles)
+		t.check(n == 16 - wildcard.SINGLES, (16 - wildcard.SINGLES) .. " recruits, got " .. n)
 		t.check(healer, "a healer every roll")
 		if run == 1 then t.note("example roll: " .. table.concat(pairs_list, " | ")) end
 	end

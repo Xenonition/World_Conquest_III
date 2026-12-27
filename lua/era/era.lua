@@ -72,9 +72,23 @@ local function init_side(side_num)
 	local side = wesnoth.sides[side_num]
 	local faction = wc2_era.get_faction(side_num)
 
-	-- WC3 The Wildcard: its pairs are rolled now, once per campaign (lua/era/wildcard.lua)
+	-- WC3 The Wildcard: its pairs are rolled now, once per campaign (lua/era/wildcard.lua), and
+	-- its placeholder leader becomes a random type from wc3_leaders (era config: same list on
+	-- every machine, so mathx.random is enough)
 	local pair_list
 	if faction and faction.wc3_wildcard then
+		local options = {}
+		for _i, id in ipairs(stringx.split(faction.wc3_leaders or "")) do
+			if wesnoth.unit_types[id] then options[#options + 1] = id end
+		end
+		if #options > 0 then
+			local pick = options[mathx.random(#options)]
+			for _i, leader in ipairs(wesnoth.units.find_on_map { side = side_num, type = "WC3 Wildcard Leader" }) do
+				leader:transform(pick)
+				leader.hitpoints = leader.max_hitpoints
+				leader.moves = leader.max_moves
+			end
+		end
 		pair_list = {}
 		for _i, types in ipairs(wc2_era.wildcard().synced_roll(wc2_era.factions_wml)) do
 			pair_list[#pair_list + 1] = { types = types }
@@ -349,14 +363,15 @@ function wesnoth.wml_actions.wc2_recruit_info(cfg)
 	for i,v in ipairs(wml.array_access.get("wc2.pair", side_num)) do
 		local p = stringx.split(v.types or "")
 		local ut1 = wesnoth.unit_types[p[1]]
-		local ut2 = wesnoth.unit_types[p[2]]
+		local ut2 = wesnoth.unit_types[p[2] or p[1]]
 		local img = "misc/blank.png~SCALE(144,72)" ..
-			"~BLIT(" .. wc2_color.tc_image(side_num, ut1.image) .. ")" ..
-			"~BLIT(" .. wc2_color.tc_image(side_num, ut2.image) .. ",72,0)"
+			"~BLIT(" .. wc2_color.tc_image(side_num, ut1.image) .. ")"
+		-- WC3: a single-unit slot ("A,A", the Wildcard) shows its unit once
+		if ut2 ~= ut1 then img = img .. "~BLIT(" .. wc2_color.tc_image(side_num, ut2.image) .. ",72,0)" end
 		table.insert(message, {"option", {
 			image = img,
 			label= ut1.name,
-			description = ut2.name,
+			description = ut2 ~= ut1 and ut2.name or nil,
 		}})
 	end
 	wesnoth.wml_actions.message(message)

@@ -12,6 +12,9 @@
 local wildcard = {}
 
 wildcard.ROLES = { "healer", "flier", "cavalry", "mage", "specialist", "archer", "tank", "fighter" }
+-- how many of the eight recruit slots hold one unit instead of a pair ("A,A": recruiting it
+-- swaps it with itself), picked at random
+wildcard.SINGLES = 3
 
 local MAGIC = { fire = true, cold = true, arcane = true }
 -- abilities and weapon specials that make a unit a Specialist (sneaking or tricks, not raw
@@ -89,11 +92,17 @@ function wildcard.pool(factions)
 	return by_role
 end
 
--- Eight pairs { "A,B", ... }, one per role. Synced code only (mathx.random). A role with fewer
--- than two units borrows from the next roles in order, so the list always has 16 units.
+-- Eight recruit slots { "A,B", ... }, one per role; wildcard.SINGLES random ones are a single
+-- unit ("A,A"). Synced code only (mathx.random). A role short of units borrows from the next
+-- roles in order, so the list always has 16 - SINGLES different units.
 function wildcard.roll(factions)
 	local by_role = wildcard.pool(factions)
 	local taken, pairs_out = {}, {}
+	local order = {}
+	for i = 1, #wildcard.ROLES do order[i] = i end
+	mathx.shuffle(order)
+	local single = {}
+	for k = 1, math.min(wildcard.SINGLES, #order) do single[order[k]] = true end
 	local function draw(r)
 		local options = {}
 		for _i, id in ipairs(by_role[r]) do if not taken[id] then options[#options + 1] = id end end
@@ -102,18 +111,22 @@ function wildcard.roll(factions)
 		taken[id] = true
 		return id
 	end
-	for i, r in ipairs(wildcard.ROLES) do
+	for i in ipairs(wildcard.ROLES) do
+		local need = single[i] and 1 or 2
 		local pick = {}
 		for k = 0, #wildcard.ROLES - 1 do
 			local role = wildcard.ROLES[(i - 1 + k) % #wildcard.ROLES + 1]
-			while #pick < 2 do
+			while #pick < need do
 				local id = draw(role)
 				if not id then break end
 				pick[#pick + 1] = id
 			end
-			if #pick == 2 then break end
+			if #pick == need then break end
 		end
-		if #pick == 2 then pairs_out[#pairs_out + 1] = table.concat(pick, ",") end
+		if #pick == need then
+			if need == 1 then pick[2] = pick[1] end
+			pairs_out[#pairs_out + 1] = table.concat(pick, ",")
+		end
 	end
 	return pairs_out
 end

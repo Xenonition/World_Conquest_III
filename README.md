@@ -10,7 +10,7 @@ and buffs, and a final boss. 1–4 players, five random maps.
   turn, and each AI rolls its own personality and switches tactics mid-map (rushes,
   turtling, raids on your leader, forest ambushes, assassins). Their leaders stay cautious
   and always keep two guards close.
-- **Points of interest** on every map: Guarded Hoards (kill the guardian standing on the hoard to take its gold or artifact), unguarded shrines
+- **Points of interest** on every map: Guarded Hoards (kill the guardian standing on the hoard to take its gold or an item), unguarded shrines
   that grant a unit a permanent random buff, mercenary camps with off-faction units, and
   merchant caravans to escort.
 - **After each victory:** Build a Hero — roll a random hero with 2–3 random buffs and
@@ -39,8 +39,9 @@ and buffs, and a final boss. 1–4 players, five random maps.
 - **The Outriders:** a mobile faction of riders, flyers and skirmishers.
 - **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
   special, training and shrine buff, with clickable related entries.
-- **The Wildcard:** a faction whose 16 recruits are rolled at campaign start, two per role
-  (healer, flier, cavalry, mage, specialist, archer, tank, fighter).
+- **The Wildcard:** a faction whose recruits and leader are rolled at campaign start: one slot
+  per role (healer, flier, cavalry, mage, specialist, archer, tank, fighter), most a swapping
+  pair, three a single unit.
 - **Unit Finder** (right-click): find which of your units has a given trait or ability.
 
 Includes LotI (Legend of the Invincibles units, after-max-level advancements, titles, items

@@ -7,6 +7,16 @@
   blacksmith melts, enemy reinforcements, the AI's choice of tactic and WC2's hero lists.
   The Wildcard's recruit roll is now made on one computer and shared.
 - The Coil and Monsters faction files are deleted (unused since the gacha release).
+- Item rolls scale with the campaign: enemy items and quest rewards favour cheap items early
+  and dear ones late.
+- Guarded Hoards, caravans and bonus points now give any item (books and potions included),
+  not just the 40 WC2 artifacts.
+- Forbidden grimoire, Tome of secrets, Trolls blood potion, Holy water and Melange are now
+  consumables: used once, no slot, like LotI's books and potions.
+- Item cards: an ability an item swaps out reads "Replaces darkness, if the unit has it"
+  instead of a red "Loses ability".
+- The Wildcard: its leader is always random (the lobby shows "Random leader"), and three of
+  its eight recruit slots are a single unit instead of a pair.
 
 ## 0.22.0 — 2026-12-27
 

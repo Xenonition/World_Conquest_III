@@ -167,10 +167,10 @@ visit, so they were removed.)
 
 | POI | Guards | Reward |
 |---|---|---|
-| Guarded Hoard (id `ruins`) | One guardian (type by scenario, `config.ruin_guardian_types`) stands on the hoard's hex from the start, neutral side, `ai_special=guardian` | Paid when the guardian dies: gold (40–80 + 10–20 per scenario), or 50% chance of an artifact dropped where it died. The killing player gets it; if no player landed the kill (e.g. burning), the player with the nearest unit. The chest image (`[item]` named `wc3_hoard`) and label are cleared then. If the guardian can't stand on the hex, the hoard is unguarded and pays whoever steps on it |
+| Guarded Hoard (id `ruins`) | One guardian (type by scenario, `config.ruin_guardian_types`) stands on the hoard's hex from the start, neutral side, `ai_special=guardian` | Paid when the guardian dies: gold (40–80 + 10–20 per scenario), or 50% chance of an item for the stash, scaled to the scenario (`item_drops.reward`). The killing player gets it; if no player landed the kill (e.g. burning), the player with the nearest unit. The chest image (`[item]` named `wc3_hoard`) and label are cleared then. If the guardian can't stand on the hex, the hoard is unguarded and pays whoever steps on it |
 | Mercenary Camp | None | Hire one of 3 off-faction units from the shared unit pool at half their normal cost (offers are rolled on the first visit and fixed for that camp, shared by all players); higher levels appear in later scenarios. Mercs are plain units (no heroic trait or buffs), which is their niche against invest, gacha and shop heroes: cheap reinforcements in the middle of a fight |
 | Ancient Shrine | None | One random permanent buff from the buff pool for the capturing unit |
-| Trade Caravan | None; the caravan (a Ruffian with 4 moves and +10 HP) is yours to move and can be killed | Move it onto any castle or keep hex: gold (40 + 15/scenario), an artifact (dropped next to your leader, castle first, like invest items) or training |
+| Trade Caravan | None; the caravan (a Ruffian with 4 moves and +10 HP) is yours to move and can be killed | Move it onto any castle or keep hex: gold (40 + 15/scenario), an item for the stash, scaled to the scenario, or training |
 
 Hoard guardians live on a dedicated neutral side (see *Neutral POI side*). History: until
 0.17.0 "Ancient Ruins" raised 1–4 ambushers and paid out only when a player came back, and
@@ -380,9 +380,9 @@ removed once picked up, so the downside is the decision of *who* carries it.
 
 **Retired items.** An artifact can't be deleted (saves index the list), so it is retired with
 `not_available=retired` (plus `enemy,player` for WC2's own filters). `fresh_artifacts_list` drops
-retired items for every caller, and every artifact roll goes through it or
-`wc2_artifacts.random_artifact()`: shop, ruins, caravans, bonus points, enemy
-items and invest. `migrations.lua` strips retired ids from the pick lists WC2 persists in saves
+retired items for every caller, and every artifact roll goes through it: shop, invest and
+WC2's own bonus-point fallback. (Ruins, caravans and bonus points roll any item since
+0.22.1, `item_drops.reward`.) `migrations.lua` strips retired ids from the pick lists WC2 persists in saves
 (`wc2.random_items`, `wc2_enemy_army.artifacts`, each side's `wc2.items_left` / `wc2.items`).
 Units already carrying one keep it. Retired: Thunder Maul and WC2's Azure pearl (0.17.0).
 
@@ -491,10 +491,14 @@ the first role it qualifies for, in this order:
   - **archer**: its best ranged attack beats its best melee;
   - **tank**: 42+ HP or 20%+ average physical resistance;
   - **fighter**: the rest.
-A pair is two different units of one role; a role short of units borrows from the next
-roles, so the list is always 16. Synced: `mathx.random` in prestart over a fixed, sorted pool
-of WC3/mainline types, so every client rolls the same. Leaders: every faction's
-`random_leader` list. Heroes/deserters/commanders: `Wildcard_*` in `era/campaign/heroes.cfg`
+A slot is a pair of two different units of one role, except `wildcard.SINGLES` (3) random
+slots that hold one unit as `"A,A"` (recruiting it swaps it with itself; the recruit-info
+dialog shows it once). A role short of units borrows from the next roles, so the list is
+always 16 − 3 = 13 units. Synced: rolled on one machine and broadcast
+(`wildcard.synced_roll`). Leader: the lobby offers only a placeholder, `WC3 Wildcard Leader`
+(`units/wc3_wildcard_leader.cfg`, shown as "Random leader"), because 1.18's leader picker
+always lists every `leader=` type; `init_side` transforms it into a random type from the
+faction's `wc3_leaders` (every faction's random leaders), full HP and moves. Heroes/deserters/commanders: `Wildcard_*` in `era/campaign/heroes.cfg`
 (every faction). The catalogue's Factions entry lists the viewing side's roll.
 
 ### Player tools
@@ -565,7 +569,7 @@ So far:
   LotI's `DROPS`, which also fired for players' units, and WC2's one artifact per enemy
   side). A recruited enemy unit of level 1+ carries an item `config.enemy_item_chance`
   [scenario] % of the time, then one more at `enemy_item_extra_chance` % each, up to its
-  slots; rolled by `drop_weight` (catalogue sorted by id, synced recruit event) from
+  slots; rolled by `drops.weight` (catalogue sorted by id, synced recruit event) from
   non-book items worth at most `enemy_item_max_points`[scenario] that the unit can use, and
   equipped on the first attack that fits. When a carrier dies, `enemy_item_drop_chance` %
   that one of its items, picked at random, drops; enemies without items drop nothing.
@@ -574,6 +578,14 @@ So far:
   (evaluate_single; the AI fallback takes it) and yes goes to that player's stash. Right-
   click shows the card. At victory (priority 10) the rest goes to the owner's stash, or the
   first player with a leader. LotI's gem drops are gone with gems.
+- **Rolls scale with the campaign** (`drops.weight`, 0.22.1): an item's weight is
+  `drop_weight × 1000 / (1 + ((points − target) / spread)²)`, whole numbers, minimum 1,
+  with `config.item_points_target` by scenario (10, 18, 26, 34, 42) and
+  `config.item_points_spread` (12). In tests the average rolled item is 16 points in
+  scenario 1 and 30 in scenario 5. Used by enemy items (still under their point cap) and by
+  **quest rewards** (`drops.reward`): Guarded Hoards, caravans and bonus points roll from
+  every item, consumables included, into the finder's stash. They used to give only WC2
+  artifacts, picked evenly (40 items, mostly 0–20 points).
 - **Equipped item** = one `[object]` on the unit with the item's `[effect]`s and
   `wc3_item`, `wc3_slot`, `wc3_attack`. Slots = level, at most 4. Equipping into a full unit
   replaces (destroys) the chosen item.
@@ -588,7 +600,16 @@ So far:
   Results are flat (`retal` = allowed attack names, comma-separated).
 - **Item card:** effect lines are generated from the `[effect]`s (`items.describe`).
   Points are a hidden balancing number and never shown.
-- **Books** (`kind=book`): Use applies the effects as an `[object]` with `wc3_book`, no slot.
+- **Consumables** (`kind=book`, "Used once, takes no slot"): LotI's books and potions, and
+  five WC2 artifacts that are potions, books or food (Forbidden grimoire, Tome of secrets,
+  Trolls blood potion, Holy water, Melange; `CONSUMABLE_ARTIFACTS` in `tools/item_port.py`).
+  Use applies the effects as an `[object]` with `wc3_book`, no slot, after the item's
+  `[filter]` (so Melange still refuses the undead), plus loyal for WC2 artifacts and
+  `wc3_tidy_specials`, as gear gets. A unit already wearing one of the five as gear keeps it;
+  unequipped, it returns as a consumable.
+- **Ability removals on cards:** an item that removes an ability and adds one shows the
+  removal as "Replaces X, if the unit has it" (grey, not red): WC2's artifacts remove the
+  ability that would clash with theirs (darkness for illuminates, heals +4 for cures).
 - **Blacksmith** (`lua/wc3/ui/blacksmith.lua`, ADR 0002 decision 21): right-click your
   blacksmith hex, "Blacksmith...". Melting destroys a stash item and forges a random item
   worth at most its points − `config.blacksmith_point_loss` (5), rolled in synced code from

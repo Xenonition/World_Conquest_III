@@ -213,11 +213,15 @@ function catalogue.build(src)
 		-- The Wildcard has no fixed recruits: show the viewing side's roll if it plays it
 		local wildcard_note = ""
 		if f.wc3_wildcard then
-			wildcard_note = "\n\n" .. ui.color(ui.MUTED, tostring(_ "Recruits are rolled when the campaign starts: two each of healer, flier, cavalry, mage, specialist, archer, tank and fighter, from every other faction's level 0-1 recruits."))
+			wildcard_note = "\n\n" .. ui.color(ui.MUTED, tostring(_ "Recruits are rolled when the campaign starts: one slot each for healer, flier, cavalry, mage, specialist, archer, tank and fighter, from every other faction's level 0-1 recruits. Most slots are a pair that swaps on each recruit; three are a single unit. The leader is a random one."))
 			local side = src.side and wesnoth.sides[src.side]
 			if side and side.variables["wc2.faction_id"] == f.id then
 				for _j, p in ipairs(wml.array_access.get("wc2.pair", side)) do
-					for id in tostring(p.types or ""):gmatch("[^,]+") do recruits[#recruits + 1] = id end
+					local last
+					for id in tostring(p.types or ""):gmatch("[^,]+") do
+						if id ~= last then recruits[#recruits + 1] = id end
+						last = id
+					end
 				end
 			end
 		end
