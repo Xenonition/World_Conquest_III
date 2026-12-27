@@ -44,6 +44,12 @@ on_event("recruit", function(ctx)
 	end
 end)
 
+local wildcard_module
+function wc2_era.wildcard()
+	wildcard_module = wildcard_module or wesnoth.dofile("./wildcard.lua")
+	return wildcard_module
+end
+
 function wc2_era.get_faction(id)
 	if type(id) == "number" then
 		local side = wesnoth.sides[id]
@@ -66,11 +72,23 @@ local function init_side(side_num)
 	local side = wesnoth.sides[side_num]
 	local faction = wc2_era.get_faction(side_num)
 
-	if faction and side.variables["wc2.pair.length"] == 0 and wml.get_child(faction, "pair") then
+	-- WC3 The Wildcard: its pairs are rolled now, once per campaign (lua/era/wildcard.lua)
+	local pair_list
+	if faction and faction.wc3_wildcard then
+		pair_list = {}
+		for _i, types in ipairs(wc2_era.wildcard().roll(wc2_era.factions_wml)) do
+			pair_list[#pair_list + 1] = { types = types }
+		end
+	elseif faction then
+		pair_list = {}
+		for v in wml.child_range(faction, "pair") do pair_list[#pair_list + 1] = v end
+	end
+
+	if faction and side.variables["wc2.pair.length"] == 0 and pair_list and #pair_list > 0 then
 		side.variables["wc2.faction_id"] = faction.id
 		wesnoth.wml_actions.disallow_recruit { side = side_num, recruit="" }
 		local i = 0
-		for v in wml.child_range(faction, "pair") do
+		for _i, v in ipairs(pair_list) do
 			i = i + 1
 			local p = stringx.split(v.types or "")
 			if mathx.random(1,2) == 2 then

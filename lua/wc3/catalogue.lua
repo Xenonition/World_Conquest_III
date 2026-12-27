@@ -210,6 +210,17 @@ function catalogue.build(src)
 		for p in wml.child_range(f, "pair") do
 			for id in tostring(p.types or ""):gmatch("[^,]+") do recruits[#recruits + 1] = id end
 		end
+		-- The Wildcard has no fixed recruits: show the viewing side's roll if it plays it
+		local wildcard_note = ""
+		if f.wc3_wildcard then
+			wildcard_note = "\n\n" .. ui.color(ui.MUTED, tostring(_ "Recruits are rolled when the campaign starts: two each of healer, flier, cavalry, mage, specialist, archer, tank and fighter, from every other faction's level 0-1 recruits."))
+			local side = src.side and wesnoth.sides[src.side]
+			if side and side.variables["wc2.faction_id"] == f.id then
+				for _j, p in ipairs(wml.array_access.get("wc2.pair", side)) do
+					for id in tostring(p.types or ""):gmatch("[^,]+") do recruits[#recruits + 1] = id end
+				end
+			end
+		end
 		local function names(list)
 			local out = {}
 			for _j, id in ipairs(list) do
@@ -223,7 +234,7 @@ function catalogue.build(src)
 		local text = caption(f.name) .. "\n\n" .. ui.bold(_ "Recruits") .. "\n" .. names(recruits)
 			.. "\n\n" .. ui.bold(_ "Heroes") .. "\n" .. names(heroes)
 			.. "\n\n" .. ui.bold(_ "Commanders") .. "\n" .. names(commanders)
-			.. "\n\n" .. ui.bold(_ "Deserters") .. "\n" .. names(deserters)
+			.. "\n\n" .. ui.bold(_ "Deserters") .. "\n" .. names(deserters) .. wildcard_note
 		local e = add { key = "faction:" .. i, cat = "factions", name = str(f.name), order = i,
 			icon = f.image or "icons/crossed_sword_and_hammer.png", text = text, search = strip(text) }
 		e.out = {}

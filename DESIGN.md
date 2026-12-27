@@ -481,6 +481,27 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
 (Heavy Infantryman, Troll Whelp, dwarves, Dune Soldier…) come only from its own
 `Outriders_commanders/heroes/deserters` lists.
 
+**The Wildcard** (`era/factions/The_Wildcard.cfg`, `lua/era/wildcard.lua`, 0.22.0) has no
+fixed recruits: `init_side` (`lua/era/era.lua`) rolls its eight pairs at prestart, once per
+campaign (the pairs live in side variables like every faction's), then runs WC2's normal pair
+setup. Pool: every level 0-1 type in another faction's `[pair]`s, byte-sorted. Each type gets
+the first role it qualifies for, in this order:
+  - **healer**: heals or cures;
+  - **flier**: deep water and mountains cost at most 2 (movement types are named differently:
+    fly, drakefly, undeadspirit…);
+  - **cavalry**: 8+ moves, or the mounted movement type;
+  - **mage**: its best ranged attack is fire, cold or arcane and at least its best melee;
+  - **specialist**: skirmisher, nightstalk, concealment, feeding, or a backstab, poison,
+    marksman, slow or plague attack (not first strike, charge or ambush alone);
+  - **archer**: its best ranged attack beats its best melee;
+  - **tank**: 42+ HP or 20%+ average physical resistance;
+  - **fighter**: the rest.
+A pair is two different units of one role; a role short of units borrows from the next
+roles, so the list is always 16. Synced: `mathx.random` in prestart over a fixed, sorted pool
+of WC3/mainline types, so every client rolls the same. Leaders: every faction's
+`random_leader` list. Heroes/deserters/commanders: `Wildcard_*` in `era/campaign/heroes.cfg`
+(every faction). The catalogue's Factions entry lists the viewing side's roll.
+
 ### Player tools
 
 - **Retrain** (right-click menu): on a unit recruited this turn, re-roll its training for 50%

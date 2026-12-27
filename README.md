@@ -41,6 +41,8 @@ and buffs, and a final boss. 1–4 players, five random maps.
   mobile faction of riders, flyers and skirmishers).
 - **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
   special, training and shrine buff, with clickable related entries.
+- **The Wildcard:** a faction whose 16 recruits are rolled at campaign start, two per role
+  (healer, flier, cavalry, mage, specialist, archer, tank, fighter).
 - **Unit Finder** (right-click): find which of your units has a given trait or ability.
 
 Includes LotI (Legend of the Invincibles units, after-max-level advancements, titles, items

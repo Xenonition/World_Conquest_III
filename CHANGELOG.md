@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New faction **The Wildcard**: your recruits are rolled when the campaign starts. Two each
+  of healer, flier, cavalry, mage, specialist, archer, tank and fighter, picked from every
+  other faction's level 0-1 recruits, so every run plays differently and always has a
+  healer. The leader is any faction's leader; heroes come from every faction. The
+  WoCopedia's Factions entry shows your roll.
+
 ## 0.21.0 — 2026-12-27
 
 - The invest screen and the shop show artifacts with the same item card as every other
