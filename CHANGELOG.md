@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.25.0 — 2026-12-28
 
 - Fixed: a unit killed by a knockback attack was knocked back instead and stayed alive at
   -1 HP. It now dies. Units left at 0 HP or less in a save are removed when it loads.
