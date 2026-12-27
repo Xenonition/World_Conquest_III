@@ -482,7 +482,18 @@ function items.describe_effects(container, item)
 			for _i, n in ipairs(names_in(wml.get_child(eff, "set_specials"))) do
 				add(true, "%s: %s", target, n)
 			end
-			if eff.remove_specials then add(false, _ "%s: loses %s", target, eff.remove_specials) end
+			-- WC2 artifacts remove a special before adding it again (remove_specials=backstab +
+			-- set_specials backstab) so an attack never has it twice: that is not a loss
+			if eff.remove_specials then
+				local readded, lost = {}, {}
+				for _i, s in ipairs(wml.get_child(eff, "set_specials") or {}) do
+					if s[2].id then readded[s[2].id] = true end
+				end
+				for id in tostring(eff.remove_specials):gmatch("[^,%s]+") do
+					if not readded[id] then lost[#lost + 1] = id end
+				end
+				if #lost > 0 then add(false, _ "%s: loses %s", target, table.concat(lost, ", ")) end
+			end
 			if #lines == before and eff.set_icon then before = -1 end -- only a new icon
 		elseif a == "new_ability" then
 			for _i, n in ipairs(names_in(wml.get_child(eff, "abilities"))) do

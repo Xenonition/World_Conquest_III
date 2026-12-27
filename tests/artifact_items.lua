@@ -21,6 +21,9 @@ t.run(function()
 	local armor = items.get("adamant_armor")
 	local card = items.card(armor)
 	t.check(card:find("Loyal", 1, true) and card:find("steadfast", 1, true), "card: steadfast and loyal")
+	-- an artifact that removes a special only to add it back doesn't say it loses it
+	local ring = items.card(items.get("assassins_ring"))
+	t.check(ring:find("backstab", 1, true) and not ring:find("loses", 1, true), "assassin's ring card: gains backstab, loses nothing: " .. ring)
 
 	-- 1. a delivery (invest, bonus point, caravan, shop) goes to the stash
 	artifacts.place_item(4, 4, 1, 1)
