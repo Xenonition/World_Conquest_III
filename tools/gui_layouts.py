@@ -96,10 +96,14 @@ def debug_panel():
 def catalogue():
     cats = listbox("cat_list", "cat_panel", cell(label("cat_text"), grow=1))
     entries = listbox("entry_list", "entry_panel", cell(image("entry_icon", "e_icon")), cell(label("entry_text"), grow=1))
-    related = listbox("related_list", "related_panel", cell(label("related_text"), grow=1))
+    # two Related lists that take turns (lua/wc3/ui/catalogue.lua): a list can't be refilled from
+    # inside its own click handler (the engine crashes), so a click fills the other one
+    related_a = listbox("related_a", "related_panel", cell(label("related_text"), grow=1))
+    related_b = listbox("related_b", "related_panel", cell(label("related_text"), grow=1))
     detail = grid(row(fill(scroll("detail")), grow=3),
                   row(cell(label("related_label"))),
-                  row(fill(related), grow=2))
+                  row(fill(related_a), grow=2),
+                  row(fill(related_b), grow=2))
     body = grid(
         title_row(),
         row(hbox(label("search_label"), textbox("search"), label("status"))),

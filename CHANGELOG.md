@@ -17,6 +17,7 @@
   (hits back when the enemy misses) is now **riposte**, so **parry** is only the Parrying
   Dagger's lower enemy chance to hit; LotI's "pierce" (also hurts the enemy behind) is
   **pierce through**; magic-attack suck is **spell suck**. Only names changed.
+- Fixed a crash when clicking a Related entry in the WoCopedia.
 - The Rainbow is removed; The Wildcard replaces it. A campaign already started with it
   plays on, but its recruit-info dialog no longer knows the faction.
 

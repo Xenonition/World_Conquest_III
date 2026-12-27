@@ -617,7 +617,9 @@ So far:
   - **Links:** 1.18's GUI2 can't make links inside text clickable (a `link_aware` label only
     offers to open a web address; rich labels came in 1.19), so each entry has a "Related"
     list: its own abilities, specials, set items or units first, then who has or gives it.
-    Back walks a history of entries.
+    Back walks a history of entries. There are two Related listboxes that take turns: a click
+    fills the hidden one and swaps, because refilling a listbox from inside its own
+    `on_modified` crashed the game (no Lua error; 1.18 has no GUI timer to defer it).
   - **Built-in help:** a unit's "Open in Wesnoth help" closes the catalogue, opens the game's
     help page (`gui.show_help("unit_<id>")`, the older SDL help window, not opened over a
     GUI2 dialog) and reopens the catalogue at the same entry.

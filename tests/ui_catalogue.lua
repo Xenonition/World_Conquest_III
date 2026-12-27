@@ -91,7 +91,10 @@ t.run(function()
 		local ri
 		for i, r in ipairs(ctx.related) do if r.key == "ability:regenerates" then ri = i end end
 		if t.check(ri, "Related lists regenerates") then
+			local clicked = ctx.active_related
 			ctx.follow(ri)
+			-- regression: refilling the clicked list from its own click crashed the game
+			t.check(ctx.active_related ~= clicked, "a link click fills the other Related list, not the clicked one")
 			t.check(ctx.current == "ability:regenerates", "following the link opens regenerates")
 			t.check(ctx.text():find("Units that have it"), "the ability page counts its units")
 			ctx.back()

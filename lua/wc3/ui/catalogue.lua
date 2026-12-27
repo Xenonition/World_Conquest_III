@@ -42,6 +42,7 @@ end
 -- state: { key = entry to open, history = { keys } }; returns the state to reopen with, or nil
 local function show_once(d, state, ctx)
 	local cat_i, shown, related, current = 1, {}, {}, nil
+	local active = "related_b" -- the Related list on show; show_entry swaps before filling
 	local history = state.history or {}
 
 	local function preshow(dialog)
@@ -63,11 +64,18 @@ local function show_once(d, state, ctx)
 			dialog.detail.label = e and catalogue.text_of(d, e) or ""
 			related = {}
 			for _i, k in ipairs(e and e.related() or {}) do related[#related + 1] = d.by_key[k] end
-			ui.fill_list(dialog.related_list, related, function(row, r)
+			-- fill the hidden list and swap: the shown one may be the list whose click got us here,
+			-- and refilling a listbox from inside its own callback crashes the engine (1.18)
+			active = active == "related_a" and "related_b" or "related_a"
+			local list = dialog[active]
+			ui.fill_list(list, related, function(row, r)
 				row.related_text.label = ui.bold(r.name) .. "  " .. ui.small(ui.color(ui.MUTED,
 					tostring(catalogue.CATEGORIES[M.cat_index(r.cat)].name)))
 			end)
 			ctx.related = related
+			ctx.active_related = active
+			list.visible = true
+			dialog[active == "related_a" and "related_b" or "related_a"].visible = "invisible"
 			dialog.related_label.visible = #related > 0
 			dialog.back_btn.enabled = #history > 0
 			dialog.change_btn.visible = e and e.setting ~= nil or false
@@ -132,10 +140,13 @@ local function show_once(d, state, ctx)
 			fill_entries()
 		end
 		dialog.entry_list.on_modified = function() show_entry(shown[dialog.entry_list.selected_index or 0]) end
-		dialog.related_list.on_modified = function()
-			local r = related[dialog.related_list.selected_index or 0]
+		local function follow(list_id)
+			if list_id ~= active then return end -- a stale click on the hidden list
+			local r = related[dialog[list_id].selected_index or 0]
 			if r then go(r.key, true) end
 		end
+		dialog.related_a.on_modified = function() follow("related_a") end
+		dialog.related_b.on_modified = function() follow("related_b") end
 		-- (a widget's callbacks can be set but not read back, so keep them as locals too)
 		local function back()
 			local key = table.remove(history)
@@ -160,7 +171,11 @@ local function show_once(d, state, ctx)
 		ctx.search = function(text) dialog.search.text = text; fill_cats(current and current.key) end
 		ctx.category = function(id) cat_i = M.cat_index(id); dialog.cat_list.selected_index = cat_i; fill_entries() end
 		ctx.select = function(i) dialog.entry_list.selected_index = i; show_entry(shown[i]) end
-		ctx.follow = function(i) if related[i] then go(related[i].key, true) end end
+		-- as a click: select row i of the shown list and run its handler
+		ctx.follow = function(i)
+			dialog[active].selected_index = i
+			follow(active)
+		end
 		ctx.back, ctx.change = back, change
 		ctx.text = function() return current and catalogue.text_of(d, current) or "" end
 	end
