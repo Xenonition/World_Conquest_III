@@ -127,6 +127,16 @@ local function run_tests()
 	end }
 	res = M.choose(u, 1)
 	check(res.slot == 1, "replace slot 1")
+
+	-- the right-click menu handler itself (regression: its loop variable once hid gettext `_`)
+	local handler
+	local saved_utils = rawget(_G, "wc2_utils")
+	rawset(_G, "wc2_utils", { menu_item = function(cfg) handler = cfg.handler end })
+	M.register(items)
+	rawset(_G, "wc2_utils", saved_utils)
+	hooks[#hooks + 1] = { name = "unit_items", fn = function() return ui.CANCEL end }
+	local hok, herr = pcall(handler, { x1 = 5, y1 = 5 })
+	check(hok, "Items... menu handler runs: " .. tostring(herr))
 	check(#hooks == 0, "every expected dialog appeared")
 end
 

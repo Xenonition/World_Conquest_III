@@ -21,6 +21,8 @@ for _i, s in ipairs({ "sword", "axe", "dagger", "spear", "mace", "staff", "polea
 end
 for _i, s in ipairs({ "bow", "xbow", "knife", "sling", "thunderstick" }) do GROUP_OF[s] = "ranged" end
 
+local CARDS_PER_PAGE = 20
+
 return function(items, config)
 	local pages = {}
 	local function page(title, text) pages[#pages + 1] = { title = title, text = tostring(text) } end
@@ -54,10 +56,19 @@ return function(items, config)
 			if na ~= nb then return na < nb end
 			return a < b
 		end)
-		local cards = {}
-		for _j, id in ipairs(ids) do cards[#cards + 1] = items.card(items.get(id)) end
-		page(GROUP_NAME[g], table.concat(cards, "\n\n" .. ui.color(ui.MUTED, "――――――――") .. "\n\n"))
-		pages[#pages].group, pages[#pages].count = g, #ids
+		-- at most CARDS_PER_PAGE cards a page: the engine draws a page as one image, which can't be
+		-- taller than 32767 px (cairo; "Text is too long to render" in 1.18 font/text.cpp), and
+		-- a 100-item page passed that
+		local chunks = math.ceil(#ids / CARDS_PER_PAGE)
+		for c = 1, chunks do
+			local cards = {}
+			for j = (c - 1) * CARDS_PER_PAGE + 1, math.min(c * CARDS_PER_PAGE, #ids) do
+				cards[#cards + 1] = items.card(items.get(ids[j]))
+			end
+			local title = chunks > 1 and string.format("%s (%d/%d)", tostring(GROUP_NAME[g]), c, chunks) or GROUP_NAME[g]
+			page(title, table.concat(cards, "\n\n" .. ui.color(ui.MUTED, "――――――――") .. "\n\n"))
+			pages[#pages].group, pages[#pages].count = g, #cards
+		end
 	end
 
 	page(_ "Effects explained", table.concat({

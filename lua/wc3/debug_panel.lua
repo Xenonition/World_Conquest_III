@@ -9,9 +9,6 @@ local debug_panel = {}
 wc3_debug_enabled = false
 
 local dbg_counter = 0
-local loti_free_craft_sides = {}
-local loti_orig_get_counts = nil
-local loti_orig_add = nil
 
 ---------------------------------------------------------------------------
 -- Shared definitions — both clients reference these by index
@@ -265,33 +262,6 @@ local function apply_action(data)
 		wesnoth.sides[data.side].variables.wc3_melts_left = wc3.config.blacksmith_melts_per_map
 		msg(string.format("Side %d: blacksmith melts refilled", data.side), s)
 
-	elseif data.action == "loti_free_craft" then
-		if not loti or not loti.gem then
-			msg("LotI Era not loaded — toggle has no effect", s)
-			return
-		end
-		if not loti_orig_get_counts then
-			loti_orig_get_counts = loti.gem.get_counts
-			loti_orig_add = loti.gem.add
-			loti.gem.get_counts = function()
-				if loti_free_craft_sides[wesnoth.current.side] then
-					local counts = {}
-					for _ = 1, #loti.gem.types do table.insert(counts, 999) end
-					return counts
-				end
-				return loti_orig_get_counts()
-			end
-			loti.gem.add = function(gem, count)
-				if loti_free_craft_sides[wesnoth.current.side] then return end
-				loti_orig_add(gem, count)
-			end
-		end
-		loti_free_craft_sides[s] = not loti_free_craft_sides[s] or nil
-		if loti_free_craft_sides[s] then
-			msg("LotI free crafting ON for side " .. s, s)
-		else
-			msg("LotI free crafting OFF for side " .. s, s)
-		end
 	end
 end
 
@@ -473,9 +443,6 @@ function debug_panel.sections(side_num, x, y)
 	local toggles = {
 		act(toggle_label(vars.wc3_dbg_gacha_pick, "Gacha: edit roll button"), { action = "gacha_pick" }),
 	}
-	if rawget(_G, "loti") and loti.gem then
-		toggles[#toggles + 1] = act(toggle_label(loti_free_craft_sides[side_num], "LotI free crafting"), { action = "loti_free_craft" })
-	end
 	section("Toggles", toggles)
 	return sections
 end

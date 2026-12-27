@@ -269,7 +269,7 @@ function M.register(items_mod)
 			if not u then return end
 			local side_num = u.side
 			-- one synced choice per round; the dialog reopens until the player closes it
-			for _ = 1, 50 do
+			for _round = 1, 50 do -- not `_`: that is gettext, used below
 				local res = wesnoth.sync.evaluate_single(_ "Items", function()
 					return M.choose(u, side_num)
 				end, function() return { action = "close" } end, side_num)

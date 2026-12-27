@@ -498,7 +498,7 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
   (up to a points cap) to your stash, clear it, refill blacksmith melts, re-run a unit's item
   rebuild. Everything acts on your own side.
   Grants gold, XP, stats, any buff from the buff pool, upgrades; inspects and forces AI
-  director tactics; toggles a per-side 100% shop/gacha discount and LotI free crafting. A per-side
+  director tactics; toggles a per-side 100% shop/gacha discount. A per-side
   "Gacha Pick" toggle adds a "Debug: edit roll..." button to the gacha. It opens one editor
   (`lua/wc3/ui/gacha_debug.lua`): hero type by level with a search box, the full shrine pool
   filtered by Stats / Resists / Abilities / Attacks (from the buff name) with a search box,

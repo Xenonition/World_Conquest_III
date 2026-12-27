@@ -11,6 +11,9 @@ t.run(function()
 		if p.group then all = all .. p.text; count = count + p.count end
 		t.check(not p.text:gsub("<i>.-</i>", ""):lower():find("point"), "no points on page " .. tostring(p.title))
 		t.check(#p.text < 60000, "page " .. tostring(p.title) .. " is short enough to show, " .. #p.text)
+		-- a page is drawn as one image of at most 32767 px: keep well under (~25 px a line at 1.5x zoom)
+		local _l, lines = p.text:gsub("\n", "")
+		t.check(lines < 400, "page " .. tostring(p.title) .. " has few enough lines to draw, " .. lines)
 	end
 	t.check(count == #(function() local l = {} for id in pairs(items.catalog()) do l[#l + 1] = id end return l end)(),
 		"every item is on a page, " .. count)
