@@ -37,8 +37,7 @@ costs (49 items), set bonuses (`[latent]`, 181), and difficulty-scaled values (`
    and removed with `remove_modifications`. LotI's stat builder is replaced; its non-item jobs
    (legacy assignment, the "geared" trait, AMLA gating, LotI's own effect types such as
    `bonus_attack`, `new_advancement`, `loyal`) move to dedicated hooks.
-3. **Slots = unit level, capped at 4** (level 0 units have none). Any item goes in any slot. A weapon-type effect is
-   attuned to one of the unit's attacks when equipped, so every unit can use every item.
+3. **Slots = unit level, capped at 4** (level 0 units have none). Any item goes in any slot.
 4. **No swapping.** An equipped item stays on its unit. Equipping into a full unit replaces an
    item of the player's choice, and the replaced item is destroyed. Reason: building a strong
    unit should cost commitment, and items can't be cycled to whichever unit fights next.
@@ -74,6 +73,17 @@ costs (49 items), set bonuses (`[latent]`, 181), and difficulty-scaled values (`
 14. **No difficulty-scaled item values.** Each item has one value on every difficulty: the
     NORMAL value where LotI used `QUANTITY` (the audit's numbers). Reason: values that change
     with difficulty confuse players, and LotI's only covered 3 of WC3's 6 difficulties.
+
+15. **Every attack effect names its target:** all attacks, melee only, ranged only, by damage
+    type (LotI's "magic", as an explicit filter), or one attuned attack.
+    - Former LotI weapon items keep their range (`loti/lua/items.lua` melee/ranged class
+      lists): a sword attunes to one melee attack the player picks, a bow to one ranged
+      attack.
+    - Keys get one meaning each: LotI `attacks` becomes `strikes_pct` on weapon items and
+      flat `strikes` on others; fractional strikes need a written rounding rule.
+    - An item the unit can't use (e.g. ranged-only on a unit with no ranged attack) can still
+      be picked up; the equip dialog shows it as unusable for that unit instead of a pickup
+      filter.
 
 ## Open
 
