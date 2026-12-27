@@ -16,6 +16,7 @@ catalogue.CATEGORIES = {
 	{ id = "mechanics", name = _ "Game mechanics" },
 	{ id = "items", name = _ "Items" },
 	{ id = "units", name = _ "Units" },
+	{ id = "legacies", name = _ "Legacies" },
 	{ id = "abilities", name = _ "Abilities" },
 	{ id = "specials", name = _ "Weapon specials" },
 	{ id = "trainings", name = _ "Trainings" },
@@ -140,6 +141,8 @@ function catalogue.build(src)
 		end
 	end
 	local seen_unit = {}
+	-- legacy chains, collected from the units' advancements (catalogue.collect_legacies)
+	local legacy_steps = {}
 	for _i, id in ipairs(unit_ids) do
 		local ut = wesnoth.unit_types[id]
 		if ut and not seen_unit[id] and not id:find("^Advancing") then
@@ -153,6 +156,7 @@ function catalogue.build(src)
 			if hidden then
 				for adv in wml.child_range(hidden.__cfg, "advancement") do scan(adv, learn_a, learn_s) end
 			end
+			catalogue.collect_legacies(catalogue.amlas(id), legacy_steps)
 			local names = {}
 			for k in pairs(abil) do names[#names + 1] = strip(by_key[k].name) end
 			for k in pairs(spec) do names[#names + 1] = strip(by_key[k].name) end
@@ -172,6 +176,17 @@ function catalogue.build(src)
 		for _j, to in ipairs(wesnoth.unit_types[e.unit_type].advances_to or {}) do
 			if by_key["unit:" .. to] then link("unit:" .. to, e.key) end
 		end
+	end
+
+	-- Legacies: LotI's twelve, one given at random to most units (lua/wc3/unit_rules.lua)
+	local lorder = {}
+	for lid in pairs(legacy_steps) do lorder[#lorder + 1] = lid end
+	table.sort(lorder)
+	for i, lid in ipairs(lorder) do
+		local name = catalogue.legacy_name(lid, legacy_steps[lid])
+		local text = catalogue.legacy_text(name, legacy_steps[lid])
+		add { key = "legacy:" .. lid, cat = "legacies", name = name, order = i,
+			icon = "units/unknown-unit-cropped.png", text = text, search = strip(text) }
 	end
 
 	-- Trainings
@@ -276,7 +291,8 @@ function catalogue.build(src)
 	end
 
 	for cat, list in pairs(entries) do
-		if cat == "mechanics" or cat == "trainings" or cat == "buffs" or cat == "factions" or cat == "settings" then
+		if cat == "mechanics" or cat == "trainings" or cat == "buffs" or cat == "factions" or cat == "settings"
+			or cat == "legacies" then
 			table.sort(list, function(a, b) return a.order < b.order end)
 		else
 			table.sort(list, by_name)
@@ -374,7 +390,192 @@ function catalogue.unit_text(e, by_key)
 		if t then adv[#adv + 1] = str(t.name) end
 	end
 	if #adv > 0 then out[#out + 1] = "\n" .. ui.bold(_ "Advances to") .. "\n  " .. table.concat(adv, ", ") end
+	if #adv == 0 then
+		local amla = catalogue.amla_text(e.unit_type)
+		if amla then out[#out + 1] = "\n" .. amla end
+	end
 	return table.concat(out, "\n")
+end
+
+-------------------------------------------------------------------------------
+-- AMLAs and legacies (LotI: what a unit can pick after its last level)
+-------------------------------------------------------------------------------
+
+-- A unit type's AMLA [advancement]s, its own and its hidden Advancing<type>'s, once each (by id
+-- and prerequisites: every legacy has its own awareness_dummy)
+function catalogue.amlas(type_id)
+	local out, seen = {}, {}
+	for _i, t in ipairs({ type_id, "Advancing" .. type_id }) do
+		local ut = wesnoth.unit_types[t]
+		if ut then
+			for adv in wml.child_range(ut.__cfg, "advancement") do
+				local k = tostring(adv.id) .. "|" .. tostring(adv.require_amla)
+				if adv.id and not seen[k] then
+					seen[k] = true
+					out[#out + 1] = adv
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- The legacy ids among advancements: LotI's {LEGACY_DISCOVERY X} adds awareness_dummy with
+-- require_amla=X, one per legacy
+local function legacy_ids(advs)
+	local ids = {}
+	for _i, a in ipairs(advs) do
+		if a.id == "awareness_dummy" and a.require_amla then ids[tostring(a.require_amla):match("^%s*(.-)%s*$")] = true end
+	end
+	return ids
+end
+
+local function needs_of(a)
+	local list = {}
+	for n in tostring(a.require_amla or ""):gmatch("[^,]+") do
+		n = n:match("^%s*(.-)%s*$") -- LotI writes some as "undead_legacy, UL1"
+		if n ~= "" then list[#list + 1] = n end
+	end
+	return list
+end
+
+-- Sorts advancements out: legacy_of[a] is the legacy a step belongs to (it needs the legacy,
+-- or a step that does); open[a] is true when picking AMLAs alone can reach it, false when it
+-- needs something only an item gives (a book's own id) or the hidden workaround (backup_amla)
+local function classify(advs)
+	local legacies = legacy_ids(advs)
+	local by_id = {}
+	for _i, a in ipairs(advs) do
+		if a.id ~= "awareness_dummy" then by_id[a.id] = by_id[a.id] or a end
+	end
+	local legacy_of, open, busy = {}, {}, {}
+	local function visit(a)
+		if open[a] ~= nil then return end
+		if busy[a] then open[a] = false return end
+		busy[a] = true
+		local ok, leg = a.id ~= "backup_amla", nil
+		for _j, n in ipairs(needs_of(a)) do
+			if legacies[n] then leg = n
+			elseif n ~= "awareness" then
+				local b = by_id[n]
+				if not b then ok = false
+				else
+					visit(b)
+					ok = ok and open[b]
+					leg = leg or legacy_of[b]
+				end
+			end
+		end
+		legacy_of[a], open[a], busy[a] = leg, ok, nil
+	end
+	for _i, a in ipairs(advs) do if a.id ~= "awareness_dummy" then visit(a) end end
+	return legacy_of, open
+end
+
+-- Adds each legacy's steps to into[legacy_id][adv_id]
+function catalogue.collect_legacies(advs, into)
+	local legacy_of, open = classify(advs)
+	for a, leg in pairs(legacy_of) do
+		if leg and open[a] then
+			into[leg] = into[leg] or {}
+			into[leg][a.id] = into[leg][a.id] or a
+		end
+	end
+end
+
+-- "Legacy of Kings": the name the steps' descriptions end with, else the id made readable
+function catalogue.legacy_name(lid, steps)
+	for _i, a in pairs(steps or {}) do
+		local n = str(a.description):match("%(([^()]*[Ll]egacy[^()]*)%)%s*$")
+		if n then return n end
+	end
+	return (lid:gsub("_", " "):gsub("^%l", string.upper))
+end
+
+-- A legacy's steps in the order they unlock (each needs the one before)
+function catalogue.legacy_text(name, steps)
+	local by_need, first = {}, {}
+	for id, a in pairs(steps) do
+		local prev
+		for _i, n in ipairs(needs_of(a)) do if steps[n] then prev = n end end
+		if prev then by_need[prev] = by_need[prev] or {}; table.insert(by_need[prev], id)
+		else first[#first + 1] = id end
+	end
+	table.sort(first)
+	local lines, n = {}, 0
+	local function walk(id)
+		n = n + 1
+		local times = tonumber(steps[id].max_times) or 1
+		lines[#lines + 1] = ui.color(ui.GOLD, tostring(n) .. ".") .. " " .. strip(steps[id].description)
+			.. (times > 1 and ("  " .. ui.small(ui.color(ui.MUTED, string.format(tostring(_ "(up to %d times)"), times)))) or "")
+		local nexts = by_need[id] or {}
+		table.sort(nexts)
+		for _i, nx in ipairs(nexts) do walk(nx) end
+	end
+	for _i, id in ipairs(first) do walk(id) end
+	return caption(name) .. "\n\n" .. ui.color(ui.MUTED, tostring(_ "Every unit gets one of the twelve legacies at random when it first enters play (undead, mechanical and elemental units get none). After its last level, its first AMLA reveals the legacy; each further AMLA can then take the next step. Every step also gives +3 HP, a full heal and +20% XP to the next."))
+		.. "\n\n" .. ui.bold(_ "Steps") .. "\n" .. table.concat(lines, "\n")
+end
+
+-- LotI gives units without their own LotI AMLAs (mainline types and the like) these, plus the
+-- legacies, when they first level (loti/_main.cfg, "makes non-mainline/non-LotI units able to
+-- have legacies")
+local _loti = wesnoth.textdomain "wesnoth-loti-era"
+catalogue.GENERIC_AMLAS = {
+	{ _loti "better protected from physical blows (2% better resistances)", 3 },
+	{ _loti "better at blocking (lowering the chance to be hit by 2%)", 5 },
+	{ _loti "faster", 2 },
+}
+
+-- The AMLA section of a max-level unit's page: what it can pick after its last level. Leaves
+-- out the legacy chains (one line points to Legacies) and the options only an item unlocks
+-- (a book's AMLAs need the book's own id, which no advancement gives).
+function catalogue.amla_text(type_id)
+	local ut = wesnoth.unit_types[type_id]
+	if not ut then return nil end
+	local advs = catalogue.amlas(type_id)
+	local legacy_of, open = classify(advs)
+	local desc_of = {}
+	for _i, a in ipairs(advs) do desc_of[a.id] = strip(a.description) end
+	local lines = {}
+	local function line(desc, times, after)
+		local extra = {}
+		if times < 0 then extra[#extra + 1] = tostring(_ "any number of times")
+		elseif times > 1 then extra[#extra + 1] = string.format(tostring(_ "up to %d times"), times) end
+		for _i, d in ipairs(after or {}) do extra[#extra + 1] = string.format(tostring(_ "after: %s"), d) end
+		lines[#lines + 1] = "• " .. desc
+			.. (#extra > 0 and ("  " .. ui.small(ui.color(ui.MUTED, "(" .. table.concat(extra, "; ") .. ")"))) or "")
+	end
+	for _i, a in ipairs(advs) do
+		if open[a] and not legacy_of[a] and desc_of[a.id] ~= "" then
+			local after = {}
+			for _j, n in ipairs(needs_of(a)) do
+				if desc_of[n] and desc_of[n] ~= "" then after[#after + 1] = desc_of[n] end
+			end
+			line(desc_of[a.id], tonumber(a.max_times) or 1, after)
+		end
+	end
+	local predefined = false
+	for dummy in wml.child_range(wml.get_child(ut.__cfg, "abilities") or {}, "dummy") do
+		if dummy.id == "LotI_era_has_predefined AMLAs" then predefined = true end
+	end
+	local hidden = wesnoth.unit_types["Advancing" .. type_id]
+	if hidden then
+		for dummy in wml.child_range(wml.get_child(hidden.__cfg, "abilities") or {}, "dummy") do
+			if dummy.id == "LotI_era_has_predefined AMLAs" then predefined = true end
+		end
+	end
+	if not predefined then
+		for _i, g in ipairs(catalogue.GENERIC_AMLAS) do line(tostring(g[1]), g[2]) end
+	end
+	local w = rawget(_G, "wc3")
+	local no_legacy = w and w.unit_rules and w.unit_rules.NO_LEGACY_RACES or {}
+	if no_legacy[ut.race] then
+		lines[#lines + 1] = "• " .. ui.color(ui.MUTED, _ "no legacy (its race gets none)")
+	else
+		lines[#lines + 1] = "• " .. tostring(_ "the steps of its legacy, one of twelve given at random (see Legacies)")
+	end
+	return ui.bold(_ "After its last level (AMLA)") .. "\n" .. table.concat(lines, "\n")
 end
 
 function catalogue.training_text(training, i, side)

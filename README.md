@@ -39,7 +39,8 @@ and buffs, and a final boss. 1–4 players, five random maps.
   and the difficulty.
 - **The Outriders:** a mobile faction of riders, flyers and skirmishers.
 - **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
-  special, training and shrine buff, with clickable related entries.
+  special, training, shrine buff and legacy, with clickable related entries; max-level units
+  list their AMLA options.
 - **The Wildcard:** a faction whose recruits and leader are rolled at campaign start: one slot
   per role (healer, flier, cavalry, mage, specialist, archer, tank, fighter), most a swapping
   pair, three a single unit.

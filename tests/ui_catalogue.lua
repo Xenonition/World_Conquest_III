@@ -67,6 +67,41 @@ t.run(function()
 	t.check(has(regen.related(), "unit:Troll Whelp"), "regenerates links back to the whelp")
 	t.check(has(whelp.related(), "unit:Troll"), "the whelp links to what it advances to")
 	t.check(has(d.by_key["faction:1"].related(), "unit:Spearman"), "the faction links to its recruits")
+
+	-- AMLAs and legacies (LotI): the twelve legacies, each with its steps, and a max-level
+	-- unit's page listing what it can pick after its last level
+	t.check(#d.entries.legacies == 12, "12 legacies, got " .. #d.entries.legacies)
+	local steps = {}
+	for _i, e in ipairs(d.entries.legacies) do
+		local _s, n = e.text:gsub("\n<span", "")
+		steps[#steps + 1] = e.name .. " " .. n
+		t.check(n >= 3, e.name .. " has its steps, got " .. n)
+	end
+	t.note("legacy steps: " .. table.concat(steps, ", "))
+	local kings = d.by_key["legacy:legacy_of_kings"]
+	if t.check(kings, "Legacy of Kings is listed") then
+		local text = type(kings.text) == "function" and kings.text() or kings.text
+		t.check(kings.name == "Legacy of Kings", "legacy name from its steps, got " .. tostring(kings.name))
+		t.check(text:find("10%% increased damage for adjacent units"), "its first step is listed")
+		t.note(text)
+	end
+	local max_unit, loti_unit
+	for _i, e in ipairs(d.entries.units) do
+		if #(wesnoth.unit_types[e.unit_type].advances_to or {}) == 0 then
+			max_unit = max_unit or e
+			if wesnoth.unit_types["Advancing" .. e.unit_type] then loti_unit = loti_unit or e end
+		end
+	end
+	if t.check(loti_unit, "a max-level LotI unit is listed") then
+		local text = type(loti_unit.text) == "function" and loti_unit.text() or loti_unit.text
+		t.check(not text:find("Book of", 1, true), loti_unit.key .. ": options only a book unlocks are left out")
+		t.note(loti_unit.key .. "\n" .. text:match("After its last level.*"))
+	end
+	if t.check(max_unit, "a max-level unit is listed") then
+		local text = type(max_unit.text) == "function" and max_unit.text() or max_unit.text
+		t.check(text:find("AMLA", 1, true) and text:find("legacy", 1, true), max_unit.key .. " lists its AMLAs")
+		t.note(max_unit.key .. "\n" .. text:match("After its last level.*"))
+	end
 	-- an item that gives an ability links to it, and the ability back
 	local giver
 	for _, e in ipairs(d.entries.items) do

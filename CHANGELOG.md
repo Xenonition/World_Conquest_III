@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- WoCopedia: a max-level unit's page lists what it can pick after its last level (its AMLAs:
+  the unit's own, LotI's generic ones for units without them, and its legacy). A new
+  Legacies category shows each of LotI's twelve legacies step by step. Options only a book
+  unlocks are left to the book's card.
 - Fixed: Pyromancer's Ring with the Pyromancer's Sword gave a 0-4 fireball; it is 11-4 as in
   LotI (the port had read its damage as a +11% bonus to other attacks).
 

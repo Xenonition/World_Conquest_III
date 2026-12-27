@@ -27,6 +27,7 @@ rules.LEGACIES = { "fire_dragon_legacy", "ice_dragon_legacy", "dark_dragon_legac
 	"legacy_of_kings", "legacy_of_titans", "legacy_of_sorrow", "legacy_of_light", "legacy_of_phoenix",
 	"legacy_of_exile", "legacy_of_the_freezing_north", "legacy_of_the_free" }
 local NO_LEGACY_RACES = { undead = true, mechanical = true, elemental = true }
+rules.NO_LEGACY_RACES = NO_LEGACY_RACES
 
 local function advancements(u)
 	local set = {}

@@ -639,7 +639,15 @@ So far:
   (`items.card`), Units (every type in an advancement tree, as `unit_pool`, plus faction
   recruits; LotI's hidden `Advancing<type>` skipped), Abilities and Weapon specials
   (collected from those units, their after-max-level advancements, items and shrine buffs;
-  keyed by id), Trainings, Shrine buffs, Factions, Settings.
+  keyed by id), Legacies, Trainings, Shrine buffs, Factions, Settings.
+  - **AMLAs and legacies** (0.24): a unit type with no `advances_to` gets an "After its last
+    level" section from its and its `Advancing<type>`'s `[advancement]`s. `classify` follows
+    `require_amla`: a step needing a legacy (LotI's `{LEGACY_DISCOVERY X}` adds an
+    `awareness_dummy` with `require_amla=X`), or a step that does, belongs to that legacy and
+    goes to the Legacies category; a step needing an id no advancement gives (a book's own,
+    e.g. `BoMS`) is left out, as is LotI's `backup_amla` workaround. Types without LotI's
+    `LotI_era_has_predefined AMLAs` dummy also list the generic armour/dodge/movement AMLAs
+    LotI adds at runtime (`loti/_main.cfg`, `catalogue.GENERIC_AMLAS`: keep in step).
   - **Search:** one box; every word must appear in the entry's name or text. Categories show
     their match counts and the view moves to the first with matches. At most 150 rows a
     category (type to narrow); an entry reached by a link is always shown.
