@@ -14,7 +14,7 @@ import re
 import subprocess
 import sys
 
-TESTS = ["wc3_items_slice", "wc3_gui_smoke", "wc3_ui_unit_items"]
+TESTS = ["wc3_items_slice", "wc3_gui_smoke", "wc3_ui_unit_items", "wc3_ui_shop"]
 DEFAULT_EXE = r"D:\SteamLibrary\steamapps\common\wesnoth\wesnoth.exe"
 DEFAULT_UD = os.path.expanduser(r"~\Documents\My Games\Wesnoth1.18")
 RESULTS = {0: "pass", 1: "fail", 2: "fail: loading the replay", 3: "fail: playing the replay",

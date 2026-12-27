@@ -1,0 +1,45 @@
+-- Test: the shop dialog. Run by tests/ui_shop.cfg.
+local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_ui_shop")
+
+t.run(function()
+	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
+	local config = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/config.lua")
+	local bought = {}
+	local upgrades = {
+		get_price = function() return 50 end,
+		get_count = function() return 0 end,
+		purchase = function(side, id) bought[#bought + 1] = side .. ":" .. id end,
+	}
+	local wc2x = t.stub("wc2x", {})
+	wc2x.items, wc2x.config, wc2x.upgrades = items, config, upgrades
+	wc2x.dialog_utils = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/dialog_utils.lua")
+	t.stub("wc2_scenario", { scenario_num = function() return 2 end, is_human_side = function(s) return s <= 2 end })
+	for _, g in ipairs({ "wc2_artifacts", "wc2_training", "loti" }) do t.stub(g, false) end
+	local shop = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/shop.lua")
+	shop.init(config, upgrades)
+	wesnoth.sides[1].gold = 500
+
+	t.expect("shop", function(_, ctx)
+		t.check(#ctx.shown == 2, "Items tab lists the 2 WC3 items, got " .. #ctx.shown)
+		for _, it in ipairs(ctx.shown) do
+			t.check(it.category == "wc3", "Items tab row is a WC3 item")
+			t.check(not tostring(it.card):find("point"), "the item card hides points")
+		end
+		ctx.select(1)
+		local first = ctx.shown[1].id
+		ctx.buy()
+		t.check(ctx.shown[1].sold, "bought item shows as sold")
+		ctx.tab("upgrades")
+		t.check(#ctx.shown == 7 and ctx.shown[1].category == "upgrade", "Upgrades tab lists 7 upgrades, got " .. #ctx.shown)
+		ctx.select(1)
+		ctx.buy()
+		ctx.tab("heroes")
+		t.check(#ctx.shown == 0, "no hero rows without a unit pool")
+		ctx.first = first
+		return -2
+	end)
+	shop.show_for_side(1)
+	t.check(#items.stash(1) == 1, "one item in the stash, got " .. #items.stash(1))
+	t.check(bought[1] == "1:castle_hex", "castle hex upgrade bought, got " .. tostring(bought[1]))
+	t.check(wesnoth.sides[1].gold < 500, "gold spent")
+end)

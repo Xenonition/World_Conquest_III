@@ -209,7 +209,9 @@ For each surviving player, in side order:
    "bigger" roll with 4–5 buffs (35g). What you see is exactly what you get — the unit is
    shown at its real level. The dialog opens even if the player can't afford anything.
 2. **Shop.** Skipped at 0 gold. Two random offers per consumable category plus all
-   permanent upgrades.
+   permanent upgrades, on four tabs: Items, Training, Heroes, Upgrades. The Items tab also
+   offers `config.wc3_shop_item_slots` (3) WC3 items, priced `wc3_item_price_base` (20) +
+   points × `wc3_item_price_per_point` (2); they go straight to the buyer's stash.
 
 Both apply the **early-finish discount**: `90 × t² // (t² + 12²)` %, t = turns left
 (`config.shop_discount_ceiling`, `shop_discount_half_turns`). Squaring t makes it an

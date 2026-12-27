@@ -2,7 +2,7 @@
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
 
-local dialog_wml = wml.load "~add-ons/wc2-extras/gui/shop_dialog.cfg"
+local ui = wesnoth.dofile("./ui/common.lua")
 
 local shop = {}
 
@@ -51,10 +51,40 @@ local function roll_loti_items(count)
 	return picks
 end
 
+-- WC3 items offered: a synced pick from the catalogue, sorted by id (same on every client).
+local function roll_wc3_items(count)
+	if not (wc2x.items and wc2x.items.catalog) then return {} end
+	local ids = {}
+	for id in pairs(wc2x.items.catalog()) do ids[#ids + 1] = id end
+	table.sort(ids)
+	local picks = {}
+	while #picks < count and #ids > 0 do
+		picks[#picks + 1] = table.remove(ids, mathx.random(#ids))
+	end
+	return picks
+end
+
+-- Which tab each category lists under
+local TAB_OF = { wc3 = "items", artifact = "items", loti = "items", training = "training",
+	hero = "heroes", upgrade = "upgrades" }
+local TABS = { "items", "training", "heroes", "upgrades" }
+local TABS_LABEL = { items = _ "Items", training = _ "Training", heroes = _ "Heroes", upgrades = _ "Upgrades" }
+
 function shop.build_consumable_list(side_num)
 	local consumables = {}
 	local slots = shop.config.shop_slots_per_category
 	local scenario_num = wc2_scenario.scenario_num()
+
+	for _i, id in ipairs(roll_wc3_items(shop.config.wc3_shop_item_slots or 0)) do
+		local item = wc2x.items.get(id)
+		table.insert(consumables, {
+			category = "wc3", id = id,
+			name = item.name, description = wc2x.items.kind_label(item),
+			icon = item.image or "items/chest.png",
+			card = wc2x.items.card(item),
+			price = shop.config.wc3_item_price_base + math.floor((tonumber(item.points) or 0) * shop.config.wc3_item_price_per_point + 0.5),
+		})
+	end
 
 	if wc2_artifacts then
 		local all_artifacts = wc2_artifacts.get_artifact_list()
@@ -159,11 +189,18 @@ function shop.build_detail_text(item, price, can_afford, discount)
 	local du = wc2x.dialog_utils
 	local lines = {}
 
-	table.insert(lines, du.big(du.bold(tostring(item.name))))
-	table.insert(lines, "")
-	table.insert(lines, tostring(item.description))
+	if item.card then
+		table.insert(lines, item.card)
+	else
+		table.insert(lines, du.big(du.bold(tostring(item.name))))
+		table.insert(lines, "")
+		table.insert(lines, tostring(item.description))
+	end
 
-	if item.detail then
+	if item.card then
+		table.insert(lines, "")
+		table.insert(lines, du.gray(tostring(_ "Goes to your stash. Equip it from a unit's Items menu.")))
+	elseif item.detail then
 		table.insert(lines, "")
 		table.insert(lines, tostring(item.detail))
 	elseif item.info and item.info ~= "" then
@@ -219,6 +256,10 @@ function shop.show_for_side(side_num)
 			return { icon = item.icon or "items/chest.png", name = name_str, subtitle = price_str }
 		end
 
+		local tab = "items"
+		local shown = {}
+		local ctx = {}
+
 		local function preshow(dialog)
 			dialog.gold_label.label = du.gold_header(gold_remaining)
 			if discount > 0 then
@@ -227,30 +268,50 @@ function shop.show_for_side(side_num)
 				dialog.discount_label.label = ""
 			end
 
-			dialog.detail_text.label = du.build_upgrades_summary(side_num)
-
 			local list = dialog.shop_list
-			local rows = du.populate_list(list, all_items, format_item)
-
 			local function update_detail()
 				local idx = list.selected_index
-				if idx and idx >= 1 and idx <= #all_items then
-					local item = all_items[idx]
-					if item.sold then
-						dialog.detail_text.label = du.gray(tostring(_ "Already purchased."))
-					else
-						local price = shop.discounted_price(item.price, discount)
-						dialog.detail_text.label = shop.build_detail_text(item, price, gold_remaining >= price, discount)
-					end
+				local item = idx and shown[idx]
+				if not item then
+					dialog.detail_text.label = du.build_upgrades_summary(side_num)
+					dialog.buy_btn.enabled = false
+					return
 				end
+				local price = shop.discounted_price(item.price, discount)
+				dialog.buy_btn.enabled = not item.sold and gold_remaining >= price
+				if item.sold then
+					dialog.detail_text.label = du.gray(tostring(_ "Already purchased."))
+				else
+					dialog.detail_text.label = shop.build_detail_text(item, price, gold_remaining >= price, discount)
+				end
+			end
+
+			local function fill()
+				shown = {}
+				for _i, item in ipairs(all_items) do
+					if TAB_OF[item.category] == tab then shown[#shown + 1] = item end
+				end
+				ui.fill_list(list, shown, function(row, item)
+					local f = format_item(item)
+					row.item_icon.label = f.icon
+					row.item_name.label = f.name
+					row.item_price.label = f.subtitle
+				end)
+				for _i, t2 in ipairs(TABS) do
+					local w = dialog["tab_" .. t2]
+					-- button labels take no markup: the open tab is bracketed
+					w.label = t2 == tab and ("[ " .. tostring(TABS_LABEL[t2]) .. " ]") or TABS_LABEL[t2]
+				end
+				if #shown > 0 then list.selected_index = 1 end
+				update_detail()
+				ctx.shown = shown
 			end
 			list.on_modified = update_detail
 
-			dialog.buy_btn.on_button_click = function()
+			local function buy()
 				local idx = list.selected_index
-				if not idx or idx < 1 or idx > #all_items then return end
-				local item = all_items[idx]
-				if item.sold then return end
+				local item = idx and shown[idx]
+				if not item or item.sold then return end
 				local price = shop.discounted_price(item.price, discount)
 				if gold_remaining < price then return end
 
@@ -265,14 +326,24 @@ function shop.show_for_side(side_num)
 				end
 
 				dialog.gold_label.label = du.gold_header(gold_remaining)
-				du.refresh_rows(rows, all_items, format_item)
+				local keep = idx
+				fill()
+				list.selected_index = math.min(keep, #shown)
 				update_detail()
 			end
+			dialog.buy_btn.on_button_click = buy
+			for _i, t2 in ipairs(TABS) do
+				dialog["tab_" .. t2].on_button_click = function() tab = t2; fill() end
+			end
+			fill()
+
+			ctx.buy = buy
+			ctx.select = function(i) list.selected_index = i; update_detail() end
+			ctx.tab = function(t2) tab = t2; fill() end
+			ctx.gold = function() return gold_remaining end
 		end
 
-		local d_wml = wml.get_child(dialog_wml, 'resolution')
-		if not d_wml then return { purchases = "" } end
-		gui.show_dialog(d_wml, preshow)
+		ui.show("shop", ui.layout("shop_dialog.cfg"), preshow, nil, ctx)
 
 		return { purchases = table.concat(purchase_strings, ";") }
 	end, function() return { purchases = "" } end, side_num)
@@ -286,7 +357,9 @@ function shop.show_for_side(side_num)
 
 		side.gold = side.gold - price
 
-		if category == "artifact" then
+		if category == "wc3" then
+			wc2x.items.give(side_num, id_str)
+		elseif category == "artifact" then
 			wc2x.placement.queue_artifact(side_num, id)
 		elseif category == "loti" then
 			if loti and loti.item and loti.item.storage then loti.item.storage.add(id) end

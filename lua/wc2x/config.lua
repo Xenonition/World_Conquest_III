@@ -70,6 +70,10 @@ config.shop_slots_per_category = 2
 -- LotI items in the shop (only when LotI is loaded): rolled from this LotI drop group by its weights
 config.loti_shop_group = "drop"
 config.loti_shop_slots = 3
+-- WC3 items in the shop (ADR 0002): how many are offered, and price = base + points x per_point
+config.wc3_shop_item_slots = 3
+config.wc3_item_price_base = 20
+config.wc3_item_price_per_point = 2
 
 -- Permanent upgrade base prices
 config.upgrade_prices = {

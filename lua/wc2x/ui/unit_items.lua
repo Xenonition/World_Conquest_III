@@ -22,17 +22,7 @@ local function unit_name(u)
 	return n ~= "" and n or tostring(wesnoth.unit_types[u.type].name)
 end
 
--- The item card: name, kind, generated effect lines, why it can't be used, flavour.
-function M.card(item, reason)
-	local out = { ui.bold(item.name), ui.color(ui.GOLD, items.kind_label(item)), "" }
-	for _i, l in ipairs(items.describe(item)) do
-		out[#out + 1] = l.good and l.text or ui.color(ui.RED, l.text)
-	end
-	if item.set_bonus then out[#out + 1] = ui.color(ui.BLUE, item.set_bonus) end
-	if reason then out[#out + 1] = "\n" .. ui.color(ui.RED, ui.bold(reason)) end
-	if item.flavour then out[#out + 1] = "\n" .. ui.color(ui.MUTED, "<i>" .. tostring(item.flavour) .. "</i>") end
-	return table.concat(out, "\n")
-end
+function M.card(item, reason) return items.card(item, reason) end
 
 local function attack_line(a)
 	local s = string.format("%s  %d-%d %s", tostring(a.description), a.damage, a.number, a.type)

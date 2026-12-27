@@ -283,6 +283,19 @@ function items.describe(item)
 	return lines
 end
 
+-- The item card shown in every dialog: name, kind, effect lines, why it can't be used, flavour.
+function items.card(item, reason)
+	local ui = wesnoth.dofile("./ui/common.lua")
+	local out = { ui.bold(item.name), ui.color(ui.GOLD, items.kind_label(item)), "" }
+	for _i, l in ipairs(items.describe(item)) do
+		out[#out + 1] = l.good and l.text or ui.color(ui.RED, l.text)
+	end
+	if item.set_bonus then out[#out + 1] = ui.color(ui.BLUE, item.set_bonus) end
+	if reason then out[#out + 1] = "\n" .. ui.color(ui.RED, ui.bold(reason)) end
+	if item.flavour then out[#out + 1] = "\n" .. ui.color(ui.MUTED, "<i>" .. tostring(item.flavour) .. "</i>") end
+	return table.concat(out, "\n")
+end
+
 -------------------------------------------------------------------------------
 -- Using a book, sending items
 -------------------------------------------------------------------------------
