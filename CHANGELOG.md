@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.20.1 — 2026-12-27
 
 - Enemy leaders are harder to assassinate. They are less eager to leave their keep to
   fight, and every enemy leader now always has two of its toughest units guarding it
