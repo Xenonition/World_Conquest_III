@@ -127,12 +127,15 @@ function items.is_magic(a)
 	return a:matches({ range = "ranged", type = items.MAGIC_TYPES, T["or"] { name = items.MAGIC_NAMES } })
 end
 
--- Turns wc3_target into the engine's attack filter, in place. attack: the attuned attack.
-local function expand_target(e, attack)
+-- Turns wc3_target into the engine's attack filter, in place. attack: the attuned attack's name;
+-- attune: the item's attune range ("melee"/"ranged"), so a melee weapon never also reaches a
+-- ranged attack that shares the name (a dagger and thrown daggers both called "dagger")
+local function expand_target(e, attack, attune)
 	local target = e.wc3_target or (e.attuned and "attuned")
 	e.wc3_target, e.attuned = nil, nil
 	if target == "attuned" then
 		e.name = attack
+		if attune == "melee" or attune == "ranged" then e.range = e.range or attune end
 	elseif target == "magic" then
 		e.range, e.type = "ranged", items.MAGIC_TYPES
 		table.insert(e, T["or"] { name = items.MAGIC_NAMES })
@@ -149,9 +152,10 @@ end
 -- attacks never take weapon items.
 function items.attune_targets(u, item)
 	if not item.attune then return nil end
-	local names = {}
+	local names, seen = {}, {}
 	for _i, a in ipairs(u.attacks) do
-		if (item.attune == "any" or a.range == item.attune) and not items.is_magic(a) then
+		if (item.attune == "any" or a.range == item.attune) and not items.is_magic(a) and not seen[a.name] then
+			seen[a.name] = true -- once each: the item reaches every attack of that name (and range)
 			names[#names + 1] = a.name
 		end
 	end
@@ -191,7 +195,7 @@ local function item_object(item, slot, attack)
 		image = item.image,
 	}
 	for eff in wml.child_range(item, "effect") do
-		if items.effect_applies(eff) then table.insert(obj, T.effect(expand_target(wml.clone(eff), attack))) end
+		if items.effect_applies(eff) then table.insert(obj, T.effect(expand_target(wml.clone(eff), attack, item.attune))) end
 	end
 	if items.makes_loyal(item) then
 		table.insert(obj, T.effect { apply_to = "wc2_overlay", add = "misc/loyal-icon.png" })
@@ -262,7 +266,7 @@ function items.refresh_sets(u)
 	for _i, s in ipairs(items.active_sets(items.equipped(u))) do
 		local obj = { wc3_set_bonus = s.item.id, name = s.item.name }
 		for eff in wml.child_range(s.bonus, "effect") do
-			table.insert(obj, T.effect(expand_target(wml.clone(eff), s.attack)))
+			table.insert(obj, T.effect(expand_target(wml.clone(eff), s.attack, s.item.attune)))
 		end
 		u:add_modification("object", obj)
 	end
@@ -380,21 +384,33 @@ local function target_text(eff, item)
 	return tostring(_ "All attacks")
 end
 
--- Names of the specials/abilities in a [set_specials]/[abilities] block, deduplicated.
-local function names_in(block)
-	local out, seen = {}, {}
+-- Names of the specials/abilities in a [set_specials]/[abilities] block, deduplicated, each with
+-- its short stat line when there is one (lua/wc3/ui/short.lua): "regenerates — Heals 8 HP a turn"
+local short_lines
+local function names_in(block, kind)
+	short_lines = short_lines or wesnoth.dofile("./ui/short.lua")
+	local out, seen, at_id = {}, {}, {}
 	for _i, c in ipairs(block or {}) do
 		local cfg = c[2]
 		local n = cfg.name
+		-- a nameless part of a named ability (LotI's Legacy of Kings: a damage aura with a name
+		-- and a resistance aura with the same id, no name): its line joins the named one
+		if (n == nil or tostring(n) == "") and kind and cfg.id and at_id[cfg.id] then
+			local line = short_lines.of(kind, c[1], cfg)
+			if line then out[at_id[cfg.id]] = out[at_id[cfg.id]] .. "; " .. line end
+		end
 		if c[1] == "dummy" and cfg.id == "suck" then n = string.format(tostring(_ "suck %s"), tostring(cfg.suck))
 		elseif c[1] == "dummy" and cfg.id == "spell_suck" then n = string.format(tostring(_ "spell suck %s"), tostring(cfg.suck))
 		elseif c[1] == "dummy" and cfg.id == "devastating_blow" then
 			n = string.format(tostring(_ "%s%% devastating blow"), tostring(cfg.devastating_blow))
 		end
 		n = n and tostring(n)
-		if n and n ~= "" and not seen[n] then
-			seen[n] = true
-			out[#out + 1] = n
+		-- once per name and tag: LotI gives one name to a damage and a resistance aura
+		if n and n ~= "" and not seen[n .. "|" .. c[1]] then
+			seen[n .. "|" .. c[1]] = true
+			local line = kind and short_lines.of(kind, c[1], cfg)
+			out[#out + 1] = line and (n .. " — " .. line) or n
+			if cfg.id then at_id[cfg.id] = #out end
 		end
 	end
 	return out
@@ -422,7 +438,7 @@ function items.describe_effects(container, item)
 					add(n >= 0, _ "%s%s max HP", signed(n), unit)
 				end
 			end
-			if eff.heal_full then add(true, _ "Heals the unit fully") end
+			if eff.heal_full then add(true, _ "Full heal") end
 			if eff.increase then add((pct(eff.increase) or 0) >= 0, _ "%s HP now", signed(pct(eff.increase) or 0)) end
 		elseif a == "movement" and eff.increase then
 			local n = tonumber(eff.increase) or 0
@@ -432,10 +448,10 @@ function items.describe_effects(container, item)
 			add(n >= 0, _ "%s vision", signed(n))
 		elseif a == "wc3_dodge" then
 			local n = tonumber(eff.value) or 0
-			add(n >= 0, _ "Dodge %d%%: enemies hit %d%% less often", n, n)
+			add(n >= 0, _ "Dodge %s%%", signed(n))
 		elseif a == "wc3_armour" then
 			local n = tonumber(eff.value) or 0
-			add(n >= 0, _ "Armour %d%%: %d%% less blade and pierce damage, %d%% less impact", n, n, n // 2)
+			add(n >= 0, _ "Armour: %s%% blade/pierce, %s%% impact resistance", signed(n), signed(n // 2))
 		elseif a == "wc3_resistance" or (a == "resistance" and wml.get_child(eff, "resistance")) then
 			local r = wml.get_child(eff, "resistance") or {}
 			local sign = a == "resistance" and -1 or 1 -- the engine's own values are damage taken
@@ -459,19 +475,19 @@ function items.describe_effects(container, item)
 				if type(k) == "string" then parts[#parts + 1] = string.format("%s %d%%", k, 100 - math.abs(tonumber(v) or 0)) end
 			end
 			table.sort(parts)
-			add(true, _ "Terrain defence at least: %s", table.concat(parts, ", "))
+			add(true, _ "Defence at least: %s", table.concat(parts, ", "))
 		elseif a == "fearless" then
-			add(true, _ "Fearless: fights normally at unfavourable times of day")
+			add(true, _ "Fearless")
 		elseif a == "healthy" then
-			add(true, _ "Healthy: always rest heals, and poison can't bring it below 1 HP")
+			add(true, _ "Healthy")
 		elseif a == "remove_attacks" then
 			add(false, _ "Loses %s", target_text(eff, item):lower())
 		elseif a == "loyal" then
-			if items.effect_applies(eff) then add(true, _ "Loyal: no upkeep") end
+			if items.effect_applies(eff) then add(true, _ "Loyal (no upkeep)") end
 		elseif a == "wc3_penetrate" then
-			add(true, _ "Enemies it attacks: %d%% less %s resistance", tonumber(eff.value) or 0, dname(eff.type))
+			add(true, _ "Enemies it attacks: -%d%% %s resistance", tonumber(eff.value) or 0, dname(eff.type))
 		elseif a == "wc3_merge" then
-			add(true, _ "%s: all strikes merge into one", target_text(eff, item))
+			add(true, _ "%s: strikes merge into 1", target_text(eff, item))
 		elseif a == "attack" then
 			local target = target_text(eff, item)
 			if eff.increase_damage then
@@ -487,8 +503,8 @@ function items.describe_effects(container, item)
 			if eff.set_type then add(true, _ "%s: damage type becomes %s", target, dname(eff.set_type)) end
 			if eff.increase_accuracy then add(true, _ "%s: %s%% accuracy", target, signed(pct(eff.increase_accuracy) or 0)) end
 			if eff.increase_parry then add(true, _ "%s: %s%% parry", target, signed(pct(eff.increase_parry) or 0)) end
-			if eff.defense_weight == 0 then add(false, _ "%s: never used to counter-attack", target) end
-			for _i, n in ipairs(names_in(wml.get_child(eff, "set_specials"))) do
+			if eff.defense_weight == 0 then add(false, _ "%s: never counter-attacks", target) end
+			for _i, n in ipairs(names_in(wml.get_child(eff, "set_specials"), "special")) do
 				add(true, "%s: %s", target, n)
 			end
 			-- WC2 artifacts remove a special before adding it again (remove_specials=backstab +
@@ -505,7 +521,7 @@ function items.describe_effects(container, item)
 			end
 			if #lines == before and eff.set_icon then before = -1 end -- only a new icon
 		elseif a == "new_ability" then
-			for _i, n in ipairs(names_in(wml.get_child(eff, "abilities"))) do
+			for _i, n in ipairs(names_in(wml.get_child(eff, "abilities"), "ability")) do
 				add(true, _ "Ability: %s", n)
 			end
 			if #lines == before then before = -1 end -- hidden helper abilities
@@ -551,16 +567,23 @@ function items.describe_effects(container, item)
 			table.sort(parts)
 			add(true, _ "Movement costs: %s", table.concat(parts, ", "))
 		elseif a == "defense" then
-			local parts = {}
+			local parts, values, count = {}, {}, 0
 			for k, v in pairs(wml.get_child(eff, "defense") or {}) do
 				if type(k) == "string" then
 					local n = tonumber(v) or 0
-					parts[#parts + 1] = eff.replace and string.format("%s %d%%", k, 100 - math.abs(n))
-						or string.format("%s %s%%", k, signed(-n))
+					local shown = eff.replace and string.format("%d%%", 100 - math.abs(n)) or string.format("%s%%", signed(-n))
+					parts[#parts + 1] = k .. " " .. shown
+					values[shown] = true
+					count = count + 1
 				end
 			end
 			table.sort(parts)
-			add(true, _ "Terrain defence: %s", table.concat(parts, ", "))
+			local only = next(values)
+			if count >= 10 and only and next(values, only) == nil then
+				add(true, _ "Defence %s on all terrain", only) -- the same on every terrain
+			else
+				add(true, _ "Terrain defence: %s", table.concat(parts, ", "))
+			end
 		elseif a == "new_advancement" then
 			add(true, _ "Teaches: %s", tostring(eff.description or eff.id or "?"))
 		elseif a == "max_experience" then

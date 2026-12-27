@@ -178,10 +178,19 @@ function M.choose(u, side_num)
 			if #targets == 1 then
 				res.attack = targets[1]
 			else
+				-- one row per target name; an "any" item on two attacks sharing the name reaches both,
+				-- so the row lists both
 				local rows = {}
 				for _i, n in ipairs(targets) do
+					local row
 					for _j, a in ipairs(u.attacks) do
-						if a.name == n then rows[#rows + 1] = { attack = n, icon = a.icon, name = tostring(a.description), sub = attack_line(a) } end
+						if a.name == n and (item.attune == "any" or a.range == item.attune) then
+							if row then row.sub = row.sub .. "\n" .. attack_line(a)
+							else
+								row = { attack = n, icon = a.icon, name = tostring(a.description), sub = attack_line(a) }
+								rows[#rows + 1] = row
+							end
+						end
 					end
 				end
 				local j = ui.pick(string.format(tostring(_ "Which attack takes %s?"), tostring(item.name)), _ "Choose", rows,

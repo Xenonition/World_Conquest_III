@@ -186,4 +186,41 @@ t.run(function()
 	for id, item in pairs(items.catalog()) do scan_new_attacks(item, id) end
 	table.sort(bad)
 	t.check(#bad == 0, "new attacks without damage: " .. table.concat(bad, ", "))
+
+	-- a melee weapon on a unit whose melee and ranged attacks share a name: the choice lists the
+	-- name once, and the item changes only the melee one (it once reached both, and the attack
+	-- choice listed every attack twice)
+	local twin = fresh("Spearman", "t_twin")
+	twin:add_modification("object", { wml.tag.effect { apply_to = "new_attack", name = "spear", description = "thrown spear",
+		type = "pierce", range = "ranged", damage = 5, number = 2 } })
+	twin = wesnoth.units.get("t_twin")
+	local melee_item
+	for _j, id in ipairs(ids) do
+		local it = items.get(id)
+		if it.attune == "melee" and not wml.get_child(it, "filter") then
+			for eff in wml.child_range(it, "effect") do
+				if eff.wc3_target == "attuned" and tostring(eff.increase_damage or ""):match("^%d+$") then melee_item = melee_item or it end
+			end
+		end
+	end
+	if t.check(melee_item, "some melee weapon adds flat damage") then
+		local targets = items.attune_targets(twin, { attune = "any" })
+		t.check(#targets == 2 and targets[1] == "spear" and targets[2] == "javelin", "one choice per attack name, got " .. table.concat(targets, ","))
+		local function ranged_spear(u)
+			for _, a in ipairs(u.attacks) do if a.name == "spear" and a.range == "ranged" then return a.damage end end
+		end
+		local before = ranged_spear(twin)
+		items.equip(twin, melee_item.id, "spear")
+		twin = wesnoth.units.get("t_twin")
+		t.check(ranged_spear(twin) == before, melee_item.id .. " leaves the ranged spear alone: " .. before .. " -> " .. ranged_spear(twin))
+	end
+	twin:erase()
+
+	-- cards say what a special or ability does, in numbers (the invest and shop lists show cards)
+	local said
+	for _j, id in ipairs(ids) do
+		local card = tostring(items.card(items.get(id)))
+		if card:find("backstab — Offense: ×2 damage", 1, true) then said = id break end
+	end
+	t.check(said, "an item card explains backstab in numbers")
 end)
