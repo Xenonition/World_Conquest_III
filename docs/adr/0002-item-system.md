@@ -1,0 +1,81 @@
+# ADR 0002: WC3 item system
+
+- **Status:** draft (2026-12-27), decisions so far from William; open questions at the end
+- **Bead:** `workplan-wc3-loti-fork` (phases 3–4 of ADR 0001)
+
+## Context
+
+WC3 runs two item systems: WC2/WC3 artifacts (permanent `[object]`s, referenced by index from
+saves) and LotI's equipment (about 470 items, 25+ slot types, shared storage, gems and
+crafting, drops). Problems William wants solved:
+
+1. **Unfair slots.** LotI derives a unit's slots from its attack names
+   (`loti.util.list_equippable_sorts`, `loti/lua/main.lua`), plus hard-coded unit lists; some
+   strong items are slot-specific, so some units get much more out of items than others.
+2. **Effects lost.** LotI item effects disappear at scenario start on units that also have a
+   WC2 item. Likely cause (unreproduced): WC2 artifact pickup and training call
+   `unit:transform`, a native rebuild that drops LotI's custom stats, and LotI's
+   `updated=yes` flag (never cleared) stops its stat builder re-running.
+3. **Two systems, many rules.** One item system with simple rules plays better.
+4. **Hidden rules.** LotI items have effects and interactions players only find out by trying
+   them.
+5. **Crafting built for a 200-scenario campaign.** Gems and recipes don't fit 5 maps.
+
+LotI's stat builder (`wesnoth.update_stats`, `loti/lua/stats.lua`) is the root of 2 and part
+of 4: it recreates every unit on placement, level-up and equip, and is the only thing that
+understands LotI's own item keys (`defence`, `dodge`, `magic`, weapon-class bonuses,
+penetration). LotI item data has no tier field: only drop weights in three drop groups, gem
+costs (49 items), set bonuses (`[latent]`, 181), and difficulty-scaled values (`QUANTITY`,
+125 uses).
+
+## Decisions
+
+1. **One item system, WC3's own** (ADR 0001). WC2/WC3 artifacts and LotI items are ported
+   into it as data; items get stable string ids, not list positions.
+2. **Engine-native effects, no stat builder.** An equipped item is an `[object]` with standard
+   effects (plus WC3 weapon specials/abilities where needed), added with `add_modification`
+   and removed with `remove_modifications`. LotI's stat builder is replaced; its non-item jobs
+   (legacy assignment, the "geared" trait, AMLA gating, LotI's own effect types such as
+   `bonus_attack`, `new_advancement`, `loyal`) move to dedicated hooks.
+3. **Slots = unit level, capped at 4.** Any item goes in any slot. A weapon-type effect is
+   attuned to one of the unit's attacks when equipped, so every unit can use every item.
+4. **No swapping.** An equipped item stays on its unit. Equipping into a full unit replaces an
+   item of the player's choice, and the replaced item is destroyed. Reason: building a strong
+   unit should cost commitment, and items can't be cycled to whichever unit fights next.
+5. **Death destroys the unit's items.**
+6. **One inventory (stash) per player**, held in side variables. Players can transfer items
+   between inventories (synced through `wesnoth.sync.evaluate_single`).
+7. **Deliveries go to the inventory:** invest, shop, caravans, bonus points. Ground items left
+   at victory go to the inventory of the player who made the kill. This retires most artifact
+   delivery in `placement.lua`, the item owner tracking and next-map delivery
+   (`item_carryover.lua`), LotI's victory collection, and the `$enemy_sides` /
+   `dropping_side` / AI item-pick workarounds.
+8. **Effect types and generated text.** The audit catalogues every effect used by LotI items
+   and WC2/WC3 artifacts and reduces them to a fixed list of effect types, each with one
+   written rule. Items are defined only from effect types; descriptions are generated from
+   them, so no item has an unwritten effect.
+9. **Shown in two places:** the item card in the inventory dialog (generated description,
+   the unit's stats before and after), and two new Wocopedia pages, *Items* and *Effects*,
+   generated at runtime like its existing artifacts page
+   (`lua/game_mechanics/wocopedia/help.lua`).
+10. **Points, not tiers.** Each effect type has a point cost; an item's value is the sum, scored
+    freely during the audit. Points drive:
+    - drop tables and the shop (a lever on how fast players get stronger, per map);
+    - the blacksmith, if built: salvaging an item rerolls it into a random item worth the
+      salvaged item's points minus X;
+    - adaptive difficulty: a unit's item points feed the strength score used to scale the
+      final boss and enemies (today's key-unit score in DESIGN.md, *Final boss*).
+11. **No gems.** Gem drops and gem crafting are removed.
+
+## Open
+
+- **Slot cap:** William wrote "cap slots at 0"; this draft reads it as level 0 units get no
+  slots, with slots capped at 4 from level 4. Confirm.
+- **Blacksmith:** whether it exists, how it is unlocked (a keep upgrade, a WC3 permanent
+  upgrade), and X.
+- **Transfers:** any time, or only between maps; any limits.
+- **Enemies:** which enemies carry items, and whether they drop them.
+- **Item list:** how many items survive the audit, and what happens to set bonuses and
+  difficulty-scaled values.
+- **Shop prices** from points.
+- **Migration:** none planned (clean break at the release, ADR 0001).

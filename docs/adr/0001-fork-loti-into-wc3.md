@@ -46,7 +46,8 @@ Running it as a separate add-on has cost us:
 
 ## Phases
 
-Each phase ships as its own release and is played before the next starts.
+Phases are milestones on one branch; William ships them together as one release once all
+are done (decided 2026-12-27).
 
 1. **Lift.** Bring LotI in unchanged (git subtree, own folder), load its units, macros, Lua and
    global events from WC3, block the separate add-on. Done when a game plays the same as
@@ -55,11 +56,12 @@ Each phase ships as its own release and is played before the next starts.
    (`$enemy_sides`), and the zombie `die` echo (which removes WC3's `die` nil guards). The
    three item workarounds (AI item-pick dialog, own-drop pickup, ground items on victory) stay
    until phase 4 replaces LotI's item code.
-3. **Design the item system** (its own ADR: equipment and swapping mechanic, slots, storage,
-   drops, crafting, what replaces gems).
+3. **Design the item system:** ADR 0002.
 4. **Build it and port items.** WC2/WC3 artifacts and LotI items move into it; shop, drops,
    invest, caravans, carryover and boss scoring use it; LotI's item code is removed from the
-   fork.
+   fork. **This includes replacing LotI's stat builder** (`wesnoth.update_stats`,
+   `lua/stats.lua`): items become engine-native effects, and the builder's non-item jobs move
+   to dedicated hooks (see ADR 0002).
 
 ## Consequences
 
@@ -89,10 +91,9 @@ Each phase ships as its own release and is played before the next starts.
   error and keeps the first (`src/units/types.cpp`, 1.18).
 - Still open: whether the add-on server only sends changed files on update (size cost).
 
-## Open for phase 3
+## Notes for phase 4
 
 - LotI's stat rebuild (`wesnoth.update_stats`, `lua/stats.lua`) is not item-only: it also assigns
   legacies, applies advancement (AMLA) effects, loyalty and visuals, and reads every
   modification on the unit. The new item system must either feed it or replace the parts it
-  needs; a full replacement (engine `[object]` / `[remove_object]`, which calls
-  `unit:remove_modifications`, `data/lua/wml/object.lua`) is the likely end state.
+  needs. Decided: replace it (ADR 0002).
