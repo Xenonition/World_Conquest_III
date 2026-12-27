@@ -3,6 +3,7 @@ local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_items
 
 t.run(function()
 	wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_effects.lua")
+	wesnoth.dofile("~add-ons/World_Conquest_III/lua/game_mechanics/effects.lua")
 	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
 	local ids = {}
 	for id in pairs(items.catalog()) do ids[#ids + 1] = id end
@@ -31,7 +32,10 @@ t.run(function()
 			local u = wesnoth.units.create({ type = "Elvish Captain", side = 1, id = "cat_" .. id })
 			u:to_map(5, 5)
 			u = wesnoth.units.get("cat_" .. id)
-			if items.kind(item) == "book" then
+			local reason = items.unusable_reason(u, item)
+			if reason then
+				t.note(id .. " can't go on the test unit: " .. tostring(reason))
+			elseif items.kind(item) == "book" then
 				assert(items.use(u, id))
 			else
 				local targets = items.attune_targets(u, item)

@@ -6,16 +6,16 @@ local ui = wesnoth.dofile("./common.lua")
 
 -- LotI's slots become page groups (the slots themselves are gone: any item fits any slot)
 local GROUP_ORDER = { "melee", "ranged", "legendary_weapon", "armour", "helm", "cloak", "boots",
-	"gauntlets", "amulet", "ring", "legendary_gear", "book", "potion", "other" }
+	"gauntlets", "amulet", "ring", "legendary_gear", "artifact", "book", "potion", "other" }
 local GROUP_NAME = {
 	melee = _ "Melee weapons", ranged = _ "Ranged weapons", legendary_weapon = _ "Legendary weapons",
 	armour = _ "Armour", helm = _ "Helmets", cloak = _ "Cloaks", boots = _ "Boots", gauntlets = _ "Gauntlets",
 	amulet = _ "Amulets", ring = _ "Rings", legendary_gear = _ "Legendary armour", book = _ "Books",
-	potion = _ "Potions", other = _ "Other items",
+	potion = _ "Potions", artifact = _ "World Conquest artifacts", other = _ "Other items",
 }
 local GROUP_OF = { armour = "armour", helm = "helm", cloak = "cloak", boots = "boots", gauntlets = "gauntlets",
 	amulet = "amulet", ring = "ring", weaponword = "legendary_weapon", armourword = "legendary_gear",
-	limited = "book", potion = "potion" }
+	limited = "book", potion = "potion", artifact = "artifact" }
 for _i, s in ipairs({ "sword", "axe", "dagger", "spear", "mace", "staff", "polearm", "exotic", "claws", "essence" }) do
 	GROUP_OF[s] = "melee"
 end

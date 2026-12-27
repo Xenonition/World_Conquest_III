@@ -38,6 +38,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "loti", "utils", "item_list.cfg")
 AUDIT = os.path.join(ROOT, "docs", "item-audit", "items.csv")
 OUT = os.path.join(ROOT, "resources", "data", "wc3_items.cfg")
+ARTIFACTS = os.path.join(ROOT, "resources", "data", "artifacts.cfg")
+# WC2 pickup animations: nothing to animate once items go to the stash
+ARTIFACT_SKIP_MACROS = ("WCT_ANIMATION", "WCT_ANIMATION_RING")
 
 MELEE = {"sword", "axe", "dagger", "spear", "mace", "staff", "polearm", "exotic", "claws", "essence"}
 RANGED = {"bow", "xbow", "knife", "sling", "thunderstick"}
@@ -536,9 +539,56 @@ def main():
         stats["books"] += kind == "book"
         stats["weapons"] += kind == "weapon"
     out.append("#enddef")
+    out += port_artifacts(used, stats)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
     print("wrote", os.path.relpath(OUT, ROOT), stats, "from", len(objs), "LotI objects")
+
+
+def port_artifacts(used, stats):
+    """WC2/WC3 artifacts (resources/data/artifacts.cfg) as WC3 items: their effects as written,
+    wc2_artifact=<index in that list> so WC2 code that hands out artifacts can hand out the item
+    instead, wc2_loyal=yes (WC2's "holding an item makes a unit loyal", kept as a visible effect
+    of these items only). Artifacts players can't get (retired, enemy-only) are left out."""
+    with open(ARTIFACTS, encoding="utf-8") as f:
+        text = f.read()
+    body = text.split("#define WORLD_CONQUEST_TEK_ARTIFACT_DEFINITIONS", 1)[1].split("#enddef", 1)[0]
+    arts = children(parse(resolve_lines(body)), "artifact")
+    points = {}
+    with open(AUDIT, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["source"] == "wc2":
+                points[r["name"]] = float(r["points"])
+    out = ["", "#textdomain wesnoth-wc", "",
+           "# WC2/WC3 artifacts, from resources/data/artifacts.cfg (same generator).",
+           "#define WC3_ARTIFACT_ITEM_DEFINITIONS"]
+    for index, art in enumerate(arts, 1):
+        a = attrs(art)
+        na = set(clean(a.get("not_available", "")).split(","))
+        if "player" in na or "retired" in na:
+            continue
+        nm = clean(a["name"])
+        iid = slug(nm)
+        if iid in used:
+            sys.exit("artifact id collides with a LotI item: " + iid)
+        used[iid] = nm
+        lines = ["\t[item]", "\t\tid=" + iid, "\t\tname=" + tstr(a["name"]), "\t\timage=" + clean(a["icon"]),
+                 "\t\tpoints=" + fmt(points.get(nm, 0)), "\t\tkind=gear", "\t\twc2_artifact=%d" % index,
+                 "\t\twc2_loyal=yes", "\t\tloti_sort=artifact", "\t\tdrop_weight=1"]
+        if "info" in a:
+            lines.append("\t\tflavour=" + tstr(a["info"]))
+        for e in art["entries"]:
+            if e[0] == "node" and e[1]["tag"] in ("effect", "filter"):
+                lines += reindent(e[1]["lines"], 2)
+            elif e[0] == "macro" and e[1].strip("{}").split()[0] not in ARTIFACT_SKIP_MACROS:
+                lines.append("\t\t" + e[1])
+            elif e[0] == "node":
+                sys.exit("%s: unhandled child [%s]" % (iid, e[1]["tag"]))
+        lines.append("\t[/item]")
+        out += lines
+        stats["artifacts"] = stats.get("artifacts", 0) + 1
+    out.append("#enddef")
+    return out
 
 
 if __name__ == "__main__":

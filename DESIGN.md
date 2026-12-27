@@ -535,6 +535,17 @@ So far:
   - `[on_equip]` WML runs with the unit in `$armed`, as in LotI; its LotI text
     (`on_equip_text`) shows when the effects alone say nothing.
   - `drop_weight` 0 (LotI's scripted rewards) keeps an item out of the shop and the forge.
+  - **WC2/WC3 artifacts** (`resources/data/artifacts.cfg`) are ported too, 40 of 45 (not the
+    retired or enemy-only ones), as `WC3_ARTIFACT_ITEM_DEFINITIONS`: effects and `[filter]`
+    as written, `wc2_artifact=<index>`, and `wc2_loyal=yes`, WC2's "holding an item makes a
+    unit loyal" kept as a shown effect of these items (off with the game's items-make-loyal
+    option). `items.by_artifact(index)` maps back.
+- **Artifact routing** (`lua/game_mechanics/artifacts.lua`): every WC2 path that hands a
+  player an artifact (invest, bonus points, caravans, hoards, the shop's artifact offers,
+  next-map delivery) goes through `place_item` or `give_item`, which now put the WC3 item in
+  the player's stash. Inside a die event the item goes on the ground instead (an enemy
+  carrying an artifact drops the WC3 item for its killer). Enemies still get artifacts as
+  `[object]`s; their design is open (ADR 0002). WC2's own Wocopedia artifact page is gone.
 - **Drops** (`lua/wc3/item_drops.lua`, replacing LotI's `DROPS`, which also fired for
   players' units): an enemy unit that dies drops an item `config.wc3_drop_chance` % of the
   time (5, LotI's rate), enemy leaders always; weighted by `drop_weight`, rolled in the

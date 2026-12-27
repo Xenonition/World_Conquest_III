@@ -40,6 +40,19 @@ function items.get(id)
 	return items.catalog()[id]
 end
 
+-- The WC3 item ported from WC2 artifact number `index` (resources/data/artifacts.cfg), or nil
+-- (retired and enemy-only artifacts have none).
+local by_artifact
+function items.by_artifact(index)
+	if not by_artifact then
+		by_artifact = {}
+		for id, item in pairs(items.catalog()) do
+			if item.wc2_artifact then by_artifact[tonumber(item.wc2_artifact)] = id end
+		end
+	end
+	return by_artifact[tonumber(index)]
+end
+
 -------------------------------------------------------------------------------
 -- Stash
 -------------------------------------------------------------------------------
@@ -147,8 +160,12 @@ end
 
 -- nil if the unit can use the item, else the reason it can't (shown in the equip dialog).
 function items.unusable_reason(u, item)
-	if items.slots(u) == 0 then
+	if items.slots(u) == 0 and items.kind(item) ~= "book" then
 		return _ "Level 0 units can't carry items."
+	end
+	local filter = wml.get_child(item, "filter")
+	if filter and not u:matches(filter) then
+		return _ "This unit can't use it."
 	end
 	local targets = items.attune_targets(u, item)
 	if targets and #targets == 0 then
@@ -174,7 +191,14 @@ local function item_object(item, slot, attack)
 	for eff in wml.child_range(item, "effect") do
 		table.insert(obj, T.effect(expand_target(wml.clone(eff), attack)))
 	end
+	if items.makes_loyal(item) then table.insert(obj, T.effect { apply_to = "loyal" }) end
 	return obj
+end
+
+-- WC2's rule, kept for the items ported from its artifacts: their holder is loyal (no upkeep),
+-- unless the game's "items make units loyal" option is off.
+function items.makes_loyal(item)
+	return item.wc2_loyal and wml.variables["wc2_config_items_make_loyal"] ~= false
 end
 
 -- Runs an item's [on_equip] WML with the unit stored in $armed (LotI's convention, e.g. a
@@ -407,6 +431,26 @@ function items.describe_effects(container, item)
 					add(n >= 0, _ "%s%% %s resistance", signed(n), dname(t))
 				end
 			end
+		elseif a == "wc2_min_resistance" then
+			local r = wml.get_child(eff, "resistance") or {}
+			for _i, t in ipairs(DTYPE_ORDER) do
+				if tonumber(r[t]) then add(true, _ "%s resistance at least %d%%", dname(t), 100 - tonumber(r[t])) end
+			end
+		elseif a == "wc2_min_defense" then
+			local parts = {}
+			for k, v in pairs(wml.get_child(eff, "defense") or {}) do
+				if type(k) == "string" then parts[#parts + 1] = string.format("%s %d%%", k, 100 - math.abs(tonumber(v) or 0)) end
+			end
+			table.sort(parts)
+			add(true, _ "Terrain defence at least: %s", table.concat(parts, ", "))
+		elseif a == "fearless" then
+			add(true, _ "Fearless: fights normally at unfavourable times of day")
+		elseif a == "healthy" then
+			add(true, _ "Healthy: always rest heals, and poison can't bring it below 1 HP")
+		elseif a == "remove_attacks" then
+			add(false, _ "Loses %s", target_text(eff, item):lower())
+		elseif a == "loyal" then
+			add(true, _ "Loyal: no upkeep")
 		elseif a == "wc3_penetrate" then
 			add(true, _ "Enemies it attacks: %d%% less %s resistance", tonumber(eff.value) or 0, dname(eff.type))
 		elseif a == "wc3_merge" then
@@ -492,6 +536,7 @@ end
 
 function items.describe(item)
 	local lines = items.describe_effects(item, item)
+	if items.makes_loyal(item) then lines[#lines + 1] = { text = tostring(_ "Loyal: no upkeep"), good = true } end
 	-- an [on_equip] script can't be put in words: the port keeps LotI's own text for it
 	if #lines == 0 and item.on_equip_text then lines[1] = { text = tostring(item.on_equip_text), good = true } end
 	return lines

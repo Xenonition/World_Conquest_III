@@ -115,7 +115,7 @@ local function is_key_unit(u)
 	end
 	local mods = wml.get_child(u.__cfg, "modifications")
 	for _, obj in ipairs(mods and wml.child_array(mods, "object") or {}) do
-		if obj.wc2_atrifact_id or obj.sort then return true end
+		if obj.wc2_atrifact_id or obj.sort or obj.wc3_item then return true end
 	end
 	return false
 end

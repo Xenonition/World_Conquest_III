@@ -33,14 +33,13 @@ function wesnoth.wml_actions.wc2_show_wocopedia(cfg)
 			_ "<b>Training</b>\n" ..
 			_ "Every time you recruit a new unit, your training levels will be applied. If a unit gains training benefits, you can see them with the trait \"trained\". Each unit’s chance of gaining training benefits is independent of another’s.\n\n" ..
 			_ "<b>Upkeep</b>\n" ..
-			_ "Units with the <b>heroic</b> trait or holding any magic <b>item</b> have free upkeep.\n\n" ..
+			_ "Units with the <b>heroic</b> trait or wearing a World Conquest <b>artifact</b> have free upkeep.\n\n" ..
 			_ "<b>Bonus Points</b>\n" ..
 			_ "In every scenario the game generates as many bonus points on the map as there are players in the game, the bonus points can be picked up by player units and either contain artifacts, loyal units, or training.\n\n" ..
 			_ "<b>Army discipline</b>\n" ..
 			_ "At scenarios 1 to 3, for each training level players already own, trainers found have 2% to 4% chance to become advanced trainers (provide 2 levels). Becomes irrelevant from scenario 4 onwards because all trainers will always be advanced.\n\n" ..
 			""
 		local str_cat_training, str_des_training = help_page_text( _ "Training", _ "Training improves newly recruited units, it has no effect on already recruited units. The following list shows all available training, the training you currently have is marked in green.")
-		local str_cat_items, str_des_items = help_page_text( _ "Items", _ "Items can be given to units to make them stronger. You can get items in three ways: 1) By choosing an item as your starting bonus; 2) By finding it on a map in a bonus point; 3) By dropping from enemies in later scenarios. Note, however, that not all units can pick up all items.")
 		local str_cat_era, str_des_era = help_page_text( _ "Factions" , _ "The World Conquest era consists of factions that are built from pairs of mainline factions. One faction will have a healer available (Drakes, Dunefolk, Rebels and Loyalists) and one will not (Orcs, Dwarves and Undead). The recruit list is also organized in pairs so that sometimes you will have to recruit a different unit before you can recruit the units that you want. The available heroes, deserters, and random leaders also depend on your factions; the items you can get do not depend on the faction you choose.")
 		local str_cat_settings = _ "Settings"
 
@@ -176,35 +175,7 @@ function wesnoth.wml_actions.wc2_show_wocopedia(cfg)
 			end
 		end
 
-		if show_help_artifacts then
-			local str_not_for_enemies = _ " (not available for enemies)"
-			local str_not_for_players = _ " (not available for players)"
-
-			local node, page = root_node:add_help_page {
-				title = str_cat_items,
-				page_type = "artifacts",
-			}
-
-			page.desc.marked_up_text = str_des_items
-
-			for i, artifact in ipairs(wc2_artifacts.get_artifact_list()) do
-				local artifact_icon = artifact.icon or ""
-				local artifact_name = artifact.name or ""
-				local artifact_desc = artifact.description or ""
-				local not_available = stringx.map_split(artifact.not_available or "")
-
-				if not_available.player then
-					artifact_name = artifact_name .. str_not_for_players
-				end
-				if not_available.enemy then
-					artifact_name = artifact_name .. str_not_for_enemies
-				end
-
-				local page_element = page.treeview_artifacts:add_item_of_type("artifact")
-				page_element.image.label = artifact_icon
-				page_element.label_name.label = artifact_name .. "\n" .. artifact_desc
-			end
-		end
+		-- (WC2's own artifact page is gone: artifacts are WC3 items now, listed above)
 
 		if show_help_settings then
 			local node, page = root_node:add_help_page {

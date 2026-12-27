@@ -34,6 +34,9 @@
   magic bonuses only touch them. Matching items still give set bonuses. The nine strongest
   items were toned down, and the 17 items that existed twice are now one each. Devastating
   blow, which never worked in LotI's era, now works.
+- World Conquest's artifacts are new-style items too: invest, bonus points, caravans, hoards
+  and the shop put them in your stash, and you equip them like any item. Each still makes
+  its holder loyal. An enemy carrying one drops it when it dies.
 - Enemies drop the new items (5% of enemy units, every enemy leader, as LotI did). Step on
   one to pick it up into your stash; right-click it to see what it does. Items still on the
   ground at victory go to the player who made the kill. Your own units no longer drop

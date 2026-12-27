@@ -32,12 +32,29 @@ function artifacts.get_artifact_list()
 end
 
 
+-- WC3 (0.21, ADR 0002 decision 7): artifacts reach players as the WC3 items ported from
+-- them (tools/item_port.py), in the player's stash. A die event drops the item on the ground
+-- instead, for the killer to pick up. Enemies still carry artifacts as [object]s (give_item).
+local function wc3_item_of(index)
+	local w = rawget(_G, "wc3")
+	return w and w.items and w.items.by_artifact(index)
+end
+
+local function in_die_event()
+	local ec = wesnoth.current.event_context
+	return ec and ec.name == "die"
+end
+
 function artifacts.drop_message(index)
 	local aftifact_data = artifacts.get_artifact(index)
+	local where = ""
+	if wc3_item_of(index) and not in_die_event() then
+		where = "\n\n" .. tostring(_ "It goes to your stash: equip it from a unit's Items menu.")
+	end
 	wesnoth.wml_actions.message {
 		speaker = "narrator",
 		caption = aftifact_data.name,
-		message = aftifact_data.info .. "\n" .. wc2_color.bonus_text(aftifact_data.description),
+		message = aftifact_data.info .. "\n" .. wc2_color.bonus_text(aftifact_data.description) .. where,
 		image = aftifact_data.icon,
 	}
 end
@@ -64,6 +81,19 @@ end
 -- @a owner (optional) is the side that gets it back if it is still on the ground at victory.
 -- can be used from the bug console as `lua wc2_artifacts.place_item(30,20,1)`
 function artifacts.place_item(x, y, index, owner)
+	local id = wc3_item_of(index)
+	if id then
+		owner = owner or default_item_owner()
+		if not in_die_event() and owner and wc2_scenario.is_human_side(owner) then
+			wc3.items.give(owner, id)
+			wesnoth.interface.float_label(x, y, string.format(tostring(_ "%s: to your stash"), tostring(wc3.items.get(id).name)), "224,189,106")
+		else
+			wc3.item_drops.place(x, y, id, owner)
+		end
+		return
+	elseif rawget(_G, "wc3") and wc3.items and in_die_event() then
+		return -- an enemy-only artifact: players can't have it
+	end
 	wesnoth.wml_actions.item {
 		x = x,
 		y = y,
@@ -75,6 +105,14 @@ end
 
 -- give te item with id @a index to unit @a unit, set @a visualize=true, to show the item pickup animation.
 function artifacts.give_item(unit, index, visualize)
+	if wc2_scenario.is_human_side(unit.side) and wc3_item_of(index) then
+		local id = wc3_item_of(index)
+		wc3.items.give(unit.side, id)
+		if unit.x and unit.x > 0 then
+			wesnoth.interface.float_label(unit.x, unit.y, string.format(tostring(_ "%s: to your stash"), tostring(wc3.items.get(id).name)), "224,189,106")
+		end
+		return
+	end
 	local aftifact_data = artifacts.get_artifact(index)
 	if visualize then
 		-- play visual/sound effects if item have any
