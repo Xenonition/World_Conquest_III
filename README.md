@@ -36,9 +36,7 @@ and buffs, and a final boss. 1–4 players, five random maps.
   dragon whose aura burns everyone beside it, or a Usurper shielded by his lieutenants. Its
   army grows with your roster, and it and its escorts get stronger to match your best units
   and the difficulty.
-- **Four new factions:** The Coil, Monsters, The Rainbow (a unit from every faction,
-  including Peasants, Walking Corpses and Skeleton Riders as recruits) and The Outriders (a
-  mobile faction of riders, flyers and skirmishers).
+- **The Outriders:** a mobile faction of riders, flyers and skirmishers.
 - **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
   special, training and shrine buff, with clickable related entries.
 - **The Wildcard:** a faction whose 16 recruits are rolled at campaign start, two per role

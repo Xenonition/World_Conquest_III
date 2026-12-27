@@ -7,6 +7,8 @@
   other faction's level 0-1 recruits, so every run plays differently and always has a
   healer. The leader is any faction's leader; heroes come from every faction. The
   WoCopedia's Factions entry shows your roll.
+- The Rainbow is removed; The Wildcard replaces it. A campaign already started with it
+  plays on, but its recruit-info dialog no longer knows the faction.
 
 ## 0.21.0 — 2026-12-27
 

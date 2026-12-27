@@ -457,19 +457,14 @@ the files swaps the art without code changes.
 
 ### Factions
 
-WC2's era plus four WC3 factions built from base-game units: **The Coil**
-(naga/saurian/merfolk), **Monsters** (beasts), **The Rainbow** and **The Outriders**. The Rainbow follows WC2's
-rules but, like WC2's Empire, mixes every faction and has its own hero lists
-(`Rainbow_commanders/heroes/deserters` in `era/campaign/heroes.cfg`). Its pairs are
-cross-faction roles: healers (Elvish Shaman / Dune Herbalist), birds (Raven / Falcon), riders
-(Skeleton Rider / Gryphon Rider), levies (Walking Corpse / Peasant), casters (Mage / Dark
-Adept), tanks (Heavy Infantryman / Troll Whelp), firepower (Drake Burner / Elvish
-Archer) and infantry (Dwarvish Fighter / Dune Soldier): eight pairs where WC2 factions have
-six or seven, which nothing in the code limits. Peasant and Walking Corpse are otherwise only WC2 heroes, and Skeleton Rider isn't
-available at all; level-0 pairs are kept to two because every recruit gets the faction's
-training regardless of cost. Magnoshutadt and The Swarm were removed in
-0.15.0. A save that used them still plays (pairs and hero lists live in side variables) but
-loses the faction lookup, e.g. the recruit-info dialog.
+WC2's era plus two WC3 factions built from base-game units: **The Outriders** and **The
+Wildcard** (below). Eight pairs, where WC2 factions have six or seven, is fine: nothing in
+the code limits it. `era/factions/` also still defines **The Coil** (naga/saurian/merfolk)
+and **Monsters** (beasts), but they have been out of the era since the gacha release
+(`a209559`). Removed factions: Magnoshutadt and The Swarm (0.15.0), The Rainbow (0.22.0,
+replaced by The Wildcard; its every-faction hero lists live on as `Wildcard_*`). A save that
+used a removed faction still plays (pairs and hero lists live in side variables) but loses
+the faction lookup, e.g. the recruit-info dialog.
 
 **The Outriders** (`era/factions/The_Outriders.cfg`, 0.18.0) is the mobile faction: eleven
 of its sixteen recruits move 7 or more. Pairs: skirmish (Cavalryman / Wolf Rider), ranged
