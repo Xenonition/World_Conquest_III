@@ -84,11 +84,28 @@ costs (49 items), set bonuses (`[latent]`, 181), and difficulty-scaled values (`
     - An item the unit can't use (e.g. ranged-only on a unit with no ranged attack) can still
       be picked up; the equip dialog shows it as unusable for that unit instead of a pickup
       filter.
+    - LotI's "magic" attacks (ranged fire/cold/arcane/lightning, plus a list of attack
+      names) get only the `magic` bonus, never `damage` or an item's specials. In WC3 every
+      effect states its target, so this becomes visible, not a hidden exception.
+
+Decided at the audit review (2026-12-27), from `docs/item-audit/`:
+
+16. **The audit's point costs are accepted** as the scale (anchors in the audit README).
+    An item is scored for the unit it suits: the best of a fighter, mage and support profile.
+17. **Cap at 60 points.** The nine items above it are toned down when ported, with the
+    changes listed in the audit README. Reason: points drive the blacksmith reroll and
+    adaptive difficulty, so outliers distort both.
+18. **Every item is kept** for the first build; drop weights control what appears. Removing
+    items is cheap later, and play shows which ones confuse players.
+19. **Non-equipment items:**
+    - the 49 gem-crafted *word* items (`weaponword`, `armourword`) become regular top-end
+      items: drops and blacksmith results, no recipe;
+    - books (`limited`, 24) stay one-use and permanent, and don't take a slot;
+    - potions (21) stay as shop and drop consumables;
+    - gems are removed (decision 11); gold piles become plain gold drops.
 
 ## Open
 
-- **Audit first** (`docs/item-audit/`): every item is catalogued and scored; which items
-  stay is decided from it.
 - **Enemies:** which enemies carry items and whether they drop them, designed after the
   core system and the audit.
 - **X** for the blacksmith reroll, and the blacksmith's price.

@@ -8,9 +8,9 @@ Counts are items using the effect. Costs are first-pass points per unit of value
 | Key | Items | Rule | Cost (weapon / other) | Examples |
 |---|---|---|---|---|
 | `defence` | 161 | Multiplies blade and pierce damage taken by (100-X)%, impact by (100-X/2)%; resistances are capped at 80%. | 0.6 / 0.6 | Ancient Armour, Ancient Armour of the Power of the Ancients, Apricity |
-| `damage` | 152 | Weapon item: +X% damage on the unit's attacks of that weapon class. Other items: +X% damage on all attacks. | 0.5 / 1.0 | Aevyn's Wrath, Amulet of Twilight, Ancient Armour of the Power of the Ancients |
+| `damage` | 152 | Weapon item: +X% damage on the unit's attacks of that weapon class. Other items: +X% damage on all attacks except magic attacks. | 0.5 / 1.0 | Aevyn's Wrath, Amulet of Twilight, Ancient Armour of the Power of the Ancients |
 | `fire_resist` | 87 | +X% fire resistance (added; capped: physical 80%, fire/cold 90%, arcane 70%). | 0.2 / 0.2 | Amulet of Reason, Amulet of Shiva, Amulet of Twilight |
-| `magic` | 86 | +X% damage on 'magic' attacks: ranged fire/cold/arcane/lightning attacks, or attacks on a hard-coded name list. | 0.5 / 0.5 | Absence of Purpose and Meaning, Amulet of Shiva, Amulet of Twilight |
+| `magic` | 86 | +X% damage on 'magic' attacks: ranged fire/cold/arcane/lightning attacks, or attacks on a hard-coded name list. Magic attacks get no `damage` bonus and no item specials. | 0.5 / 0.5 | Absence of Purpose and Meaning, Amulet of Shiva, Amulet of Twilight |
 | `arcane_resist` | 85 | +X% arcane resistance (added; capped: physical 80%, fire/cold 90%, arcane 70%). | 0.2 / 0.2 | Amulet of Lich's Bane, Amulet of Reason, Amulet of the Last Guide |
 | `attacks` | 84 | Weapon item: +X% strikes on that weapon class. Other items: +X strikes (flat) on all attacks. | 0.5 / 15.0 | Amulet of the Last Guide, Anger, Axe of Perun |
 | `cold_resist` | 76 | +X% cold resistance (added; capped: physical 80%, fire/cold 90%, arcane 70%). | 0.2 / 0.2 | Amulet of Lich's Bane, Amulet of Reason, Amulet of Shiva |
@@ -76,167 +76,167 @@ Counts are items using the effect. Costs are first-pass points per unit of value
 |---|---|---|---|
 | poison: poison | 19 | 8 | Acantha's Cloak, Black Widow, Dagger of Shielding |
 | slow: slow | 11 | 8 | Axe of Perun, Cunctator's sword, Doombringer |
-| damage: chaotic loti | 11 | 5 | Sceptre of Antipater, The Nightreaver, Tormentor of Light |
+| damage: chaotic loti | 11 | 2 | Sceptre of Antipater, The Nightreaver, Tormentor of Light |
 | chance_to_hit: marksman | 10 | 10 | Black Raptor, Bow of the Cantor, Chu-ko-nu |
-| damage: lawful loti | 8 | 5 | Heathenbasher, Holy Sword, Wrath of the Pagan |
+| damage: lawful loti | 8 | 2 | Heathenbasher, Holy Sword, Wrath of the Pagan |
 | damage: charge | 8 | 5 | Cruel spike, Dugi's Wrath, Lilith's Precious |
-| attacks: anger_loti | 7 | 6 | Aevyn's Wrath, Anger, Gvødgührvoḧzzorghkuz |
-| damage: backstab | 6 | 6 | Assassin’s ring, Cloak of the Assassin leader, Dagger of Surprises |
-| damage: horrid_loti | 6 | 6 | Aevyn's Wrath, Cursed Memories, Horrid Ice Armour |
-| dummy: horrid_loti_dummy | 6 | 8 | Aevyn's Wrath, Cursed Memories, Horrid Ice Armour |
-| plague: plague | 5 | 5 | Cloak of Koschei, Forbidden grimoire, The Black Ring |
+| attacks: anger_loti | 7 | 8 | Aevyn's Wrath, Anger, Gvødgührvoḧzzorghkuz |
+| damage: backstab | 6 | 8 | Assassin’s ring, Cloak of the Assassin leader, Dagger of Surprises |
+| damage: horrid_loti | 6 | 8 | Aevyn's Wrath, Cursed Memories, Horrid Ice Armour |
+| dummy: horrid_loti_dummy | 6 | 0 | Aevyn's Wrath, Cursed Memories, Horrid Ice Armour |
+| plague: plague | 5 | 4 | Cloak of Koschei, Forbidden grimoire, The Black Ring |
 | drains: drains | 5 | 8 | Blood ring, Bloodsucker's Potion, Cursed symbol of life |
-| damage: leeches_loti | 5 | 6 | Dugi's Wrath, Eidolon's Sword, Godsmasher |
-| dummy: mayhem_loti | 4 | 8 | Jawbreaker, Organ Grinder, Spineripper |
-| damage: unholybane_loti | 3 | 6 | Eidolon's Sword, Holy potion, Path of Perpetual Torment |
+| damage: leeches_loti | 5 | 4 | Dugi's Wrath, Eidolon's Sword, Godsmasher |
+| dummy: mayhem_loti | 4 | 6 | Jawbreaker, Organ Grinder, Spineripper |
+| damage: unholybane_loti | 3 | 5 | Eidolon's Sword, Holy potion, Path of Perpetual Torment |
 | damage: greater backstab loti | 3 | 10 | Nightstalker, Survival of the Cowardliest, The Vile Knife |
 | dummy: pierce_loti | 3 | 8 | Hatred for Men, Heavy Bow, The Impaler |
 | dummy: hit and run loti | 3 | 8 | Cunctator's sword, Guerrilla, The Unrepenting |
-| damage: disintegrate_loti | 2 | 6 | Deathbringer, Doombringer |
-| chance_to_hit: focused_loti | 2 | 8 | Fine bow, Rigor Mortis |
-| damage: cleave_loti | 2 | 6 | Bow of Many Arrows, Hellslash |
+| damage: disintegrate_loti | 2 | 8 | Deathbringer, Doombringer |
+| chance_to_hit: focused_loti | 2 | 12 | Fine bow, Rigor Mortis |
+| damage: cleave_loti | 2 | 12 | Bow of Many Arrows, Hellslash |
 | chance_to_hit: magical | 2 | 10 | Morgenstern, Runic sword |
-| dummy: dazzle_loti | 2 | 8 | Dazzling Ring, Lilith's Old Precious |
-| damage: misanthropia_loti | 2 | 6 | Chaosbringer, Misanthropia |
-| damage: misnania_loti | 2 | 6 | Chaosbringer, Misanthropia |
-| damage: misdryadia_loti | 2 | 6 | Chaosbringer, Forestburner |
-| dummy: mind_raid_loti | 2 | 8 | Bow of Plagiarism, Dominion |
-| dummy: trickery_loti | 2 | 8 | Starbreaker, Stormrend |
-| plague: plague(Revenant) | 2 | 5 | Despicable Heroism |
-| dummy: incinerate_loti | 2 | 8 | Inferno, The Jester |
-| plague: plague(Soulless) | 2 | 5 | The Lesser Lich, Wretched Defiler |
-| damage: knockback_loti | 1 | 6 | Claymore |
-| slow: shockwave_loti | 1 | 8 | Doomsday Machine |
+| dummy: dazzle_loti | 2 | 4 | Dazzling Ring, Lilith's Old Precious |
+| damage: misanthropia_loti | 2 | 5 | Chaosbringer, Misanthropia |
+| damage: misnania_loti | 2 | 3 | Chaosbringer, Misanthropia |
+| damage: misdryadia_loti | 2 | 3 | Chaosbringer, Forestburner |
+| dummy: mind_raid_loti | 2 | 2 | Bow of Plagiarism, Dominion |
+| dummy: trickery_loti | 2 | 5 | Starbreaker, Stormrend |
+| plague: plague(Revenant) | 2 | 6 | Despicable Heroism |
+| dummy: incinerate_loti | 2 | 15 | Inferno, The Jester |
+| plague: plague(Soulless) | 2 | 6 | The Lesser Lich, Wretched Defiler |
+| damage: knockback_loti | 1 | 5 | Claymore |
+| slow: shockwave_loti | 1 | 12 | Doomsday Machine |
 | damage: uber backstab loti | 1 | 14 | Dagger of Sicarii |
-| berserk: lesser berserk loti 2 | 1 | 10 | Mask of Insanity |
-| dummy: extra damage 5 impact loti | 1 | 8 | Explosionlance |
-| damage: explosive slow loti | 1 | 6 | Cunctator's sword |
-| damage: misdraconia_loti | 1 | 6 | Dragonslayer |
-| poison: infect_loti | 1 | 8 | Robes of Filth |
-| chance_to_hit: struggle_loti | 1 | 8 | The Unprecious Ring |
+| berserk: lesser berserk loti 2 | 1 | 6 | Mask of Insanity |
+| dummy: extra damage 5 impact loti | 1 | 6 | Explosionlance |
+| damage: explosive slow loti | 1 | 10 | Cunctator's sword |
+| damage: misdraconia_loti | 1 | 3 | Dragonslayer |
+| poison: infect_loti | 1 | 6 | Robes of Filth |
+| chance_to_hit: struggle_loti | 1 | 6 | The Unprecious Ring |
 | poison: greater infect loti | 1 | 8 | Dead End Road |
-| damage: kamikaze sprint loti | 1 | 6 | Xuanquang's Soul Harvest |
-| damage: soul thrash loti | 1 | 6 | Soul Thrash |
-| plague: plague(Ghost) | 1 | 5 | Spectral Jet |
-| dummy: hose_loti | 1 | 8 | The Humongously Enormous Megaspear |
-| damage: anarchy_loti | 1 | 6 | Fist of Anarchy |
-| dummy: lethargy_loti | 1 | 8 | Organ Grinder |
-| attacks: distant attack loti | 1 | 6 | The Unrepenting |
+| damage: kamikaze sprint loti | 1 | 8 | Xuanquang's Soul Harvest |
+| damage: soul thrash loti | 1 | 5 | Soul Thrash |
+| plague: plague(Ghost) | 1 | 6 | Spectral Jet |
+| dummy: hose_loti | 1 | 20 | The Humongously Enormous Megaspear |
+| damage: anarchy_loti | 1 | 4 | Fist of Anarchy |
+| dummy: lethargy_loti | 1 | 6 | Organ Grinder |
+| attacks: distant attack loti | 1 | 15 | The Unrepenting |
 | damage: lurk_loti | 1 | 6 | The Predator |
-| damage: lord of the flies loti | 1 | 6 | Beelzebub's Hammer |
-| dummy: killjoy_loti | 1 | 8 | Killjoy |
-| dummy: sense of purpose loti | 1 | 8 | Determination |
-| damage: supreme knockback loti | 1 | 6 | Overkill |
-| damage: misorcia_loti | 1 | 6 | Perfection |
-| damage: soul annihilation loti | 1 | 6 | The End of All that Is |
-| damage: explosive_loti | 1 | 6 | Thundering Revenge |
-| berserk: berserk | 1 | 10 | Dugi's Wrath |
-| dummy: cone_loti | 1 | 8 | Bean Shooter |
-| plague: plague(Deathblade) | 1 | 5 | Deathblade Inheritance |
+| damage: lord of the flies loti | 1 | 3 | Beelzebub's Hammer |
+| dummy: killjoy_loti | 1 | 5 | Killjoy |
+| dummy: sense of purpose loti | 1 | 2 | Determination |
+| damage: supreme knockback loti | 1 | 8 | Overkill |
+| damage: misorcia_loti | 1 | 3 | Perfection |
+| damage: soul annihilation loti | 1 | 5 | The End of All that Is |
+| damage: explosive_loti | 1 | 15 | Thundering Revenge |
+| berserk: berserk | 1 | 15 | Dugi's Wrath |
+| dummy: cone_loti | 1 | 15 | Bean Shooter |
+| plague: plague(Deathblade) | 1 | 6 | Deathblade Inheritance |
 | firststrike: firststrike | 1 | 5 | Herald armor |
-| damage_type: arcane_damage | 1 | 8 | Holy water |
-| dummy: wc2_disengage | 1 | 8 | Ring of power |
-| berserk: wct_fury | 1 | 10 | Stormbringer |
-| drains: wc2x_bloodprice | 1 | 8 | Bloodprice Blade |
+| damage_type: arcane_damage | 1 | 4 | Holy water |
+| dummy: wc2_disengage | 1 | 4 | Ring of power |
+| berserk: wct_fury | 1 | 8 | Stormbringer |
+| drains: wc2x_bloodprice | 1 | 10 | Bloodprice Blade |
 | chance_to_hit: wc2x_gamble | 1 | 8 | Gambler’s Die |
-| damage: wc2x_gamble_damage | 1 | 6 | Gambler’s Die |
-| swarm: swarm | 1 | 8 | Hive Crown |
-| stun: stun | 1 | 8 | Thunder Maul |
-| damage: absorb | 1 | 6 | Aegis of the Stubborn |
-| chance_to_hit: deflect | 1 | 8 | Aegis of the Stubborn |
-| chance_to_hit: wc2x_parry | 1 | 8 | Parrying Dagger |
+| damage: wc2x_gamble_damage | 1 | 0 | Gambler’s Die |
+| swarm: swarm | 1 | -3 | Hive Crown |
+| stun: stun | 1 | 5 | Thunder Maul |
+| damage: absorb | 1 | 8 | Aegis of the Stubborn |
+| chance_to_hit: deflect | 1 | 6 | Aegis of the Stubborn |
+| chance_to_hit: wc2x_parry | 1 | 10 | Parrying Dagger |
 
 ## Abilities
 
 | Ability (tag: id) | Uses | Cost | Examples |
 |---|---|---|---|
-| leadership: despair_loti | 14 | 6 | Aevyn's Wrath, Blackened Cloak, Bringer of Fragility |
+| leadership: despair_loti | 14 | 12 | Aevyn's Wrath, Blackened Cloak, Bringer of Fragility |
 | regenerate: regenerates | 11 | 15 | Eidolon's Armour, Path of Perpetual Torment, Potion of Vitality |
-| dummy: absorb_loti | 8 | 8 | Brightslash, Draingloves, Dugi's Ward |
+| dummy: absorb_loti | 8 | 4 | Brightslash, Draingloves, Dugi's Ward |
 | heals: healing | 8 | 8 | Brightslash, Eidolon's Coat, Herald armor |
-| dummy: wrath_loti | 7 | 8 | Dugi's Wrath, Fowleri's Chopper, Liquid Hatred |
+| dummy: wrath_loti | 7 | 6 | Dugi's Wrath, Fowleri's Chopper, Liquid Hatred |
 | skirmisher: skirmisher | 5 | 10 | Chaos, Eidolon's Boots, Elusive Boots |
-| dummy: leech_loti | 5 | 8 | Dying Dreams, Fear Eater, Mask of Famine |
-| heals: - | 5 | 8 | Brightslash, Eidolon's Coat, Herald armor |
+| dummy: leech_loti | 5 | 6 | Dying Dreams, Fear Eater, Mask of Famine |
+| heals: - | 5 | 4 | Brightslash, Eidolon's Coat, Herald armor |
 | dummy: retribution_loti | 4 | 8 | Blood Revenge, Cloak of Burning Retribution, Fowleri's Chopper |
 | illuminates: darkens_loti | 4 | 6 | Dagger of Sicarii, Nightstalker, Tormentor of Light |
-| dummy: dark aura loti | 4 | 8 | Black Widow, Lilith's Old Precious, The Sick Face |
-| hides: nightstalk | 4 | 6 | Dagger of Sicarii, Lesser Potion of Invisibility, Nightstalker |
+| dummy: dark aura loti | 4 | 15 | Black Widow, Lilith's Old Precious, The Sick Face |
+| hides: nightstalk | 4 | 10 | Dagger of Sicarii, Lesser Potion of Invisibility, Nightstalker |
 | illuminates: illumination | 4 | 6 | Heathenbasher, Helmet of Paladins, Herald armor |
-| dummy: penetrate_loti | 4 | 8 | Boots of Fleeing, Deathwhirl, Killhunger |
-| dummy: murderlust_loti | 4 | 8 | Lake of Blood, Morrígan's Slasher, Soul Hunter |
+| dummy: penetrate_loti | 4 | 6 | Boots of Fleeing, Deathwhirl, Killhunger |
+| dummy: murderlust_loti | 4 | 5 | Lake of Blood, Morrígan's Slasher, Soul Hunter |
 | heals: curing | 4 | 10 | Brightslash, Eidolon's Coat, Medicinal herbs |
 | resistance: conviction_loti | 4 | 8 | Bringer of Fragility, Creepy Potion, Misery's Crown |
-| hides: submerge | 4 | 6 | Absence of Purpose and Meaning, Azure pearl, Static Float |
+| hides: submerge | 4 | 4 | Absence of Purpose and Meaning, Azure pearl, Static Float |
 | teleport: teleport | 3 | 8 | Boots of Evanescence, The Key, Winged Axe |
 | resistance: steadfast | 3 | 8 | Adamant armor, Defensive Stance, Guardsman's Leather Armour |
-| dummy: steals_loti | 3 | 8 | Herod's Mithral Armour, Stolen Potion, The Ragtag Misfit |
-| leadership: extra damage aura loti 10 | 3 | 10 | Hatred for Men, Herod's Mithral Armour, Warheart |
-| dummy: thorns_loti | 2 | 8 | Iron Armour of Thorns, Thornsword |
-| periodic_damage_aura: deathaura_loti | 2 | 8 | Ring of Deathaura, Worshipper of Darkness |
+| dummy: steals_loti | 3 | 4 | Herod's Mithral Armour, Stolen Potion, The Ragtag Misfit |
+| leadership: extra damage aura loti 10 | 3 | 8 | Hatred for Men, Herod's Mithral Armour, Warheart |
+| dummy: thorns_loti | 2 | 5 | Iron Armour of Thorns, Thornsword |
+| periodic_damage_aura: deathaura_loti | 2 | 18 | Ring of Deathaura, Worshipper of Darkness |
 | hides: lesser nightstalk loti | 2 | 6 | Nightwalker, Nocturnal Cloak |
 | hides: ambush | 2 | 6 | Woodland Cloak, Zephyr cloak |
-| damage: charge_leadership_loti | 2 | 8 | Dugi's Wrath, Hell Warlord's Armour |
-| poison: poison_leadership_loti | 2 | 8 | Demon Core, The Sick Face |
-| dummy: evisceration_loti | 2 | 8 | Corpsegrinder, The Grim Butcher |
-| regenerate: regenerates loti 16 | 2 | 15 | Brightslash, Lilith's Other Old Precious |
-| leadership: antisocial | 2 | 10 | Cunctator's Armour, Mystic Armour of the Untouchable |
-| resistance: shield_loti | 2 | 8 | Cunctator's Armour, Iron Armour of the Friendly General |
-| dummy: tax collector loti | 2 | 8 | Taxes |
-| leadership: extra damage aura loti 25 | 2 | 10 | The Art of War, The Disease and the Cure |
-| resistance: antimagic_loti | 2 | 8 | Mask of the Demiurge, Shadows of Deception |
-| dummy: triggerable_loti | 2 | 8 | Grim Trigger, The Fighting Bull |
-| illuminates: darkness | 2 | 6 | Herald armor, Terror disguise |
-| heals: unholybane_loti_16 | 1 | 8 | Holy Sword |
-| dummy: freezing_loti | 1 | 8 | Frozen Locket |
-| dummy: unholy hunger loti | 1 | 8 | Foul Potion |
-| leadership: royalty | 1 | 10 | Royal Diadem |
-| resistance: royalty | 1 | 8 | Royal Diadem |
-| hides: twilightstalk_loti | 1 | 6 | Morgenstern |
-| leadership: aura of power | 1 | 10 | Colossally Colossal Arch-Devilish Blade of Universal Annihilation |
-| resistance: aura of power | 1 | 8 | Colossally Colossal Arch-Devilish Blade of Universal Annihilation |
-| firststrike: firststrike_leadership_loti | 1 | 6 | Zealous Axe |
-| damage: backstab_leadership_loti | 1 | 8 | Cloak of the Assassin leader |
-| chance_to_hit: marksman_leadership_loti | 1 | 8 | Bow of the Cantor |
-| drains: drain_leadership_loti | 1 | 8 | Dagger of Craving |
-| resistance: unyielding_loti | 1 | 8 | Greater Guardsman's Leather Armour |
-| heals: healing_loti_40 | 1 | 8 | Precious Eagle Cactus Fruit |
-| dummy: northfrost aura loti | 1 | 8 | Potion of the Northern Winds |
-| dummy: hate speech loti | 1 | 8 | Preacher of Hatred |
-| regenerate: regenerates loti 24 | 1 | 15 | False Paradise |
-| dummy: mockery_loti | 1 | 8 | Dark Sarcasm |
-| dummy: flaming radiance loti | 1 | 8 | Avenging Fire |
-| dummy: from the ashes loti | 1 | 8 | Otherworldly Cinders |
-| dummy: martyrdom_loti | 1 | 8 | Potion of Sacrifice |
-| heals: healing_loti_16 | 1 | 8 | Sceptre of Antipater |
-| dummy: frostbite_loti | 1 | 8 | What no man should know |
-| resistance: forsaken_loti | 1 | 8 | Paranoia |
-| dummy: parasite_loti | 1 | 8 | The Parasite |
-| dummy: blood drinking loti | 1 | 8 | Bloodsucker's Potion |
-| leadership: anathema_loti | 1 | 10 | The Unrepenting |
-| dummy: producer_loti | 1 | 8 | The Generous Armour |
-| leadership: leadership loti 6 | 1 | 10 | Potion of Authority |
-| leadership: alliance_loti | 1 | 10 | The Alliance |
+| damage: charge_leadership_loti | 2 | 10 | Dugi's Wrath, Hell Warlord's Armour |
+| poison: poison_leadership_loti | 2 | 15 | Demon Core, The Sick Face |
+| dummy: evisceration_loti | 2 | 6 | Corpsegrinder, The Grim Butcher |
+| regenerate: regenerates loti 16 | 2 | 22 | Brightslash, Lilith's Other Old Precious |
+| leadership: antisocial | 2 | -6 | Cunctator's Armour, Mystic Armour of the Untouchable |
+| resistance: shield_loti | 2 | 12 | Cunctator's Armour, Iron Armour of the Friendly General |
+| dummy: tax collector loti | 2 | -4 | Taxes |
+| leadership: extra damage aura loti 25 | 2 | 18 | The Art of War, The Disease and the Cure |
+| resistance: antimagic_loti | 2 | 10 | Mask of the Demiurge, Shadows of Deception |
+| dummy: triggerable_loti | 2 | 4 | Grim Trigger, The Fighting Bull |
+| illuminates: darkness | 2 | 0 | Herald armor, Terror disguise |
+| heals: unholybane_loti_16 | 1 | 6 | Holy Sword |
+| dummy: freezing_loti | 1 | 15 | Frozen Locket |
+| dummy: unholy hunger loti | 1 | 4 | Foul Potion |
+| leadership: royalty | 1 | 20 | Royal Diadem |
+| resistance: royalty | 1 | 10 | Royal Diadem |
+| hides: twilightstalk_loti | 1 | 4 | Morgenstern |
+| leadership: aura of power | 1 | 15 | Colossally Colossal Arch-Devilish Blade of Universal Annihilation |
+| resistance: aura of power | 1 | 6 | Colossally Colossal Arch-Devilish Blade of Universal Annihilation |
+| firststrike: firststrike_leadership_loti | 1 | 10 | Zealous Axe |
+| damage: backstab_leadership_loti | 1 | 15 | Cloak of the Assassin leader |
+| chance_to_hit: marksman_leadership_loti | 1 | 15 | Bow of the Cantor |
+| drains: drain_leadership_loti | 1 | 12 | Dagger of Craving |
+| resistance: unyielding_loti | 1 | 10 | Greater Guardsman's Leather Armour |
+| heals: healing_loti_40 | 1 | 22 | Precious Eagle Cactus Fruit |
+| dummy: northfrost aura loti | 1 | 22 | Potion of the Northern Winds |
+| dummy: hate speech loti | 1 | 6 | Preacher of Hatred |
+| regenerate: regenerates loti 24 | 1 | 26 | False Paradise |
+| dummy: mockery_loti | 1 | 4 | Dark Sarcasm |
+| dummy: flaming radiance loti | 1 | 15 | Avenging Fire |
+| dummy: from the ashes loti | 1 | 12 | Otherworldly Cinders |
+| dummy: martyrdom_loti | 1 | 4 | Potion of Sacrifice |
+| heals: healing_loti_16 | 1 | 14 | Sceptre of Antipater |
+| dummy: frostbite_loti | 1 | -15 | What no man should know |
+| resistance: forsaken_loti | 1 | 6 | Paranoia |
+| dummy: parasite_loti | 1 | 0 | The Parasite |
+| dummy: blood drinking loti | 1 | 3 | Bloodsucker's Potion |
+| leadership: anathema_loti | 1 | -10 | The Unrepenting |
+| dummy: producer_loti | 1 | 6 | The Generous Armour |
+| leadership: leadership loti 6 | 1 | 18 | Potion of Authority |
+| leadership: alliance_loti | 1 | 6 | The Alliance |
 | resistance: zeal_loti | 1 | 8 | Righteous Cause |
-| dummy: cowardice_loti | 1 | 8 | Survival of the Cowardliest |
+| dummy: cowardice_loti | 1 | -5 | Survival of the Cowardliest |
 | dummy: thorns aura loti | 1 | 8 | The Deterrent |
-| dummy: relentless tide loti | 1 | 8 | Unstoppable Commander |
-| resistance: frail tide loti | 1 | 8 | Unimpalability |
-| dummy: cancer_loti | 1 | 8 | Scourge of All Living |
-| illuminates: darkens | 1 | 6 | Deflector of Light |
-| dummy: killhunger_loti | 1 | 8 | Killhunger |
-| illuminates: improved illumination loti | 1 | 6 | Purity |
-| hides: concealment | 1 | 6 | Guerrilla |
-| berserk: berserk_leadership_loti | 1 | 8 | Dugi's Wrath |
-| dummy: bezoar | 1 | 8 | Bezoar |
-| resistance: tenacity | 1 | 8 | Bezoar |
-| leadership: forcefield | 1 | 10 | Forcefield |
-| dummy: feeding | 1 | 8 | Ghast’s marrow |
-| skirmisher: distract | 1 | 10 | Terror disguise |
-| dummy: wc2_corruption | 1 | 8 | Terror disguise |
-| leadership: banner | 1 | 10 | War banner |
-| resistance: wc2x_plague_banner | 1 | 8 | Plague Banner |
-| resistance: wc2x_plague_banner_allies | 1 | 8 | Plague Banner |
-| chance_to_hit: diversion | 1 | 8 | Jester’s Bells |
-| chance_to_hit: wc2x_marshal | 1 | 8 | Marshal’s Baton |
-| dummy: wc2x_lone_mender | 1 | 8 | Mender’s Ankh |
+| dummy: relentless tide loti | 1 | 6 | Unstoppable Commander |
+| resistance: frail tide loti | 1 | 10 | Unimpalability |
+| dummy: cancer_loti | 1 | -10 | Scourge of All Living |
+| illuminates: darkens | 1 | 8 | Deflector of Light |
+| dummy: killhunger_loti | 1 | 3 | Killhunger |
+| illuminates: improved illumination loti | 1 | 8 | Purity |
+| hides: concealment | 1 | 4 | Guerrilla |
+| berserk: berserk_leadership_loti | 1 | 20 | Dugi's Wrath |
+| dummy: bezoar | 1 | 12 | Bezoar |
+| resistance: tenacity | 1 | 4 | Bezoar |
+| leadership: forcefield | 1 | 8 | Forcefield |
+| dummy: feeding | 1 | 4 | Ghast’s marrow |
+| skirmisher: distract | 1 | 8 | Terror disguise |
+| dummy: wc2_corruption | 1 | 10 | Terror disguise |
+| leadership: banner | 1 | 15 | War banner |
+| resistance: wc2x_plague_banner | 1 | 6 | Plague Banner |
+| resistance: wc2x_plague_banner_allies | 1 | 0 | Plague Banner |
+| chance_to_hit: diversion | 1 | 10 | Jester’s Bells |
+| chance_to_hit: wc2x_marshal | 1 | 12 | Marshal’s Baton |
+| dummy: wc2x_lone_mender | 1 | 10 | Mender’s Ankh |
