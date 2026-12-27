@@ -298,7 +298,9 @@ def translate(node, weapon, eff, item_name, ids_by_number, ov):
             k = e[1]
             if k in handled or k in drop_keys:
                 continue
-            if node["tag"] == "latent" and k not in LOTI_KEYS:
+            if node["tag"] == "latent" and (k not in LOTI_KEYS or clean(a.get("apply_to", ""))):
+                # a latent with apply_to is an [effect]: its damage=/number= are that effect's
+                # (e.g. a set bonus's new_attack damage=11), written out below, not LotI stats
                 continue
             handled.add(k)
             v = ov.get("set", {}).get(k, clean(a[k]))  # last value wins
@@ -387,7 +389,7 @@ def translate(node, weapon, eff, item_name, ids_by_number, ov):
             d = "\t" * (eff.depth + 1)
             body = []
             for k, v in a.items():
-                if k not in ("desc", "number_required", "required", "needed") and k not in LOTI_KEYS:
+                if k not in ("desc", "number_required", "required", "needed"):
                     body.append(d + "%s=%s" % (k, v))
             for c in children(node):
                 body += reindent(c["lines"], eff.depth + 1)

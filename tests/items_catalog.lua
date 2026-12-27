@@ -172,4 +172,18 @@ t.run(function()
 	u = wesnoth.units.get("t_merge")
 	t.check(attack(u, "sword").number == 1 and attack(u, "sword").damage >= total, "merge: one strike of the total")
 	u:erase()
+
+	-- every attack an item or set bonus adds has damage and strikes (Pyromancer's Ring's fireball
+	-- once came out 0-4: the port read its damage=11 as a +11% stat)
+	local bad = {}
+	local function scan_new_attacks(cfg, id)
+		for _i, child in ipairs(cfg) do
+			if child[1] == "effect" and child[2].apply_to == "new_attack" then
+				if (tonumber(child[2].damage) or 0) <= 0 or (tonumber(child[2].number) or 0) <= 0 then bad[#bad + 1] = id end
+			elseif type(child[2]) == "table" then scan_new_attacks(child[2], id) end
+		end
+	end
+	for id, item in pairs(items.catalog()) do scan_new_attacks(item, id) end
+	table.sort(bad)
+	t.check(#bad == 0, "new attacks without damage: " .. table.concat(bad, ", "))
 end)
