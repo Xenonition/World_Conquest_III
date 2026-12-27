@@ -32,7 +32,7 @@ function loti_guard.init()
 			wesnoth.wml_actions.endlevel { result = "defeat", linger_mode = false }
 			return
 		end
-		if wc3_loti_addon_preloaded then
+		if rawget(_G, "wc3_loti_addon_preloaded") then -- strict mode: may never have been assigned
 			-- Local only: changes nothing in the game state
 			wesnoth.interface.add_chat_message("World Conquest III",
 				_ "The LotI_Era add-on is installed. WC3 now includes LotI; please remove that add-on, future versions will conflict with it.")

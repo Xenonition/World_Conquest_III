@@ -6,6 +6,9 @@ on_event = wesnoth.game_events.add_repeating
 
 wesnoth.dofile("./game_mechanics/_load.lua")
 
+-- WC3 item system (ADR 0002): custom [effect] types first, before any unit is rebuilt
+wesnoth.dofile("./wc2x/item_effects.lua")
+
 wc2_era = wesnoth.require("./era/era.lua")
 
 -- Load WC3 modules before enemy/scenario (they hook into the same events)
@@ -56,6 +59,8 @@ wc2x.migrations = wesnoth.dofile("./wc2x/migrations.lua")
 wc2x.migrations.init()
 wc2x.loti_guard = wesnoth.dofile("./wc2x/loti_guard.lua")
 wc2x.loti_guard.init()
+wc2x.items = wesnoth.dofile("./wc2x/items.lua")
+wc2x.items.init()
 
 wc2_scenario = wesnoth.dofile("./campaign/scenario.lua")
 wesnoth.dofile("./campaign/autorecall.lua")

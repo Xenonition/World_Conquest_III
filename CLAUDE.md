@@ -31,7 +31,9 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
 - Verify every engine API, WML key and special against the 1.18 source or wiki before using
   it (`D:/SteamLibrary/steamapps/common/wesnoth/data/` for WML/macros, GitHub branch `1.18`
   for C++). Silent no-ops are common.
-- No automated tests exist; say "not tested in game" until William has played it.
+- `python tools/run_tests.py` runs the headless unit tests in `tests/` (DESIGN.md, *Tests*);
+  a worktree needs `--userdata-dir` pointing at a scratch userdata whose add-on is a junction
+  to it. Tests don't replace play: say "not tested in game" until William has played it.
 
 ## Multiplayer rules (most past bugs were these)
 

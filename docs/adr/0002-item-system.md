@@ -104,7 +104,37 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
     - potions (21) stay as shop and drop consumables;
     - gems are removed (decision 11); gold piles become plain gold drops.
 
+20. **No stat builder: the engine is the only one that builds units.** (2026-12-27.) LotI's
+    builder computes stats outside the unit's modifications, so any engine rebuild (level-up,
+    `unit:transform`, `remove_modifications`) wipes them until it runs again: the likely cause
+    of problem 2. Splitting it into several smaller builders keeps that flaw. Instead:
+    - item effects are plain `[effect]`s in the item's `[object]`, which the engine re-applies
+      itself;
+    - what the engine can't express becomes a custom effect type, `wesnoth.effects.<name>`,
+      which the engine calls on every rebuild (`unit.cpp` → `game_lua_kernel::apply_effect`;
+      WC2 already does this for `wc2_min_resistance`). Handlers read only the unit and their
+      own cfg and hand their changes back unsaved, so they recompute on each rebuild. First
+      ones (`lua/wc2x/item_effects.lua`): `bonus_attack` and `improve_bonus_attack` (same names,
+      so LotI's 71 uses in 43 unit files keep working), `wc3_dodge` (multiplies chance to be
+      hit, floor 20%), `wc3_resistance` (adds resistance up to LotI's caps);
+    - per-hit effects (suck, devastating blow) are specials with LotI's hit events;
+    - one-time jobs (random legacy) and item-change jobs (set bonuses) add stored
+      modifications once, from events.
+    Costs: `defence` and `dodge` from several items add instead of multiplying; a bonus attack
+    copies its source attack as it is at that point of the unit's modifications (in the order
+    they were gained). The builder's other jobs are listed in Open and move one by one; it is
+    deleted with the last.
+
 ## Open
+
+- **The stat builder's remaining jobs** (`loti/lua/stats.lua`), to move before it is deleted:
+  LotI item keys (replaced by the ported items); resistance caps on *every* unit, not just
+  from items (the builder clamps all resistances; candidate: a hidden resistance ability with
+  `max_value`, which caps order-independently); `*_penetrate` (also used by 8 LotI unit
+  files); the random legacy; set bonuses; "only the strongest backstab"; the latent
+  build-up abilities; `disabled_defences`; the item overlays and loyal icon; the redeem attack.
+- **Bonus attack animations after loading a save:** the copied animation is applied unsaved,
+  like every custom effect; check in game that it is there after a load.
 
 - **Enemies:** which enemies carry items and whether they drop them, designed after the
   core system and the audit.

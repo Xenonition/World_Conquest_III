@@ -10,6 +10,9 @@
 - Enemy units now get LotI titles in online games too (before, only offline).
 - Fewer errors in the game log: about 1700 per session came from LotI's side filters, and
   an infected unit's death no longer runs every death script a second time.
+- LotI's bonus attacks (such as the Nightprowler's fury) no longer gain bonuses from LotI
+  weapon items: the new item system builds them differently, and LotI items are on their way
+  out.
 - Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep
   the LotI_Era add-on installed for them).
 

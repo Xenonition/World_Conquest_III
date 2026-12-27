@@ -58,6 +58,9 @@ function wc_ii_generate_scenario(nplayers, gen_args)
 				id = "wc3_loti_lua"
 			},
 			{
+				id = "wc3_item_data"
+			},
+			{
 				id = "wc2x_era_res"
 			},
 			{

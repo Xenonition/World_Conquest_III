@@ -496,20 +496,58 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
   kills and the resulting army) and can add 50 campaign kills for testing.
   All mutations go through `evaluate_single` so they are MP-safe.
 
+### WC3 item system (phase 4, in progress)
+
+Replaces both WC2 artifacts and LotI items (`docs/adr/0002-item-system.md`); built in slices.
+So far:
+
+- **Catalogue:** `[item]`s in `resources/data/wc3_items.cfg`, in the `wc3_item_data`
+  resource every generated scenario loads. String ids (saves refer to them). Two items so
+  far (Lucky Farmer's Amulet, Deathwhirl); the generator converts the rest.
+- **Equipped item** = one `[object]` on the unit with the item's `[effect]`s and
+  `wc3_item`, `wc3_slot`, `wc3_attack`. Slots = level, at most 4. Equipping into a full unit
+  replaces (destroys) the chosen item. An item with `attune=melee/ranged` puts its
+  `attuned=yes` effects on the one attack of that range the player picks.
+- **Stash:** side variable `wc3_stash`, comma-separated item ids (`lua/wc2x/items.lua`).
+- **Equip dialog:** right-click a unit, "Equip an item" (shown only when the stash has
+  items); `gui/pick_dialog.cfg` is a generic pick-one dialog. The choice is made in
+  `evaluate_single` and re-validated on every client.
+- **Custom effect types** (`lua/wc2x/item_effects.lua`, loaded first in `campaign_main.lua`):
+  `wc3_dodge`, `wc3_resistance`, and LotI's `bonus_attack` / `improve_bonus_attack`, which
+  moved here from the stat builder. The engine re-applies them on every rebuild, so they
+  survive level-ups, transforms and save/load. While LotI's builder still exists, replacing
+  an item re-runs it, since a native rebuild drops the stats it computes.
+- **Change from LotI:** a bonus attack (e.g. the Nightprowler's fury) no longer inherits
+  bonuses from LotI weapon items: it is copied before the builder applies them.
+  `improve_bonus_attack` multiplies instead of adding (+30% then +20% is +56%).
+
+### Tests
+
+`python tools/run_tests.py [--userdata-dir DIR]` runs each `[test]` in `tests/` with
+`wesnoth -u <id>` (headless, then replays the game to check it replays). `_main.cfg` defines
+`LOAD_WC2` under the engine's `TEST` define, so tests see the add-on's units and Lua. A test
+logs to a global variable (`userdata/persist/wc3_test.cfg`) that the runner prints, because
+no engine log file appeared in these runs on Windows (with or without `--log-to-file`). The userdata dir must hold this
+checkout as `data/add-ons/wc2-extras`: the normal one links master, so a worktree needs a
+scratch userdata dir with a junction. `wc3_items_slice` covers the item system and LotI's
+loading. Tests run at the start event, before LotI activates its placement rebuild, so they
+fire `unit placed activate` themselves.
+
 ## Technical notes
 
 ### Layout
 
 | Path | Contents |
 |---|---|
-| `lua/wc2x/` | WC3 systems: `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `retrain`, `migrations`, `final_boss`, `boss_roster`, `boss_scaling`, `unit_finder`, `debug_panel`, `dialog_utils` |
+| `lua/wc2x/` | WC3 systems: `items`, `item_effects`, `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `retrain`, `migrations`, `final_boss`, `boss_roster`, `boss_scaling`, `unit_finder`, `debug_panel`, `dialog_utils` |
 | `units/` | WC3 unit types (final bosses, phylactery) |
 | `lua/campaign_main.lua` | Loads WC3 modules and LotI workarounds |
 | `lua/campaign/`, `lua/game_mechanics/`, `lua/map/` | Forked WC2 code (scenario flow, invest, artifacts, map generation) |
 | `resources/data/` | Artifacts, training, trait data |
 | `era/factions/` | Faction definitions |
 | `gui/` | Shop, gacha, merc and help dialogs |
-| `tools/` | Dev scripts (not loaded by the game): `retag_saves.py` |
+| `tools/` | Dev scripts (not loaded by the game): `retag_saves.py`, `run_tests.py`, `item_audit.py`, `wml_plain.py` |
+| `tests/` | Unit-test scenarios, loaded only in test mode |
 
 `lua/wc2x/placement.lua` is the one place that decides where things appear next to a
 leader (castle hexes first, then nearest free hex, deterministic order); items, gacha
@@ -573,6 +611,10 @@ still merge upstream. Edits to the fork are marked `WC3:` in comments. How it lo
   load too, and the engine keeps whichever `[unit_type]` of an id it reads first (not checked
   which), so the add-on must be gone before the fork's units diverge (phase 2).
 - WC3 code still checks `if loti`; it is always set now.
+- Game Lua runs in strict mode (`data/lua/ilua.lua`, switched on in every kernel): reading a
+  global nobody assigned raises an error. So the loader and `loti_guard.lua` test `loti` and
+  `wc3_loti_addon_preloaded` with `rawget(_G, ...)`; before that fix the loader stopped at
+  `if loti` and LotI's Lua never loaded (found by `tests/`, never shipped).
 
 Several LotI behaviours
 assume a standard campaign side layout and break in WC3's co-op structure. WC3 applies

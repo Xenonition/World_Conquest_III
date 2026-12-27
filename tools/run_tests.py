@@ -1,0 +1,62 @@
+"""Run WC3's unit tests (tests/*.cfg) in Wesnoth's headless test mode.
+
+    python tools/run_tests.py [--userdata-dir DIR] [--wesnoth EXE] [test_id ...]
+
+Each test is a [test] scenario run with `wesnoth -u <id>`; the exit code is 0 on pass.
+The userdata dir must have this checkout in data/add-ons/wc2-extras (the normal one links
+master; for a worktree, use a scratch userdata dir whose add-ons/wc2-extras is a junction to
+it). A test's own log is read back from userdata/persist/wc3_test.cfg (a global variable the test
+sets), since the engine's log file is not always written on Windows.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+TESTS = ["wc3_items_slice"]
+DEFAULT_EXE = r"D:\SteamLibrary\steamapps\common\wesnoth\wesnoth.exe"
+DEFAULT_UD = os.path.expanduser(r"~\Documents\My Games\Wesnoth1.18")
+RESULTS = {0: "pass", 1: "fail", 2: "fail: loading the replay", 3: "fail: playing the replay",
+           4: "fail: WML error", 5: "fail: defeat", 6: "pass by victory (not expected)"}
+
+
+def test_log(userdata, test):
+    path = os.path.join(userdata, "persist", "wc3_test.cfg")
+    if not os.path.exists(path):
+        return None
+    text = open(path, encoding="utf-8", errors="replace").read()
+    m = re.search(r'%s="((?:[^"]|"")*)"' % re.escape(test), text)
+    return m.group(1).replace('""', '"') if m else None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--userdata-dir", default=DEFAULT_UD)
+    ap.add_argument("--wesnoth", default=DEFAULT_EXE)
+    ap.add_argument("--timeout", type=int, default=300)
+    ap.add_argument("tests", nargs="*", default=TESTS)
+    a = ap.parse_args()
+    failed = 0
+    persist = os.path.join(a.userdata_dir, "persist", "wc3_test.cfg")
+    for t in a.tests:
+        if os.path.exists(persist):
+            os.remove(persist)
+        try:
+            r = subprocess.run([a.wesnoth, "--userdata-dir=" + a.userdata_dir, "--nosound",
+                                "-u", t], timeout=a.timeout)
+            code = r.returncode
+        except subprocess.TimeoutExpired:
+            code = None
+        verdict = "fail: timed out" if code is None else RESULTS.get(code, "fail: exit %s" % code)
+        print("%s: %s" % (t, verdict))
+        log = test_log(a.userdata_dir, t)
+        if log:
+            print("  " + log.replace("\n", "\n  "))
+        if verdict != "pass":
+            failed += 1
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

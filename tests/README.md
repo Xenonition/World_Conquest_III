@@ -1,0 +1,24 @@
+# Tests
+
+Headless unit tests: each `.cfg` here defines a `[test]` scenario (the engine's
+`GENERIC_UNIT_TEST` macro), loaded only when Wesnoth runs in test mode.
+
+```
+python tools/run_tests.py [--userdata-dir DIR] [test_id ...]
+```
+
+The runner starts `wesnoth -u <id>` for each test, reports pass/fail from the exit code, and
+prints the test's own log (a global variable in `userdata/persist/wc3_test.cfg`). Test mode
+also replays the game afterwards, so a test that passes has also replayed cleanly.
+
+`--userdata-dir` must contain this checkout as `data/add-ons/wc2-extras`. The default (your
+normal userdata) has master there; to test a worktree, make a scratch userdata dir with a
+junction to it:
+
+```
+mklink /J "<scratch>\data\add-ons\wc2-extras" "<worktree>"
+```
+
+| Test | Covers |
+|---|---|
+| `wc3_items_slice` | LotI's Lua loads; LotI bonus attacks; WC3 items through level-up, transform, LotI's stat builder and save/load; slots, replacing, level 0 |
