@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.24.0 — 2026-12-28
 
 - WoCopedia: a max-level unit's page lists what it can pick after its last level (its AMLAs:
   the unit's own, LotI's generic ones for units without them, and its legacy). A new
