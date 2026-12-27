@@ -286,6 +286,7 @@ with `mathx.random`.
 | Reinforcements | 70 | +1 free random recruit next to your leader on turn 1 |
 | Barracks | 120 | Castle hex that spawns a free recruit every 4 turns |
 | Training Ground | 90 | Castle hex; non-leaders ending a turn there gain 4 XP |
+| Blacksmith | 100, once | Castle hex next to the keep each map; right-click it to melt stash items (below) |
 
 Upgrades are always shown (not randomized) so players can plan multi-map strategies.
 Fortification locations are mirrored into side variables so they survive save/load.
@@ -527,6 +528,13 @@ So far:
 - **Item card:** effect lines are generated from the `[effect]`s (`items.describe`).
   Points are a hidden balancing number and never shown.
 - **Books** (`kind=book`): Use applies the effects as an `[object]` with `wc3_book`, no slot.
+- **Blacksmith** (`lua/wc2x/ui/blacksmith.lua`, ADR 0002 decision 21): right-click your
+  blacksmith hex, "Blacksmith...". Melting destroys a stash item and forges a random item
+  worth at most its points − `config.blacksmith_point_loss` (5), rolled in synced code from
+  the catalogue sorted by id; books never melt or come out. An item with nothing cheaper to
+  forge shows "Can't be melted". `config.blacksmith_melts_per_map` (4) melts per player per
+  map, counted in side variable `wc3_melts_left` (reset when the castle hexes are placed). The
+  hex position is kept in `wc2x_forts_blacksmith` for save/load.
 - **Sending:** `items.send` moves one copy between two human sides' stashes, with a chat line.
 - **Counter-attack choice** (was LotI's "Select weapons for retaliation"): unticked attacks
   get `defense_weight=0` through one `[object] wc3_retaliation=yes`, so the engine keeps it

@@ -20,6 +20,8 @@
   items, which go to your stash.
 - The unit finder is one screen: search by ability, trait or item, sort by XP, HP or moves
   left, then "Go to" the unit.
+- New shop upgrade, the Blacksmith (buy once): a blacksmith hex by your keep on every map.
+  Right-click it to melt up to 4 items per map; each becomes a random, slightly weaker item.
 - Saves from 0.20.x and earlier don't carry over: finish runs in progress on 0.20.1 (keep
   the LotI_Era add-on installed for them).
 

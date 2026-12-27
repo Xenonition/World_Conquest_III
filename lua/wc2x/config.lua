@@ -84,7 +84,14 @@ config.upgrade_prices = {
 	reinforcements = 70,
 	barracks = 120,
 	training_ground = 90,
+	blacksmith = 100,
 }
+-- Upgrades that can be bought only this many times (ADR 0002, decision 12)
+config.upgrade_max = { blacksmith = 1 }
+-- Blacksmith (ADR 0002, decision 21): a melted item becomes a random item worth at most its
+-- points minus this; each player melts at most this many items per map
+config.blacksmith_point_loss = 5
+config.blacksmith_melts_per_map = 4
 config.upgrade_price_escalation = 1.6
 -- Quartermaster: each purchase cuts the side's recall cost (WC2: unit cost + 3, max 20) by this much
 config.quartermaster_recall_discount = 3

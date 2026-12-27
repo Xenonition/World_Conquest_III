@@ -27,9 +27,10 @@ end
 
 local function persist_side(side_num)
 	local vars = wesnoth.sides[side_num].variables
-	local forts = fortifications[side_num] or { barracks = {}, training = {} }
+	local forts = fortifications[side_num] or { barracks = {}, training = {}, blacksmith = {} }
 	vars["wc2x_forts_barracks"] = encode_locs(forts.barracks)
 	vars["wc2x_forts_training"] = encode_locs(forts.training)
+	vars["wc2x_forts_blacksmith"] = encode_locs(forts.blacksmith or {})
 	vars["wc2x_pending_reinf"] = (upgrades.pending_reinforcements or {})[side_num] or 0
 end
 
@@ -43,6 +44,7 @@ on_event("preload", function()
 			fortifications[side_num] = {
 				barracks = decode_locs(vars["wc2x_forts_barracks"]),
 				training = decode_locs(vars["wc2x_forts_training"]),
+				blacksmith = decode_locs(vars["wc2x_forts_blacksmith"]),
 			}
 			local reinf = vars["wc2x_pending_reinf"] or 0
 			if reinf > 0 then
@@ -66,6 +68,20 @@ function upgrades.purchase(side_num, upgrade_id)
 	local side = wesnoth.sides[side_num]
 	local key = "wc2x_upgrades." .. upgrade_id
 	side.variables[key] = (side.variables[key] or 0) + 1
+end
+
+-- true when a capped upgrade (config.upgrade_max) can't be bought again
+function upgrades.maxed(side_num, upgrade_id)
+	local max = (upgrades.config.upgrade_max or {})[upgrade_id]
+	return max ~= nil and upgrades.get_count(side_num, upgrade_id) >= max
+end
+
+-- The side's blacksmith hex this map, or nil
+function upgrades.blacksmith_at(side_num, x, y)
+	for _i, loc in ipairs((fortifications[side_num] or {}).blacksmith or {}) do
+		if loc.x == x and loc.y == y then return loc end
+	end
+	return nil
 end
 
 function upgrades.get_price(side_num, upgrade_id)
@@ -94,14 +110,16 @@ function upgrades.apply_for_side(side_num)
 end
 
 function upgrades.apply_castle_hexes(side_num)
-	fortifications[side_num] = { barracks = {}, training = {} }
+	fortifications[side_num] = { barracks = {}, training = {}, blacksmith = {} }
+	wesnoth.sides[side_num].variables.wc3_melts_left = upgrades.config.blacksmith_melts_per_map
 
 	local castle_count = upgrades.get_count(side_num, "castle_hex")
 	local supply_count = upgrades.get_count(side_num, "supply_village")
 	local barracks_count = upgrades.get_count(side_num, "barracks")
 	local training_count = upgrades.get_count(side_num, "training_ground")
+	local smith_count = math.min(upgrades.get_count(side_num, "blacksmith"), 1)
 
-	if castle_count + supply_count + barracks_count + training_count == 0 then
+	if castle_count + supply_count + barracks_count + training_count + smith_count == 0 then
 		return
 	end
 
@@ -176,6 +194,20 @@ function upgrades.apply_castle_hexes(side_num)
 			z_order = -5,
 		}
 		wesnoth.wml_actions.label { x = loc.x, y = loc.y, text = _ "Training" }
+	end
+
+	for i = 1, smith_count do
+		if placed >= #expansion_candidates then break end
+		placed = placed + 1
+		local loc = expansion_candidates[placed]
+		wesnoth.current.map[loc] = "Ch"
+		table.insert(fortifications[side_num].blacksmith, { x = loc.x, y = loc.y })
+		wesnoth.wml_actions.item {
+			x = loc.x, y = loc.y,
+			image = "items/anvil.png",
+			z_order = -5,
+		}
+		wesnoth.wml_actions.label { x = loc.x, y = loc.y, text = _ "Blacksmith" }
 	end
 
 	for i = 1, castle_count do

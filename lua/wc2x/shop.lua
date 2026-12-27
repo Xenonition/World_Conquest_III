@@ -171,6 +171,8 @@ function shop.build_upgrade_list(side_num)
 		  detail = string.format(tostring(_ "Places a special castle hex that automatically spawns a random recruit every %d turns. The hex must be empty for the spawn to occur."), config.barracks_spawn_interval) },
 		{ id = "training_ground", name = _ "Training Ground", desc = string.format(tostring(_ "Castle hex: units gain +%d XP per turn"), config.training_ground_xp_per_turn), icon = "icons/potion_red_small.png",
 		  detail = string.format(tostring(_ "Places a special castle hex. Any non-leader unit ending their turn on it gains %d XP. Units that reach max XP will advance automatically."), config.training_ground_xp_per_turn) },
+		{ id = "blacksmith", name = _ "Blacksmith", desc = _ "Melt items into new ones (buy once)", icon = "items/anvil.png",
+		  detail = string.format(tostring(_ "Places a blacksmith hex next to your keep on every map. Right-click it to melt an item from your stash: it is destroyed and a random, slightly weaker item is forged from it. Up to %d melts per map."), config.blacksmith_melts_per_map) },
 	}
 	for _, def in ipairs(defs) do
 		table.insert(items, {
@@ -180,6 +182,8 @@ function shop.build_upgrade_list(side_num)
 			detail = def.detail,
 			price = shop.upgrades.get_price(side_num, def.id),
 			owned = shop.upgrades.get_count(side_num, def.id),
+			max = (config.upgrade_max or {})[def.id],
+			sold = shop.upgrades.maxed and shop.upgrades.maxed(side_num, def.id) or nil,
 		})
 	end
 	return items
@@ -321,6 +325,7 @@ function shop.show_for_side(side_num)
 				if item.category == "upgrade" then
 					item.owned = (item.owned or 0) + 1
 					item.price = math.ceil(item.price * shop.config.upgrade_price_escalation)
+					if item.max and item.owned >= item.max then item.sold = true end
 				else
 					item.sold = true
 				end

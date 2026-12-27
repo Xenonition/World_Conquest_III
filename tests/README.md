@@ -23,6 +23,7 @@ mklink /J "<scratch>\data\add-ons\wc2-extras" "<worktree>"
 |---|---|
 | `wc3_items_slice` | LotI's Lua loads; LotI bonus attacks; WC3 items through level-up, transform, LotI's stat builder and save/load; slots, replacing, level 0 |
 | `wc3_gui_smoke` | Every `gui/*.cfg` dialog layout builds |
+| `wc3_ui_blacksmith` | Blacksmith: meltable rule, forge candidates, melt, melts per map |
 | `wc3_ui_gacha` | Gacha: debug button opens the editor; hero type, bonus filter, add/remove, accept |
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
 | `wc3_ui_unit_finder` | Unit finder: ability and item search, XP / HP / MP sort, Go to |
