@@ -15,6 +15,13 @@
   consumables: used once, no slot, like LotI's books and potions.
 - Item cards: an ability an item swaps out reads "Replaces darkness, if the unit has it"
   instead of a red "Loses ability".
+- Items are items: WC2 artifacts are no longer offered separately. The shop lists 5 items
+  from the whole catalogue, and invest offers 5 fresh items each scenario (was a list of WC2
+  artifacts), both scaled to the campaign like drops.
+- New point of interest, the **Trading Post**: three items for sale; buy one and it packs up.
+- Build a Hero and Invest have the new look: one list with the selected line explained.
+  Build a Hero lists the hero's bonuses, abilities and weapon specials and says what each
+  does; invest explains heroes the same way.
 - The Wildcard: its leader is always random (the lobby shows "Random leader"), and three of
   its eight recruit slots are a single unit instead of a pair.
 

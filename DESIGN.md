@@ -170,6 +170,7 @@ visit, so they were removed.)
 | Guarded Hoard (id `ruins`) | One guardian (type by scenario, `config.ruin_guardian_types`) stands on the hoard's hex from the start, neutral side, `ai_special=guardian` | Paid when the guardian dies: gold (40–80 + 10–20 per scenario), or 50% chance of an item for the stash, scaled to the scenario (`item_drops.reward`). The killing player gets it; if no player landed the kill (e.g. burning), the player with the nearest unit. The chest image (`[item]` named `wc3_hoard`) and label are cleared then. If the guardian can't stand on the hex, the hoard is unguarded and pays whoever steps on it |
 | Mercenary Camp | None | Hire one of 3 off-faction units from the shared unit pool at half their normal cost (offers are rolled on the first visit and fixed for that camp, shared by all players); higher levels appear in later scenarios. Mercs are plain units (no heroic trait or buffs), which is their niche against invest, gacha and shop heroes: cheap reinforcements in the middle of a fight |
 | Ancient Shrine | None | One random permanent buff from the buff pool for the capturing unit |
+| Trading Post (id `trading_post`, 0.23) | None | Buy one of 3 items (rolled like shop items, scaled to the scenario, at shop price × `config.trade_price_multiplier`, 1) into your stash. Goods are rolled on the first visit and kept for that post (`wc3_trade_offers_s<n>_<x>_<y>`), shared by all players; buying one packs the post up, Leave keeps it. Dialog `gui/trading_post_dialog.cfg` |
 | Trade Caravan | None; the caravan (a Ruffian with 4 moves and +10 HP) is yours to move and can be killed | Move it onto any castle or keep hex: gold (40 + 15/scenario), an item for the stash, scaled to the scenario, or training |
 
 Hoard guardians live on a dedicated neutral side (see *Neutral POI side*). History: until
@@ -183,8 +184,14 @@ ambushers still alive stays blocked until they die.
 ### Invest (scenario start)
 
 Each player picks two of: +70 gold (plus a supply village), a hero from 5 random offers,
-a training level, or an item. Hero offers come from the shared unit pool (below). An
-invested item is placed like any other delivery (below), not on the hex under the leader.
+a training level, or an item. Hero offers come from the shared unit pool (below). Item
+offers: `config.invest_item_offers` (5) fresh rolls each scenario (`item_drops.roll`, scaled),
+side variable `wc3_invest_items`; the pick goes to the stash. (WC2's lists of 9 artifacts plus
+one per map, `wc2.items` / `wc2.items_left`, are no longer read.) The dialog
+(`gui/invest_dialog.cfg`, 0.23) is one list of every offer with the selected one explained on
+the right: an item's card, a hero's stats, attacks, abilities and weapon specials with their
+descriptions (`lua/wc3/ui/explain.lua`), training before and after. "Team bonuses" shows the
+team's bonuses in the same pane.
 
 ### Leader deliveries
 
@@ -209,6 +216,9 @@ For each surviving player, in side order:
    mediocre roll is worth it. Rerolls: everything (15g), buffs only (10g), or a
    "bigger" roll with 4–5 buffs (35g). What you see is exactly what you get — the unit is
    shown at its real level. The dialog opens even if the player can't afford anything.
+   Since 0.23 (`gui/gacha_dialog.cfg`) it lists the hero, each bonus, and every ability and
+   weapon special the hero would have (bonuses applied to an unplaced copy); selecting a row
+   explains it (`lua/wc3/ui/explain.lua`: descriptions from the unit's own WML).
 2. **Shop.** Skipped at 0 gold. Two random offers per consumable category plus all
    permanent upgrades, on four tabs: Items, Training, Heroes, Upgrades. The Items tab also
    offers `config.wc3_shop_item_slots` (3) WC3 items, priced `wc3_item_price_base` (20) +
@@ -263,18 +273,12 @@ appears: the killer's player for death drops, the finder for bonus points, ruins
 the buyer for invest and shop items. Items with no owner, or whose owner has been defeated, go to
 the player whose leader is nearest. LotI items are not affected.
 
-**Shop consumables** (random each visit): artifacts (30 + 10/scenario; only ones players
-may get, shown and sold as their WC3 item straight into the stash), training
-(40 + 8/scenario) and heroes from the unit pool (50 + 12/scenario). The shop's random WC3
-item rows leave artifacts out, so one can't show twice.
-
-**LotI items**: `config.loti_shop_slots` (3) items from LotI's
-`config.loti_shop_group` drop group (`drop`, LotI's normal kill drops), weighted as LotI weights
-them, no duplicates, at the artifact price. A purchase goes into LotI's shared item storage
-(`loti.item.storage.add`), from which any unit can equip it. LotI's own roller
-(`on_the_ground.generate`) builds its list in `pairs()` order, which can differ between clients,
-so the shop builds the weighted list from `loti.item.type.numbers_between()` (sorted) and rolls it
-with `mathx.random`.
+**Shop consumables** (random each visit): `config.wc3_shop_item_slots` (5) items, all
+different, rolled like enemy items and quest rewards (`item_drops.roll`, scaled to the
+scenario) from every item: WC2 artifacts are items like any other since 0.23 (they had two
+rows of their own, and LotI's storage had rows before 0.21). Priced by `item_drops.price`:
+`wc3_item_price_base` (20) + points × `wc3_item_price_per_point` (2), at least 5; bought into
+the stash. Also training (40 + 8/scenario) and heroes from the unit pool (50 + 12/scenario).
 
 **Permanent upgrades** (always available; price ×1.6 per purchase):
 

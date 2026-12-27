@@ -32,6 +32,14 @@ t.run(function()
 	t.expect("gacha", function(_, ctx)
 		local ht = ctx.state()
 		t.check(ht == "Spearman", "rolled the stubbed hero, got " .. tostring(ht))
+		-- the list explains the hero, its bonuses and what its specials do
+		local kinds, firststrike = {}, nil
+		for i, p in ipairs(ctx.parts) do
+			kinds[tostring(p.sub)] = true
+			if tostring(p.text):find("first strike", 1, true) then ctx.select(i); firststrike = ctx.detail end
+		end
+		t.check(kinds["The hero"] and kinds["Bonus"] and kinds["Weapon special"], "hero, bonus and special rows")
+		t.check(firststrike and #firststrike > 30, "first strike is explained: " .. tostring(firststrike))
 		return 2 -- Debug: edit roll
 	end)
 	t.expect("gacha_debug", function(_, ctx)

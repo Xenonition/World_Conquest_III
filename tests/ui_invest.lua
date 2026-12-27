@@ -9,9 +9,17 @@ t.run(function()
 
 	t.expect("invest", function(_, ctx)
 		local picks = {}
-		for _, v in pairs(ctx.index_map) do picks[#picks + 1] = v.res.pick end
+		for _, r in ipairs(ctx.rows) do picks[#picks + 1] = r.pick end
 		table.sort(picks)
 		t.check(table.concat(picks, ",") == "gold,hero,hero", "hero offers and supplies listed, got " .. table.concat(picks, ","))
+		-- a hero's detail explains it: stats, attacks, abilities and specials
+		for i, r in ipairs(ctx.rows) do
+			if r.pick == "hero" then
+				ctx.select(i)
+				t.check(ctx.detail:find("Attacks", 1, true), "hero detail lists its attacks: " .. ctx.detail)
+			end
+		end
+		ctx.select(1)
 		return -1 -- OK on the first entry
 	end)
 	local res = show { heroes_available = { "Spearman", "Swordsman" }, gold_available = true,
@@ -19,16 +27,14 @@ t.run(function()
 	t.check(res.pick == "hero" or res.pick == "gold", "a pick came back, got " .. tostring(res.pick))
 	t.check(res.name and res.name ~= "", "the pick carries its name for the tracker")
 
-	-- artifacts show as their WC3 item
+	-- item offers are item ids, shown with their card
 	rawset(_G, "wc3", { items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua") })
-	t.stub("wc2_artifacts", { get_artifact = function(i) return { name = "old name", icon = "x.png", description = "old", info = "old info" } end })
 	t.expect("invest", function(_, ctx)
-		local name
-		for _, v in pairs(ctx.index_map) do
-			if v.res.pick == "item" then name = v.res.name end
-		end
-		t.check(name == "Adamant armor", "artifact 1 listed as its WC3 item, got " .. tostring(name))
+		t.check(#ctx.rows == 1 and ctx.rows[1].pick == "item" and ctx.rows[1].name == "Adamant armor",
+			"the item offer is listed by name, got " .. tostring(ctx.rows[1] and ctx.rows[1].name))
+		t.check(ctx.detail:find("stash", 1, true), "its detail is the card plus where it goes")
 		return -1
 	end)
-	show { items_available = { "1" }, pick_number = 1, pick_total = 2 }
+	local r2 = show { items_available = { "adamant_armor" }, pick_number = 1, pick_total = 2 }
+	t.check(r2.pick == "item" and r2.type == "adamant_armor", "picking it returns the item id")
 end)

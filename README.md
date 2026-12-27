@@ -11,8 +11,8 @@ and buffs, and a final boss. 1–4 players, five random maps.
   turtling, raids on your leader, forest ambushes, assassins). Their leaders stay cautious
   and always keep two guards close.
 - **Points of interest** on every map: Guarded Hoards (kill the guardian standing on the hoard to take its gold or an item), unguarded shrines
-  that grant a unit a permanent random buff, mercenary camps with off-faction units, and
-  merchant caravans to escort.
+  that grant a unit a permanent random buff, mercenary camps with off-faction units, trading posts
+  selling three items, and merchant caravans to escort.
 - **After each victory:** Build a Hero — roll a random hero with 2–3 random buffs and
   reroll it for gold — then a shop with artifacts, LotI items (when LotI is loaded), training, heroes and
   permanent upgrades

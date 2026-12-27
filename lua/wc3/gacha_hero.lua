@@ -1,6 +1,7 @@
 local _ = wesnoth.textdomain 'wesnoth-wc'
 
 local ui = wesnoth.dofile("./ui/common.lua")
+local explain = wesnoth.dofile("./ui/explain.lua")
 local gacha_debug = wesnoth.dofile("./ui/gacha_debug.lua")
 
 local gacha = {}
@@ -52,15 +53,6 @@ function gacha.roll_bonuses(pool, count, probe)
 	return result
 end
 
-local function build_slot_text(pool, buffs)
-	local du = wc3.dialog_utils
-	local lines = {}
-	for _, idx in ipairs(buffs) do
-		table.insert(lines, "  ★ " .. du.bold(tostring(pool[idx].name)))
-	end
-	return du.big(table.concat(lines, "\n"))
-end
-
 local function roll_hero_type()
 	local scenario_num = wc2_scenario.scenario_num()
 	local min_lv, max_lv = wc3.unit_pool.level_range_for_scenario(scenario_num)
@@ -93,43 +85,71 @@ function gacha.show(side_num, discount_pct)
 	local bonus_count = mathx.random(2, 3)
 	local buffs = gacha.roll_bonuses(pool, bonus_count, gacha.create_hero(hero_type, side_num))
 
+	-- the list's rows: the hero, its bonuses, then every ability and weapon special it would
+	-- have (bonuses included), each explained in the detail pane
+	local parts = {}
+	local function build_parts()
+		parts = {}
+		local probe = gacha.create_hero(hero_type, side_num)
+		gacha.apply_bonuses(probe, (function()
+			local s = {}
+			for _i, idx in ipairs(buffs) do s[#s + 1] = tostring(idx) end
+			return s
+		end)())
+		local ut = wesnoth.unit_types[hero_type]
+		parts[#parts + 1] = { icon = (ut and ut.image or "units/unknown-unit.png") .. "~SCALE(36,36)",
+			text = ui.bold(ut and ut.name or hero_type), sub = _ "The hero", detail = explain.unit(probe) }
+		for _i, idx in ipairs(buffs) do
+			parts[#parts + 1] = { icon = "items/altar.png~SCALE(36,36)", text = "★ " .. tostring(pool[idx].name),
+				sub = _ "Bonus", detail = explain.buff(pool[idx], wc3.items) }
+		end
+		local abilities, specials = explain.parts(probe)
+		for _i, a in ipairs(abilities) do
+			parts[#parts + 1] = { icon = "icons/potion_green_small.png", text = a.name, sub = _ "Ability",
+				detail = ui.bold(a.name) .. "\n\n" .. (a.desc ~= "" and a.desc or tostring(_ "No description.")) }
+		end
+		for _i, s in ipairs(specials) do
+			parts[#parts + 1] = { icon = "icons/potion_red_small.png", text = s.name, sub = _ "Weapon special",
+				detail = ui.bold(s.name) .. "\n\n" .. (s.desc ~= "" and s.desc or tostring(_ "No description.")) }
+		end
+		return probe
+	end
+
+	local ctx = {}
 	local function preshow(dialog)
 		local function gold_left()
 			return side.gold - gold_spent
 		end
 
+		local function show_detail()
+			local p = parts[dialog.part_list.selected_index or 0]
+			dialog.detail.label = p and p.detail or ""
+			ctx.detail = p and p.detail or ""
+		end
+
 		local function update_display()
 			local gl = gold_left()
+			local probe = build_parts()
 			local ut = wesnoth.unit_types[hero_type]
-			local img = ut and ut.image or "units/unknown-unit.png"
-			dialog.hero_image.label = img .. "~SCALE(144,144)"
-
-			local name_line = du.big(du.big(du.bold(tostring(ut and ut.name or hero_type))))
-			local stats_line = string.format("Lv%d  |  HP %d  |  Moves %d  |  %s",
-				ut and ut.level or 0, ut and ut.max_hitpoints or 0,
-				ut and ut.max_moves or 0, tostring(ut and ut.alignment or ""))
-			dialog.hero_name_label.label = name_line .. "\n" .. du.colored(stats_line, "#cccccc")
-
-			local atk_parts = {}
-			if ut then
-				for _, atk in ipairs(ut.attacks) do
-					table.insert(atk_parts, string.format("%s %d×%d %s (%s)",
-						tostring(atk.description), atk.damage, atk.number,
-						tostring(atk.type), tostring(atk.range)))
-				end
-			end
-			dialog.hero_attacks_label.label = du.colored(table.concat(atk_parts, "   |   "), "#aaaaaa")
-
-			dialog.bonus_slots_label.label = build_slot_text(pool, buffs)
+			dialog.title.label = _ "Build a Hero"
+			dialog.hero_image.label = (ut and ut.image or "units/unknown-unit.png") .. "~SCALE(144,144)"
+			dialog.hero_name_label.label = ui.bold(ut and ut.name or hero_type) .. "\n" .. ui.color(ui.MUTED,
+				string.format(tostring(_ "Level %d   HP %d   MP %d"), probe.level, probe.max_hitpoints, probe.max_moves))
+				.. "\n" .. ui.color(ui.GOLD, string.format(tostring(_ "%d bonuses"), #buffs))
+			ui.fill_list(dialog.part_list, parts, function(row, p)
+				row.part_icon.label = p.icon
+				row.part_text.label = tostring(p.text) .. "\n" .. ui.small(ui.color(ui.MUTED, p.sub))
+			end)
+			dialog.part_list.selected_index = 1
+			show_detail()
+			ctx.parts = parts
 
 			dialog.gold_label.label = du.gold_header(gl)
-			dialog.accept_btn.label = "★ " .. tostring(_ "Accept Hero") .. " (" .. hero_cost .. "g) ★"
+			dialog.accept_btn.label = string.format(tostring(_ "Accept hero (%d gold)"), hero_cost)
 			dialog.accept_btn.enabled = gl >= hero_cost
-
-			dialog.reroll_all_btn.label = "↻ " .. tostring(_ "Reroll All") .. " (" .. cost_reroll_all .. "g)"
-			dialog.reroll_bonuses_btn.label = "↻ " .. tostring(_ "Reroll Bonuses") .. " (" .. cost_reroll_bonuses .. "g)"
-			dialog.reroll_bigger_btn.label = "↻ " .. tostring(_ "Bigger") .. " (" .. cost_reroll_bigger .. "g, 4-5)"
-
+			dialog.reroll_all_btn.label = string.format(tostring(_ "Reroll all (%d)"), cost_reroll_all)
+			dialog.reroll_bonuses_btn.label = string.format(tostring(_ "Reroll bonuses (%d)"), cost_reroll_bonuses)
+			dialog.reroll_bigger_btn.label = string.format(tostring(_ "4-5 bonuses (%d)"), cost_reroll_bigger)
 			dialog.reroll_all_btn.enabled = gl >= cost_reroll_all
 			dialog.reroll_bonuses_btn.enabled = gl >= cost_reroll_bonuses
 			dialog.reroll_bigger_btn.enabled = gl >= cost_reroll_bigger
@@ -138,12 +158,12 @@ function gacha.show(side_num, discount_pct)
 		dialog.debug_pick_btn.visible = side.variables["wc3_dbg_gacha_pick"] and true or false
 
 		if discount_pct and discount_pct > 0 then
-			dialog.discount_label.label = du.colored(string.format(tostring(_ "Discount: %d%%"), discount_pct), "green")
+			dialog.discount_label.label = ui.color(ui.GREEN, string.format(tostring(_ "Discount: %d%%"), discount_pct))
 		else
-			dialog.discount_label.label = ""
+			dialog.discount_label.label = ui.color(ui.MUTED, _ "Select a line to see what it does.")
 		end
 
-		dialog.reroll_all_btn.on_button_click = function()
+		local function reroll_all()
 			if gold_left() < cost_reroll_all then return end
 			gold_spent = gold_spent + cost_reroll_all
 			hero_type = roll_hero_type()
@@ -151,28 +171,31 @@ function gacha.show(side_num, discount_pct)
 			buffs = gacha.roll_bonuses(pool, bonus_count, gacha.create_hero(hero_type, side_num))
 			update_display()
 		end
-
-		dialog.reroll_bonuses_btn.on_button_click = function()
+		local function reroll_bonuses()
 			if gold_left() < cost_reroll_bonuses then return end
 			gold_spent = gold_spent + cost_reroll_bonuses
 			bonus_count = mathx.random(2, 3)
 			buffs = gacha.roll_bonuses(pool, bonus_count, gacha.create_hero(hero_type, side_num))
 			update_display()
 		end
-
-		dialog.reroll_bigger_btn.on_button_click = function()
+		local function reroll_bigger()
 			if gold_left() < cost_reroll_bigger then return end
 			gold_spent = gold_spent + cost_reroll_bigger
 			bonus_count = mathx.random(4, 5)
 			buffs = gacha.roll_bonuses(pool, bonus_count, gacha.create_hero(hero_type, side_num))
 			update_display()
 		end
+		dialog.reroll_all_btn.on_button_click = reroll_all
+		dialog.reroll_bonuses_btn.on_button_click = reroll_bonuses
+		dialog.reroll_bigger_btn.on_button_click = reroll_bigger
+		dialog.part_list.on_modified = show_detail
+		ctx.reroll_all, ctx.reroll_bonuses, ctx.reroll_bigger = reroll_all, reroll_bonuses, reroll_bigger
+		ctx.select = function(i) dialog.part_list.selected_index = i; show_detail() end
 
 		update_display()
 	end
 
 	local d_wml = ui.layout("gacha_dialog.cfg")
-	local ctx = {}
 	ctx.state = function() return hero_type, buffs, gold_spent end
 	local ret = ui.show("gacha", d_wml, preshow, nil, ctx)
 	-- the debug button closes the dialog (return value 2); reopen it with the picks
