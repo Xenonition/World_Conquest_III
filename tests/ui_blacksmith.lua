@@ -1,10 +1,10 @@
 -- Test: blacksmith. Run by tests/ui_blacksmith.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_ui_blacksmith")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_blacksmith")
 
 t.run(function()
-	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
-	local config = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/config.lua")
-	local smith = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/blacksmith.lua").bind(items, config)
+	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
+	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
+	local smith = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/blacksmith.lua").bind(items, config)
 	local cat = items.catalog()
 	cat.test_book = { id = "test_book", name = "Test Book", kind = "book", points = 1 }
 	local cheapest

@@ -1,21 +1,21 @@
 -- Test: the shop dialog. Run by tests/ui_shop.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_ui_shop")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_shop")
 
 t.run(function()
-	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
-	local config = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/config.lua")
+	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
+	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
 	local bought = {}
 	local upgrades = {
 		get_price = function() return 50 end,
 		get_count = function() return 0 end,
 		purchase = function(side, id) bought[#bought + 1] = side .. ":" .. id end,
 	}
-	local wc2x = t.stub("wc2x", {})
-	wc2x.items, wc2x.config, wc2x.upgrades = items, config, upgrades
-	wc2x.dialog_utils = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/dialog_utils.lua")
+	local wc3 = t.stub("wc3", {})
+	wc3.items, wc3.config, wc3.upgrades = items, config, upgrades
+	wc3.dialog_utils = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/dialog_utils.lua")
 	t.stub("wc2_scenario", { scenario_num = function() return 2 end, is_human_side = function(s) return s <= 2 end })
 	for _, g in ipairs({ "wc2_artifacts", "wc2_training", "loti" }) do t.stub(g, false) end
-	local shop = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/shop.lua")
+	local shop = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/shop.lua")
 	shop.init(config, upgrades)
 	wesnoth.sides[1].gold = 500
 

@@ -39,7 +39,7 @@ function gacha.roll_bonuses(pool, count, probe)
 	for _ = 1, count do
 		if probe then
 			for i, buff in ipairs(pool) do
-				if not exclude[i] and wc2x.poi.buff_is_redundant(probe, buff) then exclude[i] = true end
+				if not exclude[i] and wc3.poi.buff_is_redundant(probe, buff) then exclude[i] = true end
 			end
 		end
 		local idx = weighted_pick(pool, exclude)
@@ -53,7 +53,7 @@ function gacha.roll_bonuses(pool, count, probe)
 end
 
 local function build_slot_text(pool, buffs)
-	local du = wc2x.dialog_utils
+	local du = wc3.dialog_utils
 	local lines = {}
 	for _, idx in ipairs(buffs) do
 		table.insert(lines, "  ★ " .. du.bold(tostring(pool[idx].name)))
@@ -63,17 +63,17 @@ end
 
 local function roll_hero_type()
 	local scenario_num = wc2_scenario.scenario_num()
-	local min_lv, max_lv = wc2x.unit_pool.level_range_for_scenario(scenario_num)
-	return wc2x.unit_pool.pick_random(min_lv, max_lv)
+	local min_lv, max_lv = wc3.unit_pool.level_range_for_scenario(scenario_num)
+	return wc3.unit_pool.pick_random(min_lv, max_lv)
 end
 
--- debug (side variable wc2x_dbg_gacha_pick, toggled in the debug menu): free choice of the hero
--- type and its bonuses, in lua/wc2x/ui/gacha_debug.lua
+-- debug (side variable wc3_dbg_gacha_pick, toggled in the debug menu): free choice of the hero
+-- type and its bonuses, in lua/wc3/ui/gacha_debug.lua
 
 function gacha.show(side_num, discount_pct)
 	local side = wesnoth.sides[side_num]
-	local du = wc2x.dialog_utils
-	local pool = wc2x.config.shrine_buffs
+	local du = wc3.dialog_utils
+	local pool = wc3.config.shrine_buffs
 
 	local function disc(base)
 		return math.ceil(base * (1 - (discount_pct or 0) / 100))
@@ -135,7 +135,7 @@ function gacha.show(side_num, discount_pct)
 			dialog.reroll_bigger_btn.enabled = gl >= cost_reroll_bigger
 		end
 
-		dialog.debug_pick_btn.visible = side.variables["wc2x_dbg_gacha_pick"] and true or false
+		dialog.debug_pick_btn.visible = side.variables["wc3_dbg_gacha_pick"] and true or false
 
 		if discount_pct and discount_pct > 0 then
 			dialog.discount_label.label = du.colored(string.format(tostring(_ "Discount: %d%%"), discount_pct), "green")
@@ -212,7 +212,7 @@ end
 
 function gacha.place_hero(unit_type_id, side_num, leader)
 	local u = gacha.create_hero(unit_type_id, side_num)
-	wc2x.placement.unit_to_map(u, leader)
+	wc3.placement.unit_to_map(u, leader)
 	return u
 end
 
@@ -220,8 +220,8 @@ function gacha.show_for_side(side_num)
 	local side = wesnoth.sides[side_num]
 
 	local discount_pct = 0
-	if wc2x.shop and wc2x.shop.get_discount then
-		discount_pct = wc2x.shop.get_discount(side_num)
+	if wc3.shop and wc3.shop.get_discount then
+		discount_pct = wc3.shop.get_discount(side_num)
 	end
 
 	local res = wesnoth.sync.evaluate_single(_ "Build a Hero", function()
@@ -248,7 +248,7 @@ function gacha.show_for_side(side_num)
 end
 
 function gacha.apply_bonuses(unit, buff_index_strs)
-	local pool = wc2x.config.shrine_buffs
+	local pool = wc3.config.shrine_buffs
 	for _, s in ipairs(buff_index_strs) do
 		local idx = tonumber(s)
 		if idx and pool[idx] then
@@ -257,7 +257,7 @@ function gacha.apply_bonuses(unit, buff_index_strs)
 				unit:add_modification("trait", buff.trait)
 			else
 				unit:add_modification("object", {
-					id = "wc2x_gacha_" .. idx,
+					id = "wc3_gacha_" .. idx,
 					wml.tag.effect(buff.effect),
 				})
 			end

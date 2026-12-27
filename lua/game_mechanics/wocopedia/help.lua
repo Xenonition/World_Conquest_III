@@ -1,5 +1,5 @@
 local _ = wesnoth.textdomain 'wesnoth-wc'
-local dialog_wml = wml.load "~add-ons/wc2-extras/gui/help_dialog.cfg"
+local dialog_wml = wml.load "~add-ons/World_Conquest_III/gui/help_dialog.cfg"
 
 local function make_caption(text)
 	return ("<big><b>%s</b></big>"):format(text)
@@ -166,8 +166,8 @@ function wesnoth.wml_actions.wc2_show_wocopedia(cfg)
 		end
 
 		-- WC3 items (0.21 UI revamp, ADR 0002): how they work, every item's card, effect rules
-		if show_help_artifacts and wc2x and wc2x.items then
-			local pages = wc2x.wocopedia_item_pages(wc2x.items, wc2x.config)
+		if show_help_artifacts and wc3 and wc3.items then
+			local pages = wc3.wocopedia_item_pages(wc3.items, wc3.config)
 			local node, page = root_node:add_help_page { title = pages[1].title }
 			page.label_content.marked_up_text = make_caption(pages[1].title) .. "\n\n" .. pages[1].text
 			for i = 2, #pages do
@@ -225,9 +225,9 @@ function wesnoth.wml_actions.wc2_show_wocopedia(cfg)
 				wc2_utils.global_vars.skip_pickup_dialog = not page.checkbox_show_pickup_confirmation.selected
 			end
 
-			page.wc3x_debug_toggle.selected = wc2x_debug_enabled or false
+			page.wc3x_debug_toggle.selected = wc3_debug_enabled or false
 			function page.wc3x_debug_toggle.on_modified()
-				wc2x_debug_enabled = page.wc3x_debug_toggle.selected
+				wc3_debug_enabled = page.wc3x_debug_toggle.selected
 			end
 		end
 

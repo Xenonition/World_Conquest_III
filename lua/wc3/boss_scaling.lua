@@ -11,8 +11,8 @@ local _ = wesnoth.textdomain "wesnoth-wc"
 
 local scaling = {}
 
-local KILLS_VAR = "wc2x_campaign_kills"
-local RESULT_VAR = "wc2x_boss_scaling"
+local KILLS_VAR = "wc3_campaign_kills"
+local RESULT_VAR = "wc3_boss_scaling"
 local DAMAGE_TYPES = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
 
 scaling.GOLD_FLOOR = 1500
@@ -168,7 +168,7 @@ function scaling.measure()
 end
 
 function scaling.difficulty()
-	local d = wc2x.config.boss_difficulty[wesnoth.scenario.difficulty] or {}
+	local d = wc3.config.boss_difficulty[wesnoth.scenario.difficulty] or {}
 	return { hp = d.hp or 0, damage = d.damage or 0, escort_buffs = d.escort_buffs or 0 }
 end
 
@@ -192,7 +192,7 @@ end
 function scaling.apply_boss_hp(u, hp_pct)
 	if not u or (hp_pct or 0) <= 0 then return end
 	u:add_modification("object", {
-		id = "wc2x_boss_strength_hp",
+		id = "wc3_boss_strength_hp",
 		wml.tag.effect { apply_to = "hitpoints", increase_total = hp_pct .. "%" },
 	})
 end
@@ -201,7 +201,7 @@ end
 function scaling.apply_boss_difficulty(u, result)
 	local hp, damage = result and result.diff_hp or 0, result and result.diff_damage or 0
 	if not u or (hp == 0 and damage == 0) then return end
-	local obj = { id = "wc2x_boss_difficulty" }
+	local obj = { id = "wc3_boss_difficulty" }
 	if hp ~= 0 then table.insert(obj, wml.tag.effect { apply_to = "hitpoints", increase_total = hp .. "%" }) end
 	if damage ~= 0 then table.insert(obj, wml.tag.effect { apply_to = "attack", increase_damage = damage .. "%" }) end
 	u:add_modification("object", obj)
@@ -220,12 +220,12 @@ end
 -- and ones the shrine would skip too (see poi.buff_is_redundant)
 function scaling.buff_escort(u, count)
 	if count <= 0 then return end
-	local pool = wc2x.config.shrine_buffs
+	local pool = wc3.config.shrine_buffs
 	local exclude = {}
 	for _ = 1, count do
 		-- re-checked each pick: the buffs already given can make others redundant (regenerates +8 and +4)
 		for i, buff in ipairs(pool) do
-			if not exclude[i] and (is_xp_buff(buff) or wc2x.poi.buff_is_redundant(u, buff)) then exclude[i] = true end
+			if not exclude[i] and (is_xp_buff(buff) or wc3.poi.buff_is_redundant(u, buff)) then exclude[i] = true end
 		end
 		local total = 0
 		for i, buff in ipairs(pool) do
@@ -241,7 +241,7 @@ function scaling.buff_escort(u, count)
 					if buff.trait then
 						u:add_modification("trait", buff.trait)
 					else
-						u:add_modification("object", { id = "wc2x_escort_buff_" .. i, wml.tag.effect(buff.effect) })
+						u:add_modification("object", { id = "wc3_escort_buff_" .. i, wml.tag.effect(buff.effect) })
 					end
 					break
 				end

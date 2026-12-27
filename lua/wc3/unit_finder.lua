@@ -25,9 +25,9 @@ function unit_finder.tags_of(u, mode)
 			local a = child[2]
 			if a.id and a.id ~= "" and a.name then out[a.id] = tostring(a.name) end
 		end
-	elseif mode == "item" and wc2x.items then
-		for _i, e in ipairs(wc2x.items.equipped(u)) do
-			local it = wc2x.items.get(e.id)
+	elseif mode == "item" and wc3.items then
+		for _i, e in ipairs(wc3.items.equipped(u)) do
+			local it = wc3.items.get(e.id)
 			out[e.id] = tostring(it and it.name or e.id)
 		end
 	end

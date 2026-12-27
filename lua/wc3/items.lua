@@ -606,7 +606,7 @@ end
 function items.init()
 	local unit_items = wesnoth.dofile("./ui/unit_items.lua")
 	unit_items.register(items)
-	wesnoth.dofile("./ui/blacksmith.lua").register(items, wc2x.config, wc2x.upgrades)
+	wesnoth.dofile("./ui/blacksmith.lua").register(items, wc3.config, wc3.upgrades)
 end
 
 return items

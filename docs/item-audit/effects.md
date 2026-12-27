@@ -137,14 +137,14 @@ Counts are items using the effect. Costs are first-pass points per unit of value
 | damage_type: arcane_damage | 1 | 4 | Holy water |
 | dummy: wc2_disengage | 1 | 4 | Ring of power |
 | berserk: wct_fury | 1 | 8 | Stormbringer |
-| drains: wc2x_bloodprice | 1 | 10 | Bloodprice Blade |
-| chance_to_hit: wc2x_gamble | 1 | 8 | Gambler’s Die |
-| damage: wc2x_gamble_damage | 1 | 0 | Gambler’s Die |
+| drains: wc3_bloodprice | 1 | 10 | Bloodprice Blade |
+| chance_to_hit: wc3_gamble | 1 | 8 | Gambler’s Die |
+| damage: wc3_gamble_damage | 1 | 0 | Gambler’s Die |
 | swarm: swarm | 1 | -3 | Hive Crown |
 | stun: stun | 1 | 5 | Thunder Maul |
 | damage: absorb | 1 | 8 | Aegis of the Stubborn |
 | chance_to_hit: deflect | 1 | 6 | Aegis of the Stubborn |
-| chance_to_hit: wc2x_parry | 1 | 10 | Parrying Dagger |
+| chance_to_hit: wc3_parry | 1 | 10 | Parrying Dagger |
 
 ## Abilities
 
@@ -235,8 +235,8 @@ Counts are items using the effect. Costs are first-pass points per unit of value
 | skirmisher: distract | 1 | 8 | Terror disguise |
 | dummy: wc2_corruption | 1 | 10 | Terror disguise |
 | leadership: banner | 1 | 15 | War banner |
-| resistance: wc2x_plague_banner | 1 | 6 | Plague Banner |
-| resistance: wc2x_plague_banner_allies | 1 | 0 | Plague Banner |
+| resistance: wc3_plague_banner | 1 | 6 | Plague Banner |
+| resistance: wc3_plague_banner_allies | 1 | 0 | Plague Banner |
 | chance_to_hit: diversion | 1 | 10 | Jester’s Bells |
-| chance_to_hit: wc2x_marshal | 1 | 12 | Marshal’s Baton |
-| dummy: wc2x_lone_mender | 1 | 10 | Mender’s Ankh |
+| chance_to_hit: wc3_marshal | 1 | 12 | Marshal’s Baton |
+| dummy: wc3_lone_mender | 1 | 10 | Mender’s Ankh |

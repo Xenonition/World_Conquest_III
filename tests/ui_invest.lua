@@ -1,10 +1,10 @@
 -- Test: invest dialog. Run by tests/ui_invest.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_ui_invest")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_invest")
 
 t.run(function()
-	t.stub("wc2x", false)
+	t.stub("wc3", false)
 	t.stub("wc2_color", { tc_text = function(s) return tostring(s) end, tc_image = function(s) return s end })
-	wesnoth.dofile("~add-ons/wc2-extras/lua/game_mechanics/invest/invest_show_dialog.lua")
+	wesnoth.dofile("~add-ons/World_Conquest_III/lua/game_mechanics/invest/invest_show_dialog.lua")
 	local show = rawget(_G, "wc2_show_invest_dialog")
 
 	t.expect("invest", function(_, ctx)

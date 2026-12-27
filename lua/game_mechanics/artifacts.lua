@@ -69,7 +69,7 @@ function artifacts.place_item(x, y, index, owner)
 		y = y,
 		image = artifacts.get_artifact(index).icon,
 		z_order = 20,
-		wml.tag.variables { wc2_atrifact_id = index, wc2x_owner = owner or default_item_owner() },
+		wml.tag.variables { wc2_atrifact_id = index, wc3_owner = owner or default_item_owner() },
 	}
 end
 
@@ -213,7 +213,7 @@ on_event("wc2_drop_pickup", function(ec)
 		if not leader then return end
 		-- nearest free hex to the leader (castle wins ties), else under the leader
 		local dest
-		for i, h in ipairs(wc2x.placement.hexes_near(leader)) do
+		for i, h in ipairs(wc3.placement.hexes_near(leader)) do
 			if not dest or h.dist < dest.dist then dest = h end
 		end
 		dest = dest or { x = leader.x, y = leader.y }

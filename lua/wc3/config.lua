@@ -72,7 +72,7 @@ config.loti_shop_group = "drop"
 config.loti_shop_slots = 0 -- 0.21: the WC3 items below replace LotI's (same items, ported)
 -- WC3 items in the shop (ADR 0002): how many are offered, and price = base + points x per_point
 config.wc3_shop_item_slots = 3
--- WC3 item drops (lua/wc2x/item_drops.lua), LotI's old rates: % chance an enemy unit drops
+-- WC3 item drops (lua/wc3/item_drops.lua), LotI's old rates: % chance an enemy unit drops
 -- an item when it dies; enemy leaders always drop one
 config.wc3_drop_chance = 5
 config.wc3_drop_from_leaders = true
@@ -214,7 +214,7 @@ config.shrine_buffs = {
 	{ name = "+15% Arcane Resist", weight = 2, effect = { apply_to = "resistance", replace = false, wml.tag.resistance { arcane = -15 } } },
 	-- Rare abilities (weight 1 each)
 	{ name = "Ability: Ambush",      weight = 1, trait = {
-		id = "wc2x_ambush", male_name = "ambush", female_name = "ambush",
+		id = "wc3_ambush", male_name = "ambush", female_name = "ambush",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.hides { id = "ambush", name = "ambush",
 				description = "This unit can hide in forest, and remain undetected by its enemies.",
@@ -223,7 +223,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Skirmisher",  weight = 1, trait = {
-		id = "wc2x_skirmisher", male_name = "skirmisher", female_name = "skirmisher",
+		id = "wc3_skirmisher", male_name = "skirmisher", female_name = "skirmisher",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.skirmisher { id = "skirmisher", name = "skirmisher",
 				description = "This unit's movement is not slowed by enemy zones of control.",
@@ -231,7 +231,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Regenerates", weight = 1, trait = {
-		id = "wc2x_regenerates", male_name = "regenerates", female_name = "regenerates",
+		id = "wc3_regenerates", male_name = "regenerates", female_name = "regenerates",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.regenerate { id = "regenerates", name = "regenerates",
 				description = "This unit restores 8 HP at the start of each turn.",
@@ -240,7 +240,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Leadership",  weight = 1, trait = {
-		id = "wc2x_leadership", male_name = "leadership", female_name = "leadership",
+		id = "wc3_leadership", male_name = "leadership", female_name = "leadership",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.leadership { id = "leadership", name = "leadership",
 				description = "Adjacent lower-level allied units deal 25% more damage for each level of difference.",
@@ -250,7 +250,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Teleport",    weight = 1, trait = {
-		id = "wc2x_teleport", male_name = "teleport", female_name = "teleport",
+		id = "wc3_teleport", male_name = "teleport", female_name = "teleport",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.teleport { id = "teleport", name = "teleport",
 				description = "This unit can teleport between any two friendly villages.",
@@ -268,7 +268,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Nightstalk",  weight = 1, trait = {
-		id = "wc2x_nightstalk", male_name = "nightstalk", female_name = "nightstalk",
+		id = "wc3_nightstalk", male_name = "nightstalk", female_name = "nightstalk",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.hides { id = "nightstalk", name = "nightstalk",
 				description = "This unit becomes invisible during night.",
@@ -277,7 +277,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Steadfast",   weight = 1, trait = {
-		id = "wc2x_steadfast", male_name = "steadfast", female_name = "steadfast",
+		id = "wc3_steadfast", male_name = "steadfast", female_name = "steadfast",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.resistance { id = "steadfast", name = "steadfast",
 				description = "This unit's resistances are doubled when defending, up to a maximum of 50%.",
@@ -287,7 +287,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Cures",       weight = 1, trait = {
-		id = "wc2x_cures", male_name = "cures", female_name = "cures",
+		id = "wc3_cures", male_name = "cures", female_name = "cures",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.heals { id = "curing", name = "cures",
 				description = "This unit can cure adjacent allied units of poison.",
@@ -297,7 +297,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Heals +4",    weight = 1, trait = {
-		id = "wc2x_heals4", male_name = "heals +4", female_name = "heals +4",
+		id = "wc3_heals4", male_name = "heals +4", female_name = "heals +4",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.heals { id = "healing4", name = "heals +4",
 				description = "This unit heals adjacent allied units for 4 HP per turn.",
@@ -307,7 +307,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Heals +8",    weight = 1, trait = {
-		id = "wc2x_heals8", male_name = "heals +8", female_name = "heals +8",
+		id = "wc3_heals8", male_name = "heals +8", female_name = "heals +8",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.heals { id = "healing8", name = "heals +8",
 				description = "This unit heals adjacent allied units for 8 HP per turn.",
@@ -317,7 +317,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Bulwark",     weight = 1, trait = {
-		id = "wc2x_bulwark", male_name = "bulwark", female_name = "bulwark",
+		id = "wc3_bulwark", male_name = "bulwark", female_name = "bulwark",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.resistance { id = "bulwark", name = "bulwark",
 				description = "Adjacent allied units gain +10% resistance to all damage types.",
@@ -327,7 +327,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Sunder",      weight = 1, trait = {
-		id = "wc2x_sunder", male_name = "sunder", female_name = "sunder",
+		id = "wc3_sunder", male_name = "sunder", female_name = "sunder",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.resistance { id = "sunder", name = "sunder",
 				description = "Adjacent enemy units have 15% lower resistance to all damage types.",
@@ -338,7 +338,7 @@ config.shrine_buffs = {
 	}},
 	-- Weapon specials (weight 1 each)
 	{ name = "Melee: Backstab",      weight = 1, trait = {
-		id = "wc2x_backstab", male_name = "backstab", female_name = "backstab",
+		id = "wc3_backstab", male_name = "backstab", female_name = "backstab",
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			wml.tag.set_specials { mode = "append", wml.tag.damage {
 				id = "backstab", name = "backstab",
@@ -352,7 +352,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "Melee: Poison",        weight = 1, trait = {
-		id = "wc2x_poison", male_name = "poison", female_name = "poison",
+		id = "wc3_poison", male_name = "poison", female_name = "poison",
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			wml.tag.set_specials { mode = "append", wml.tag.poison {
 				id = "poison", name = "poison",
@@ -361,7 +361,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "Melee: Drain",         weight = 1, trait = {
-		id = "wc2x_drain", male_name = "drain", female_name = "drain",
+		id = "wc3_drain", male_name = "drain", female_name = "drain",
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			wml.tag.set_specials { mode = "append", wml.tag.drains {
 				id = "drains", name = "drains",
@@ -371,7 +371,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "Ranged: Marksman",     weight = 1, trait = {
-		id = "wc2x_marksman", male_name = "marksman", female_name = "marksman",
+		id = "wc3_marksman", male_name = "marksman", female_name = "marksman",
 		wml.tag.effect { apply_to = "attack", range = "ranged",
 			wml.tag.set_specials { mode = "append", wml.tag.chance_to_hit {
 				id = "marksman", name = "marksman",
@@ -381,7 +381,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "Melee: Berserk",       weight = 1, trait = {
-		id = "wc2x_berserk", male_name = "berserk", female_name = "berserk",
+		id = "wc3_berserk", male_name = "berserk", female_name = "berserk",
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			wml.tag.set_specials { mode = "append", wml.tag.berserk {
 				id = "berserk", name = "berserk",
@@ -391,7 +391,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "Melee: Supercharge",   weight = 1, trait = {
-		id = "wc2x_supercharge", male_name = "supercharge", female_name = "supercharge",
+		id = "wc3_supercharge", male_name = "supercharge", female_name = "supercharge",
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			wml.tag.set_specials { mode = "append", wml.tag.damage {
 				id = "supercharge", name = "supercharge",
@@ -401,7 +401,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "All Attacks: Duelist", weight = 1, trait = {
-		id = "wc2x_duelist", male_name = "duelist", female_name = "duelist",
+		id = "wc3_duelist", male_name = "duelist", female_name = "duelist",
 		wml.tag.effect { apply_to = "attack",
 			wml.tag.set_specials { mode = "append", wml.tag.damage {
 				id = "duelist", name = "duelist",
@@ -413,42 +413,42 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "Melee: Pack Hunter",   weight = 1, trait = {
-		id = "wc2x_pack_hunter", male_name = "pack hunter", female_name = "pack hunter",
+		id = "wc3_pack_hunter", male_name = "pack hunter", female_name = "pack hunter",
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			-- unnamed tiers are hidden; the named dummy carries the tooltip. count includes this unit.
 			wml.tag.set_specials { mode = "append",
-				wml.tag.dummy { id = "wc2x_pack_hunter", name = "pack hunter",
+				wml.tag.dummy { id = "wc3_pack_hunter", name = "pack hunter",
 					description = "+10% damage for each other ally adjacent to the target, up to +30%." },
-				wml.tag.damage { id = "wc2x_pack_hunter_1", multiply = 1.1,
+				wml.tag.damage { id = "wc3_pack_hunter_1", multiply = 1.1,
 					wml.tag.filter_opponent { wml.tag.filter_adjacent { is_enemy = "yes", count = "2" } } },
-				wml.tag.damage { id = "wc2x_pack_hunter_2", multiply = 1.2,
+				wml.tag.damage { id = "wc3_pack_hunter_2", multiply = 1.2,
 					wml.tag.filter_opponent { wml.tag.filter_adjacent { is_enemy = "yes", count = "3" } } },
-				wml.tag.damage { id = "wc2x_pack_hunter_3", multiply = 1.3,
+				wml.tag.damage { id = "wc3_pack_hunter_3", multiply = 1.3,
 					wml.tag.filter_opponent { wml.tag.filter_adjacent { is_enemy = "yes", count = "4-6" } } },
 			},
 		},
 	}},
 	{ name = "Melee: Flurry",        weight = 1, trait = {
-		id = "wc2x_flurry", male_name = "flurry", female_name = "flurry",
+		id = "wc3_flurry", male_name = "flurry", female_name = "flurry",
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			wml.tag.set_specials { mode = "append",
-				wml.tag.attacks { id = "wc2x_flurry", name = "flurry",
+				wml.tag.attacks { id = "wc3_flurry", name = "flurry",
 					description = "This attack strikes twice as many times, but each strike deals half damage.",
 					multiply = 2 },
-				wml.tag.damage { id = "wc2x_flurry_damage", multiply = 0.5 },
+				wml.tag.damage { id = "wc3_flurry_damage", multiply = 0.5 },
 			},
 		},
 	}},
 	{ name = "Ability: Anchor",      weight = 1, trait = {
-		id = "wc2x_anchor", male_name = "anchor", female_name = "anchor",
+		id = "wc3_anchor", male_name = "anchor", female_name = "anchor",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
-			wml.tag.dummy { id = "wc2x_anchor", name = "anchor",
+			wml.tag.dummy { id = "wc3_anchor", name = "anchor",
 				description = "This unit holds the line: +10% resistance to all damage types for each adjacent enemy, up to +30%." },
-			wml.tag.resistance { id = "wc2x_anchor_1", add = 10, max_value = 70, affect_self = true,
+			wml.tag.resistance { id = "wc3_anchor_1", add = 10, max_value = 70, affect_self = true,
 				wml.tag.filter { wml.tag.filter_adjacent { is_enemy = "yes", count = "1" } } },
-			wml.tag.resistance { id = "wc2x_anchor_2", add = 20, max_value = 70, affect_self = true,
+			wml.tag.resistance { id = "wc3_anchor_2", add = 20, max_value = 70, affect_self = true,
 				wml.tag.filter { wml.tag.filter_adjacent { is_enemy = "yes", count = "2" } } },
-			wml.tag.resistance { id = "wc2x_anchor_3", add = 30, max_value = 70, affect_self = true,
+			wml.tag.resistance { id = "wc3_anchor_3", add = 30, max_value = 70, affect_self = true,
 				wml.tag.filter { wml.tag.filter_adjacent { is_enemy = "yes", count = "3-6" } } },
 		}},
 	}},
@@ -505,7 +505,7 @@ config.shrine_buffs = {
 	}},
 	-- Mainline abilities and specials that few or no default-era units have
 	{ name = "Melee: Stun",          weight = 1, trait = {
-		id = "wc2x_stun", male_name = "stun", female_name = "stun",
+		id = "wc3_stun", male_name = "stun", female_name = "stun",
 		-- the effect itself is mainline's data/lua/stun.lua, keyed on the [stun] special type
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			wml.tag.set_specials { mode = "append", wml.tag.stun {
@@ -515,7 +515,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "All Attacks: Deflect", weight = 1, trait = {
-		id = "wc2x_deflect", male_name = "deflect", female_name = "deflect",
+		id = "wc3_deflect", male_name = "deflect", female_name = "deflect",
 		wml.tag.effect { apply_to = "attack",
 			wml.tag.set_specials { mode = "append", wml.tag.chance_to_hit {
 				id = "deflect", name = "deflect",
@@ -525,7 +525,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "Melee: Absorb",        weight = 1, trait = {
-		id = "wc2x_absorb", male_name = "absorb", female_name = "absorb",
+		id = "wc3_absorb", male_name = "absorb", female_name = "absorb",
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			wml.tag.set_specials { mode = "append", wml.tag.damage {
 				id = "absorb", name = "absorb",
@@ -535,7 +535,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "All Attacks: Arcane Edge", weight = 1, trait = {
-		id = "wc2x_arcane_edge", male_name = "arcane edge", female_name = "arcane edge",
+		id = "wc3_arcane_edge", male_name = "arcane edge", female_name = "arcane edge",
 		wml.tag.effect { apply_to = "attack",
 			wml.tag.set_specials { mode = "append", wml.tag.damage_type {
 				id = "arcane_damage", name = "arcane",
@@ -545,7 +545,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "Ability: Concealment", weight = 1, trait = {
-		id = "wc2x_concealment", male_name = "concealment", female_name = "concealment",
+		id = "wc3_concealment", male_name = "concealment", female_name = "concealment",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.hides { id = "concealment", name = "concealment", affect_self = true,
 				description = "This unit can hide in villages, and remain undetected by its enemies, except by those standing next to it.",
@@ -554,7 +554,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Burrow",      weight = 1, trait = {
-		id = "wc2x_burrow", male_name = "burrow", female_name = "burrow",
+		id = "wc3_burrow", male_name = "burrow", female_name = "burrow",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.hides { id = "burrow", name = "burrow", affect_self = true,
 				description = "This unit can hide in forest or sand if it is resting (has not moved for a turn), and remain undetected by its enemies.",
@@ -566,7 +566,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Diversion",   weight = 1, trait = {
-		id = "wc2x_diversion", male_name = "diversion", female_name = "diversion",
+		id = "wc3_diversion", male_name = "diversion", female_name = "diversion",
 		-- mainline ABILITY_DIVERSION: a weapon special used as an ability, one [affect_adjacent] per hex axis
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.chance_to_hit { id = "diversion", name = "diversion", sub = 20, cumulative = true,
@@ -583,7 +583,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Regenerates +4", weight = 1, trait = {
-		id = "wc2x_regenerates4", male_name = "regenerates +4", female_name = "regenerates +4",
+		id = "wc3_regenerates4", male_name = "regenerates +4", female_name = "regenerates +4",
 		-- same ability id as Regenerates (+8): a unit never gets both
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.regenerate { id = "regenerates", name = "regenerates +4", value = 4, poison = "cured", affect_self = true,
@@ -594,7 +594,7 @@ config.shrine_buffs = {
 	-- WC2's own abilities and specials (same ids as WC2's items and training, so its handlers in
 	-- ability_events.lua work and a unit that already has one is skipped)
 	{ name = "Ability: Distract",    weight = 1, trait = {
-		id = "wc2x_distract", male_name = "distract", female_name = "distract",
+		id = "wc3_distract", male_name = "distract", female_name = "distract",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.skirmisher { id = "distract", name = "distract", affect_self = false, affect_allies = true,
 				description = "Allied units ignore enemy zones of control adjacent to this unit.",
@@ -603,7 +603,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Tenacity",    weight = 1, trait = {
-		id = "wc2x_tenacity", male_name = "tenacity", female_name = "tenacity",
+		id = "wc3_tenacity", male_name = "tenacity", female_name = "tenacity",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.resistance { id = "tenacity", name = "tenacity", divide = 2, max_value = 0,
 				affect_self = true, active_on = "defense",
@@ -613,7 +613,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Banner",      weight = 1, trait = {
-		id = "wc2x_banner", male_name = "banner", female_name = "banner",
+		id = "wc3_banner", male_name = "banner", female_name = "banner",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.leadership { id = "banner", name = "banner", add = 20, cumulative = true,
 				affect_self = false, affect_allies = true,
@@ -623,7 +623,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Ability: Forcefield",  weight = 1, trait = {
-		id = "wc2x_forcefield", male_name = "forcefield", female_name = "forcefield",
+		id = "wc3_forcefield", male_name = "forcefield", female_name = "forcefield",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.leadership { id = "forcefield", name = "forcefield", value = -13, cumulative = false,
 				affect_self = false, affect_allies = false, affect_enemies = true,
@@ -634,7 +634,7 @@ config.shrine_buffs = {
 		wml.tag.effect { apply_to = "wc2_update_aura" },
 	}},
 	{ name = "Ability: Darkness",    weight = 1, conflicts = "illumination,illuminates", trait = {
-		id = "wc2x_darkness", male_name = "darkness", female_name = "darkness",
+		id = "wc3_darkness", male_name = "darkness", female_name = "darkness",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.illuminates { id = "darkness", name = "darkness", value = -25, min_value = -25,
 				cumulative = false, affect_self = true,
@@ -644,7 +644,7 @@ config.shrine_buffs = {
 		wml.tag.effect { apply_to = "wc2_update_aura" },
 	}},
 	{ name = "Ability: Corruption",  weight = 1, trait = {
-		id = "wc2x_corruption", male_name = "corruption", female_name = "corruption",
+		id = "wc3_corruption", male_name = "corruption", female_name = "corruption",
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
 			wml.tag.dummy { id = "wc2_corruption", name = "corruption",
 				description = "This unit corrupts adjacent enemies at the beginning of our turn. Corrupted units lose 6 HP or are reduced to 1 HP. Corruption cannot, of itself, kill a unit.",
@@ -652,7 +652,7 @@ config.shrine_buffs = {
 		}},
 	}},
 	{ name = "Melee: Fury",          weight = 1, trait = {
-		id = "wc2x_fury", male_name = "fury", female_name = "fury",
+		id = "wc3_fury", male_name = "fury", female_name = "fury",
 		wml.tag.effect { apply_to = "attack", range = "melee",
 			wml.tag.set_specials { mode = "append", wml.tag.berserk {
 				id = "wct_fury", name = "fury", value = 3,
@@ -661,7 +661,7 @@ config.shrine_buffs = {
 		},
 	}},
 	{ name = "Ranged: Disengage",    weight = 1, trait = {
-		id = "wc2x_disengage", male_name = "disengage", female_name = "disengage",
+		id = "wc3_disengage", male_name = "disengage", female_name = "disengage",
 		wml.tag.effect { apply_to = "attack", range = "ranged",
 			wml.tag.set_specials { mode = "append", wml.tag.dummy {
 				id = "wc2_disengage", name = "disengage",

@@ -1,8 +1,8 @@
 -- Test: WC3 item system, phase 4 first slice. Run by tests/items_slice.cfg.
 -- Every failed check is logged as "wc3 test FAIL: ..."; the scenario ends pass or fail.
 
-wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_effects.lua")
-local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
+wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_effects.lua")
+local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
 
 -- Messages also go to the WML variable wc3_test_log (the log file is not always there on
 -- Windows).

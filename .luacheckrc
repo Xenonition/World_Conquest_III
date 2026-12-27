@@ -30,7 +30,7 @@ globals = {
 	"wc2_show_invest_dialog_impl",
 
 	-- WC3 global (set by campaign_main.lua)
-	"wc2x",
+	"wc3",
 
 	-- LotI's global, from WC3's copy (loti/) or the separate LotI_Era add-on
 	"loti",

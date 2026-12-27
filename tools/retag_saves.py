@@ -6,7 +6,7 @@ saves are retagged to it.
 
     python tools/retag_saves.py 0.11.1
 
-Only saves whose wc2-extras version is >= 0.4.0 (older ones are from before save compatibility)
+Only saves whose World_Conquest_III version is >= 0.4.0 (older ones are from before save compatibility)
 and older than the new version are changed. Each original is copied to
 saves-backup/pre-<version>/ first, and each save keeps its modified time so the in-game load
 list stays in date order.
@@ -22,7 +22,7 @@ USERDATA = os.path.expanduser("~/Documents/My Games/Wesnoth1.18")
 MIN_VERSION = (0, 4, 0)
 
 ADDON = re.compile(
-    r'(\[addon\]\s*\n\s*id="wc2-extras"\s*\n\s*min_version=")([^"]*)'
+    r'(\[addon\]\s*\n\s*id="World_Conquest_III"\s*\n\s*min_version=")([^"]*)'
     r'("\s*\n\s*name="[^"]*"\s*\n\s*required=\w+\s*\n\s*version=")([^"]*)(")'
 )
 

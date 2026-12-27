@@ -1,11 +1,11 @@
 -- Test: unit finder. Run by tests/ui_unit_finder.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_ui_unit_finder")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_unit_finder")
 
 t.run(function()
-	wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_effects.lua")
-	local wc2x = t.stub("wc2x", {})
-	wc2x.items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
-	local finder = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/unit_finder.lua")
+	wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_effects.lua")
+	local wc3 = t.stub("wc3", {})
+	wc3.items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
+	local finder = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/unit_finder.lua")
 	local function place(type, x, y, extra)
 		local cfg = { type = type, side = 1, random_traits = false, generate_name = false, id = "u" .. x }
 		for k, v in pairs(extra or {}) do cfg[k] = v end
@@ -15,7 +15,7 @@ t.run(function()
 	place("Elvish Captain", 3, 3, { hitpoints = 10, experience = 5, moves = 1 })
 	place("Elvish Captain", 4, 3, { experience = 90, moves = 5 })
 	place("Troll Whelp", 5, 3, { moves = 2 }) -- regenerates
-	t.check(wc2x.items.equip(wesnoth.units.get(4, 3), "lucky_farmers_amulet"), "equip amulet")
+	t.check(wc3.items.equip(wesnoth.units.get(4, 3), "lucky_farmers_amulet"), "equip amulet")
 
 	t.expect("unit_finder", function(_, ctx)
 		local names = {}

@@ -3,7 +3,7 @@ local T = wml.tag
 
 local invest_tellunit = {}
 
-invest_tellunit.dialog_wml = wml.load "~add-ons/wc2-extras/gui/invest_tellunit.cfg"
+invest_tellunit.dialog_wml = wml.load "~add-ons/World_Conquest_III/gui/invest_tellunit.cfg"
 
 -- todo:maybe use a dialog ith the unit specific welcome mesage?
 function invest_tellunit.execute(unit_type)

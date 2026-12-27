@@ -114,7 +114,7 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
       which the engine calls on every rebuild (`unit.cpp` → `game_lua_kernel::apply_effect`;
       WC2 already does this for `wc2_min_resistance`). Handlers read only the unit and their
       own cfg and hand their changes back unsaved, so they recompute on each rebuild. First
-      ones (`lua/wc2x/item_effects.lua`): `bonus_attack` and `improve_bonus_attack` (same names,
+      ones (`lua/wc3/item_effects.lua`): `bonus_attack` and `improve_bonus_attack` (same names,
       so LotI's 71 uses in 43 unit files keep working), `wc3_dodge` (multiplies chance to be
       hit, floor 20%), `wc3_resistance` (adds resistance up to LotI's caps);
     - per-hit effects (suck, devastating blow) are specials with LotI's hit events;

@@ -51,7 +51,7 @@ function enemy_scaling.expand_recruits(side_num)
 	local scenario = wc2_scenario.scenario_num()
 	local side = wesnoth.sides[side_num]
 
-	local group_id = side.variables["wc2x_enemy_group"]
+	local group_id = side.variables["wc3_enemy_group"]
 	if not group_id then
 		local n_groups = wml.variables["wc2_enemy_army.group.length"] or 0
 		for g = 0, n_groups - 1 do
@@ -68,7 +68,7 @@ function enemy_scaling.expand_recruits(side_num)
 			if dominated then group_id = g; break end
 		end
 		if group_id then
-			side.variables["wc2x_enemy_group"] = group_id
+			side.variables["wc3_enemy_group"] = group_id
 		end
 	end
 	if not group_id then return end
@@ -123,15 +123,15 @@ function enemy_scaling.maybe_make_assassin(unit)
 	if mathx.random(100) > config.assassin_chance_pct then return end
 
 	-- counter in a WML variable so unit ids stay unique after a reload
-	local assassin_counter = (wml.variables["wc2x_assassin_counter"] or 0) + 1
-	wml.variables["wc2x_assassin_counter"] = assassin_counter
-	local uid = "wc2x_assassin_" .. assassin_counter
+	local assassin_counter = (wml.variables["wc3_assassin_counter"] or 0) + 1
+	wml.variables["wc3_assassin_counter"] = assassin_counter
+	local uid = "wc3_assassin_" .. assassin_counter
 	wesnoth.wml_actions.modify_unit {
 		wml.tag.filter { x = unit.x, y = unit.y },
 		id = uid,
 	}
 	unit = wesnoth.units.get(unit.x, unit.y)
-	unit.variables["wc2x_assassin"] = true
+	unit.variables["wc3_assassin"] = true
 
 	local player_count = wml.variables.wc2_player_count or 1
 	local closest_leader = nil
@@ -148,7 +148,7 @@ function enemy_scaling.maybe_make_assassin(unit)
 	end
 	if not closest_leader then return end
 
-	local mai_id = "wc2x_assassin_" .. assassin_counter
+	local mai_id = "wc3_assassin_" .. assassin_counter
 	wesnoth.wml_actions.micro_ai {
 		side = unit.side,
 		ai_type = "assassin",
@@ -159,10 +159,10 @@ function enemy_scaling.maybe_make_assassin(unit)
 	}
 
 	unit:add_modification("object", {
-		id = "wc2x_assassin_overlay",
+		id = "wc3_assassin_overlay",
 		wml.tag.effect { apply_to = "overlay", add = "misc/hero-icon.png" },
 	})
-	unit.variables["wc2x_assassin_target_side"] = closest_leader.side
+	unit.variables["wc3_assassin_target_side"] = closest_leader.side
 end
 
 local function rand_float(min, max)
@@ -197,17 +197,17 @@ function enemy_scaling.apply_ai_personality(side_num)
 	local recruit_randomness = recruit_ranges and rand_int(recruit_ranges.recruitment_randomness[1], recruit_ranges.recruitment_randomness[2]) or 50
 
 	local side = wesnoth.sides[side_num]
-	side.variables["wc2x_ai_aggression"] = string.format("%.2f", aggression)
-	side.variables["wc2x_ai_caution"] = string.format("%.2f", caution)
-	side.variables["wc2x_ai_village_value"] = string.format("%.1f", village_value)
-	side.variables["wc2x_ai_villages_per_scout"] = villages_per_scout
-	side.variables["wc2x_ai_leader_aggression"] = string.format("%.1f", leader_aggression)
-	side.variables["wc2x_ai_scout_village_targeting"] = scout_village_targeting
-	side.variables["wc2x_ai_grouping"] = grouping
-	side.variables["wc2x_ai_save_begin"] = string.format("%.2f", save_begin)
-	side.variables["wc2x_ai_save_end"] = string.format("%.2f", save_end)
-	side.variables["wc2x_ai_recruit_diversity"] = string.format("%.1f", recruit_diversity)
-	side.variables["wc2x_ai_recruit_randomness"] = recruit_randomness
+	side.variables["wc3_ai_aggression"] = string.format("%.2f", aggression)
+	side.variables["wc3_ai_caution"] = string.format("%.2f", caution)
+	side.variables["wc3_ai_village_value"] = string.format("%.1f", village_value)
+	side.variables["wc3_ai_villages_per_scout"] = villages_per_scout
+	side.variables["wc3_ai_leader_aggression"] = string.format("%.1f", leader_aggression)
+	side.variables["wc3_ai_scout_village_targeting"] = scout_village_targeting
+	side.variables["wc3_ai_grouping"] = grouping
+	side.variables["wc3_ai_save_begin"] = string.format("%.2f", save_begin)
+	side.variables["wc3_ai_save_end"] = string.format("%.2f", save_end)
+	side.variables["wc3_ai_recruit_diversity"] = string.format("%.1f", recruit_diversity)
+	side.variables["wc3_ai_recruit_randomness"] = recruit_randomness
 
 	wesnoth.wml_actions.modify_side {
 		side = side_num,

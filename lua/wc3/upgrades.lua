@@ -1,5 +1,5 @@
 -- WC2 Extras — persistent upgrades
--- State stored in side variables (wc2x_upgrades.*), persists via savegame.
+-- State stored in side variables (wc3_upgrades.*), persists via savegame.
 -- Fortification hex positions are placed each scenario and mirrored into side variables
 -- so they survive save/load and MP rejoin.
 
@@ -28,10 +28,10 @@ end
 local function persist_side(side_num)
 	local vars = wesnoth.sides[side_num].variables
 	local forts = fortifications[side_num] or { barracks = {}, training = {}, blacksmith = {} }
-	vars["wc2x_forts_barracks"] = encode_locs(forts.barracks)
-	vars["wc2x_forts_training"] = encode_locs(forts.training)
-	vars["wc2x_forts_blacksmith"] = encode_locs(forts.blacksmith or {})
-	vars["wc2x_pending_reinf"] = (upgrades.pending_reinforcements or {})[side_num] or 0
+	vars["wc3_forts_barracks"] = encode_locs(forts.barracks)
+	vars["wc3_forts_training"] = encode_locs(forts.training)
+	vars["wc3_forts_blacksmith"] = encode_locs(forts.blacksmith or {})
+	vars["wc3_pending_reinf"] = (upgrades.pending_reinforcements or {})[side_num] or 0
 end
 
 -- Save files and rejoining MP clients get a fresh Lua state; rebuild it from side variables
@@ -42,11 +42,11 @@ on_event("preload", function()
 		local vars = wesnoth.sides[side_num] and wesnoth.sides[side_num].variables
 		if vars then
 			fortifications[side_num] = {
-				barracks = decode_locs(vars["wc2x_forts_barracks"]),
-				training = decode_locs(vars["wc2x_forts_training"]),
-				blacksmith = decode_locs(vars["wc2x_forts_blacksmith"]),
+				barracks = decode_locs(vars["wc3_forts_barracks"]),
+				training = decode_locs(vars["wc3_forts_training"]),
+				blacksmith = decode_locs(vars["wc3_forts_blacksmith"]),
 			}
-			local reinf = vars["wc2x_pending_reinf"] or 0
+			local reinf = vars["wc3_pending_reinf"] or 0
 			if reinf > 0 then
 				upgrades.pending_reinforcements = upgrades.pending_reinforcements or {}
 				upgrades.pending_reinforcements[side_num] = reinf
@@ -61,12 +61,12 @@ end
 
 function upgrades.get_count(side_num, upgrade_id)
 	local side = wesnoth.sides[side_num]
-	return side.variables["wc2x_upgrades." .. upgrade_id] or 0
+	return side.variables["wc3_upgrades." .. upgrade_id] or 0
 end
 
 function upgrades.purchase(side_num, upgrade_id)
 	local side = wesnoth.sides[side_num]
-	local key = "wc2x_upgrades." .. upgrade_id
+	local key = "wc3_upgrades." .. upgrade_id
 	side.variables[key] = (side.variables[key] or 0) + 1
 end
 
@@ -224,7 +224,7 @@ on_event("wc2_start", function(cx)
 	for side_num = 1, (wml.variables.wc2_player_count or 1) do
 		upgrades.apply_castle_hexes(side_num)
 		upgrades.apply_for_side(side_num)
-		wc2x.placement.deliver_pending(side_num)
+		wc3.placement.deliver_pending(side_num)
 		persist_side(side_num)
 	end
 end)
@@ -260,7 +260,7 @@ on_event("turn 1", function(cx)
 	end
 	upgrades.pending_reinforcements = nil
 	for side_num = 1, (wml.variables.wc2_player_count or 1) do
-		wesnoth.sides[side_num].variables["wc2x_pending_reinf"] = 0
+		wesnoth.sides[side_num].variables["wc3_pending_reinf"] = 0
 	end
 end)
 

@@ -1,15 +1,15 @@
 -- Test: debug panel. Run by tests/ui_debug.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_ui_debug")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_debug")
 
 t.run(function()
-	wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_effects.lua")
-	local wc2x = t.stub("wc2x", {})
-	wc2x.items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
-	wc2x.config = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/config.lua")
-	wc2x.upgrades = { get_count = function() return 0 end, purchase = function() end }
-	t.stub("wc2x_debug_enabled", true)
+	wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_effects.lua")
+	local wc3 = t.stub("wc3", {})
+	wc3.items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
+	wc3.config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
+	wc3.upgrades = { get_count = function() return 0 end, purchase = function() end }
+	t.stub("wc3_debug_enabled", true)
 	t.stub("loti", false)
-	local panel = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/debug_panel.lua")
+	local panel = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/debug_panel.lua")
 	wesnoth.units.create({ type = "Spearman", side = 1 }):to_map(6, 6)
 
 	local function find(sections, sname, prefix)
@@ -46,7 +46,7 @@ t.run(function()
 	data = panel._collect(6, 6)
 	t.check(data.action == "item_give" and data.id == "deathwhirl", "give Deathwhirl")
 	panel._apply(data)
-	t.check(table.concat(wc2x.items.stash(1), ",") == "deathwhirl", "Deathwhirl in the stash")
+	t.check(table.concat(wc3.items.stash(1), ",") == "deathwhirl", "Deathwhirl in the stash")
 
 	-- 3. An info action keeps the panel open, then Close
 	t.expect("debug", function(_, ctx)
@@ -58,12 +58,12 @@ t.run(function()
 
 	-- 4. Random item and clear
 	panel._apply({ action = "item_random", side = 1, max_points = 30, acting_side = 1 })
-	t.check(#wc2x.items.stash(1) == 2, "random item added")
+	t.check(#wc3.items.stash(1) == 2, "random item added")
 	panel._apply({ action = "item_clear", side = 1, acting_side = 1 })
-	t.check(#wc2x.items.stash(1) == 0, "stash cleared")
+	t.check(#wc3.items.stash(1) == 0, "stash cleared")
 
 	-- 5. Turn debug off
 	t.expect("debug", function() return 2 end)
 	panel._collect(6, 6)
-	t.check(rawget(_G, "wc2x_debug_enabled") == false, "debug turned off")
+	t.check(rawget(_G, "wc3_debug_enabled") == false, "debug turned off")
 end)

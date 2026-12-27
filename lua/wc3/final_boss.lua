@@ -133,7 +133,7 @@ function boss.place_arena()
 	local scenario_num = wml.variables["wc2_scenario"] or 1
 	if scenario_num ~= 5 then return end
 
-	boss_side_num = wml.variables["wc2x_boss_side"]
+	boss_side_num = wml.variables["wc3_boss_side"]
 	if not boss_side_num then return end
 
 	local map_w = wesnoth.current.map.playable_width
@@ -161,14 +161,14 @@ function boss.place_arena()
 		wesnoth.current.map[hex] = ARENA_RING
 	end
 
-	wml.variables["wc2x_arena_x"] = cx
-	wml.variables["wc2x_arena_y"] = cy
+	wml.variables["wc3_arena_x"] = cx
+	wml.variables["wc3_arena_y"] = cy
 end
 
 local function clear_arena_ring()
 	if not arena_center then
-		local ax = wml.variables["wc2x_arena_x"]
-		local ay = wml.variables["wc2x_arena_y"]
+		local ax = wml.variables["wc3_arena_x"]
+		local ay = wml.variables["wc3_arena_y"]
 		if ax and ay then arena_center = { ax, ay } end
 	end
 	if not arena_center then return end
@@ -254,15 +254,15 @@ end
 
 
 function boss.current_def()
-	local kind = wml.variables["wc2x_boss_kind"]
-	return kind and wc2x.boss_roster.get(kind)
+	local kind = wml.variables["wc3_boss_kind"]
+	return kind and wc3.boss_roster.get(kind)
 end
 
 function boss.context()
-	local id = wml.variables["wc2x_boss_id"]
-	local cx, cy = wml.variables["wc2x_arena_x"], wml.variables["wc2x_arena_y"]
+	local id = wml.variables["wc3_boss_id"]
+	local cx, cy = wml.variables["wc3_arena_x"], wml.variables["wc3_arena_y"]
 	return {
-		side = boss_side_num or wml.variables["wc2x_boss_side"],
+		side = boss_side_num or wml.variables["wc3_boss_side"],
 		cx = cx, cy = cy,
 		boss = id and wesnoth.units.find_on_map({ id = id })[1],
 	}
@@ -273,11 +273,11 @@ local function spawn_boss()
 	boss_spawned = true
 
 	if not boss_side_num then
-		boss_side_num = wml.variables["wc2x_boss_side"]
+		boss_side_num = wml.variables["wc3_boss_side"]
 	end
 	if not arena_center then
-		local ax = wml.variables["wc2x_arena_x"]
-		local ay = wml.variables["wc2x_arena_y"]
+		local ax = wml.variables["wc3_arena_x"]
+		local ay = wml.variables["wc3_arena_y"]
 		if ax and ay then arena_center = { ax, ay } end
 	end
 	if not boss_side_num or not arena_center then return end
@@ -288,12 +288,12 @@ local function spawn_boss()
 	local cx, cy = arena_center[1], arena_center[2]
 
 	-- measured before anything spawns: army size, escort buffs and boss HP scale with the players
-	local scale = wc2x.boss_scaling.measure()
-	wc2x.boss_scaling.save(scale)
+	local scale = wc3.boss_scaling.measure()
+	wc3.boss_scaling.save(scale)
 
-	local kind = wc2x.boss_roster.pick()
-	local def = wc2x.boss_roster.get(kind)
-	wml.variables["wc2x_boss_kind"] = kind
+	local kind = wc3.boss_roster.pick()
+	local def = wc3.boss_roster.get(kind)
+	wml.variables["wc3_boss_kind"] = kind
 	local title = def.titles[mathx.random(#def.titles)]
 
 	local unit_cfg = {
@@ -315,12 +315,12 @@ local function spawn_boss()
 		local base_name = tostring(boss_unit.name)
 		if base_name == "" then base_name = def.fallback_name end
 		boss_unit.name = base_name .. " " .. tostring(title)
-		wc2x.boss_scaling.apply_boss_hp(boss_unit, scale.hp_pct)
-		wc2x.boss_scaling.apply_boss_difficulty(boss_unit, scale)
+		wc3.boss_scaling.apply_boss_hp(boss_unit, scale.hp_pct)
+		wc3.boss_scaling.apply_boss_difficulty(boss_unit, scale)
 		boss_unit.hitpoints = boss_unit.max_hitpoints
 		boss_unit_id = boss_unit.id
-		wml.variables["wc2x_boss_id"] = boss_unit.id
-		wml.variables["wc2x_boss_name"] = tostring(boss_unit.name)
+		wml.variables["wc3_boss_id"] = boss_unit.id
+		wml.variables["wc3_boss_name"] = tostring(boss_unit.name)
 	end
 
 	wesnoth.sides[boss_side_num].hidden = false
@@ -338,7 +338,7 @@ local function spawn_boss()
 			side = boss_side_num,
 			generate_name = true,
 		}
-		wc2x.boss_scaling.buff_escort(wesnoth.units.get(loc.x, loc.y), scale.bonuses)
+		wc3.boss_scaling.buff_escort(wesnoth.units.get(loc.x, loc.y), scale.bonuses)
 	end
 
 	-- extra candidates so non-flying edge units (the Usurper's cavalry) can skip water and other
@@ -365,7 +365,7 @@ local function spawn_boss()
 		end
 		if placed and def.edge_swift then
 			edge_unit:add_modification("object", {
-				id = "wc2x_boss_flyer_swift",
+				id = "wc3_boss_flyer_swift",
 				wml.tag.effect {
 					apply_to = "movement_costs",
 					replace = true,
@@ -383,7 +383,7 @@ local function spawn_boss()
 			})
 			edge_unit.moves = edge_unit.max_moves
 		end
-		if placed then wc2x.boss_scaling.buff_escort(edge_unit, scale.bonuses) end
+		if placed then wc3.boss_scaling.buff_escort(edge_unit, scale.bonuses) end
 	end
 
 	wesnoth.wml_actions.music {
@@ -399,7 +399,7 @@ local function spawn_boss()
 		canrecruit = true,
 		message = def.intro,
 	}
-	local intro = wc2x.boss_scaling.intro_line(scale)
+	local intro = wc3.boss_scaling.intro_line(scale)
 	if intro then
 		wesnoth.wml_actions.message { speaker = "narrator", message = intro }
 	end
@@ -442,11 +442,11 @@ local function check_regular_leaders_dead(dying_x, dying_y)
 end
 
 local function restore_state()
-	boss_side_num = wml.variables["wc2x_boss_side"]
-	local ax = wml.variables["wc2x_arena_x"]
-	local ay = wml.variables["wc2x_arena_y"]
+	boss_side_num = wml.variables["wc3_boss_side"]
+	local ax = wml.variables["wc3_arena_x"]
+	local ay = wml.variables["wc3_arena_y"]
 	if ax and ay then arena_center = { ax, ay } end
-	local bid = wml.variables["wc2x_boss_id"]
+	local bid = wml.variables["wc3_boss_id"]
 	if bid then
 		boss_unit_id = bid
 		boss_spawned = true
@@ -479,14 +479,14 @@ function boss.init(config)
 
 		if not boss_spawned then return end
 		local def = boss.current_def()
-		local bid = wml.variables["wc2x_boss_id"] or boss_unit_id
+		local bid = wml.variables["wc3_boss_id"] or boss_unit_id
 		if bid and dying.id == bid then
 			if def and def.on_boss_death and def.on_boss_death(boss.context()) then
-				boss_unit_id = wml.variables["wc2x_boss_id"]
+				boss_unit_id = wml.variables["wc3_boss_id"]
 				wesnoth.wml_actions.wc2_objectives {}
 				return
 			end
-			local boss_name = wml.variables["wc2x_boss_name"] or "the Final Boss"
+			local boss_name = wml.variables["wc3_boss_name"] or "the Final Boss"
 			wesnoth.wml_actions.message {
 				side = "1",
 				canrecruit = true,
@@ -517,12 +517,12 @@ function boss.init(config)
 
 	-- One phase change per boss, at half HP
 	on_event("attack end", function()
-		if not boss_spawned or wml.variables["wc2x_boss_phase_done"] then return end
+		if not boss_spawned or wml.variables["wc3_boss_phase_done"] then return end
 		local def = boss.current_def()
 		local ctx = boss.context()
 		if not (def and ctx.boss) then return end
 		if ctx.boss.hitpoints * 2 <= ctx.boss.max_hitpoints then
-			wml.variables["wc2x_boss_phase_done"] = true
+			wml.variables["wc3_boss_phase_done"] = true
 			if def.on_phase then def.on_phase(ctx) end
 			wesnoth.wml_actions.wc2_objectives {}
 		end

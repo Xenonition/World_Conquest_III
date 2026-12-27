@@ -432,7 +432,7 @@ function wesnoth.update_stats(original)
 					table.insert(visible_modifications, { "advancement", { id = eff.id }})
 				end
 			end
-			-- WC3: bonus_attack (and improve_bonus_attack) moved to lua/wc2x/item_effects.lua, a custom
+			-- WC3: bonus_attack (and improve_bonus_attack) moved to lua/wc3/item_effects.lua, a custom
 			-- [effect] type the engine applies on every rebuild (ADR 0002, decision 20).
 		end
 	end

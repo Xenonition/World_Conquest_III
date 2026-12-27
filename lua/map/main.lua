@@ -61,13 +61,13 @@ function wc_ii_generate_scenario(nplayers, gen_args)
 				id = "wc3_item_data"
 			},
 			{
-				id = "wc2x_era_res"
+				id = "wc3_era_res"
 			},
 			{
-				id = "wc2x_scenario_res"
+				id = "wc3_scenario_res"
 			},
 			{
-				id = "wc2x_scenario_res_extra"
+				id = "wc3_scenario_res_extra"
 			},
 		},
 		options = {
@@ -103,8 +103,8 @@ function wc_ii_generate_scenario(nplayers, gen_args)
 	-- Scenario 5: disable auto-victory so the final boss controls the win condition
 	if scenario_num == 5 then
 		scenario.victory_when_enemies_defeated = false
-		scenario.variables.wc2x_boss_side = scenario.wc2x_boss_side
-		scenario.wc2x_boss_side = nil
+		scenario.variables.wc3_boss_side = scenario.wc3_boss_side
+		scenario.wc3_boss_side = nil
 	end
 
 	-- add the gold carryover event

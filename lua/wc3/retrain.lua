@@ -6,7 +6,7 @@ local _ = wesnoth.textdomain 'wesnoth-wc'
 
 local retrain = {}
 
-local TRAIT_ID = "wc2x_trained"
+local TRAIT_ID = "wc3_trained"
 
 function retrain.cost(u)
 	local ut = wesnoth.unit_types[u.type]
@@ -23,7 +23,7 @@ function retrain.eligible(u)
 	return u ~= nil
 		and u.side == wesnoth.current.side
 		and wc2_scenario.is_human_side(u.side)
-		and u.variables.wc2x_recruit_stamp == recruit_stamp()
+		and u.variables.wc3_recruit_stamp == recruit_stamp()
 		and wesnoth.sides[u.side].gold >= retrain.cost(u)
 end
 
@@ -33,7 +33,7 @@ function retrain.init(config)
 	wesnoth.game_events.add_repeating("recruit", function()
 		local ctx = wesnoth.current.event_context
 		local u = wesnoth.units.get(ctx.x1, ctx.y1)
-		if u then u.variables.wc2x_recruit_stamp = recruit_stamp() end
+		if u then u.variables.wc3_recruit_stamp = recruit_stamp() end
 	end)
 
 	-- a recall is never a fresh recruit, whatever mark the unit carries from earlier
@@ -41,8 +41,8 @@ function retrain.init(config)
 		local ctx = wesnoth.current.event_context
 		local u = wesnoth.units.get(ctx.x1, ctx.y1)
 		if u then
-			u.variables.wc2x_recruit_stamp = nil
-			u.variables.wc2x_recruit_turn = nil
+			u.variables.wc3_recruit_stamp = nil
+			u.variables.wc3_recruit_turn = nil
 		end
 	end)
 

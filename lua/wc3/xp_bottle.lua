@@ -17,7 +17,7 @@ end
 
 -- for the scenario being won; integer division keeps it identical on every client
 function bottle.amount()
-	local config = wc2x.config
+	local config = wc3.config
 	local turns_left = math.max(wesnoth.scenario.turns - wesnoth.current.turn, 0)
 	local ceilings = config.xp_bottle_ceiling
 	local ceiling = ceilings[math.min(wc2_scenario.scenario_num(), #ceilings)]
@@ -29,7 +29,7 @@ function bottle.place(hex, side_num, amount)
 		x = hex.x, y = hex.y,
 		image = bottle.IMAGE,
 		z_order = 20,
-		wml.tag.variables { wc2x_xp_bottle = amount, wc2x_owner = side_num },
+		wml.tag.variables { wc3_xp_bottle = amount, wc3_owner = side_num },
 	}
 	wesnoth.wml_actions.label {
 		x = hex.x, y = hex.y,
@@ -47,7 +47,7 @@ function bottle.init()
 		if amount <= 0 then return end
 		for side_num = 1, last_player_side() do
 			if wesnoth.units.find_on_map({ side = side_num, canrecruit = true })[1] then
-				wesnoth.sides[side_num].variables["wc2x_pending_xp_bottle"] = amount
+				wesnoth.sides[side_num].variables["wc3_pending_xp_bottle"] = amount
 			end
 		end
 	end, 10)
@@ -55,11 +55,11 @@ function bottle.init()
 	-- fired by dropping.lua when a unit stops on an [item]
 	on_event("wc2_drop_pickup", function()
 		local item = wc2_dropping.current_item
-		local amount = item and item.variables.wc2x_xp_bottle
+		local amount = item and item.variables.wc3_xp_bottle
 		if not amount then return end
 		local ec = wesnoth.current.event_context
 		local unit = wesnoth.units.get(ec.x1, ec.y1)
-		if not unit or unit.side ~= item.variables.wc2x_owner then return end
+		if not unit or unit.side ~= item.variables.wc3_owner then return end
 
 		wc2_dropping.item_taken = true
 		wesnoth.allow_undo(false)

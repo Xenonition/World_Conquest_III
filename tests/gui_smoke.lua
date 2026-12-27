@@ -11,7 +11,7 @@ end
 
 local SENTINEL = "wc3 gui smoke: built"
 local function try_build(file)
-	local res = wml.get_child(wml.load("~add-ons/wc2-extras/gui/" .. file), "resolution")
+	local res = wml.get_child(wml.load("~add-ons/World_Conquest_III/gui/" .. file), "resolution")
 	if not check(res, file .. ": no [resolution]") then return end
 	local built = false
 	local ok, err = pcall(gui.show_dialog, res, function(dialog)
@@ -23,7 +23,7 @@ local function try_build(file)
 end
 
 local ok, err = pcall(function()
-	for _, f in ipairs(filesystem.read_file("~add-ons/wc2-extras/gui") or {}) do
+	for _, f in ipairs(filesystem.read_file("~add-ons/World_Conquest_III/gui") or {}) do
 		if type(f) == "string" and f:match("%.cfg$") and f ~= "macros" then try_build(f) end
 	end
 end)

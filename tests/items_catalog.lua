@@ -1,9 +1,9 @@
 -- Test: the whole item catalogue. Run by tests/items_catalog.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_items_catalog")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_items_catalog")
 
 t.run(function()
-	wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_effects.lua")
-	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
+	wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_effects.lua")
+	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
 	local ids = {}
 	for id in pairs(items.catalog()) do ids[#ids + 1] = id end
 	table.sort(ids)

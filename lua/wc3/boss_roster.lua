@@ -21,7 +21,7 @@ local function free_hex(loc)
 end
 
 local function boss_unit()
-	local id = wml.variables["wc2x_boss_id"]
+	local id = wml.variables["wc3_boss_id"]
 	return id and wesnoth.units.find_on_map({ id = id })[1]
 end
 
@@ -149,14 +149,14 @@ function lich.on_boss_death(ctx)
 	if not x then return false end
 	u:to_map(x, y)
 	-- the revived body keeps the strength and difficulty HP bonuses the first one had
-	local scale = wc2x.boss_scaling.saved()
-	wc2x.boss_scaling.apply_boss_hp(u, scale and scale.hp_pct)
-	wc2x.boss_scaling.apply_boss_difficulty(u, scale)
+	local scale = wc3.boss_scaling.saved()
+	wc3.boss_scaling.apply_boss_hp(u, scale and scale.hp_pct)
+	wc3.boss_scaling.apply_boss_difficulty(u, scale)
 	u.hitpoints = math.floor(u.max_hitpoints / 2)
 	-- a Lich slain on its own turn must not get a second action that turn
 	u.moves = 0
 	u.attacks_left = 0
-	wml.variables["wc2x_boss_id"] = u.id
+	wml.variables["wc3_boss_id"] = u.id
 	wesnoth.wml_actions.message {
 		id = u.id,
 		message = string.format(tostring(_ "Fools. While my phylacteries endure, so do I. (%d remaining)"), phylacteries_left()),
@@ -220,7 +220,7 @@ function wyrm.on_phase(ctx)
 end
 
 function wyrm.status_text()
-	if wml.variables["wc2x_boss_phase_done"] then
+	if wml.variables["wc3_boss_phase_done"] then
 		return tostring(_ "The Wyrm is enraged. Its scorching aura burns every adjacent enemy each turn.")
 	end
 	return tostring(_ "The Wyrm's scorching aura burns every adjacent enemy each turn.")
@@ -245,7 +245,7 @@ local SHIELD_ID = "wc3_royal_shield"
 
 local function lieutenants_left(exclude_id)
 	local n = 0
-	for i, u in ipairs(wesnoth.units.find_on_map { side = wml.variables["wc2x_boss_side"] }) do
+	for i, u in ipairs(wesnoth.units.find_on_map { side = wml.variables["wc3_boss_side"] }) do
 		if u.variables.wc3_lieutenant and u.id ~= exclude_id then n = n + 1 end
 	end
 	return n
@@ -331,7 +331,7 @@ roster.kinds = KINDS
 
 -- The debug panel can force a kind for testing
 function roster.pick()
-	local forced = wml.variables["wc2x_boss_force"]
+	local forced = wml.variables["wc3_boss_force"]
 	if forced and roster.bosses[forced] then return forced end
 	return KINDS[mathx.random(#KINDS)]
 end

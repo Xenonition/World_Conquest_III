@@ -1,12 +1,12 @@
 -- Test: gacha dialog plus the debug editor. Run by tests/ui_gacha.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_ui_gacha")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_gacha")
 
 t.run(function()
-	local wc2x = t.stub("wc2x", {})
-	wc2x.config = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/config.lua")
-	wc2x.dialog_utils = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/dialog_utils.lua")
+	local wc3 = t.stub("wc3", {})
+	wc3.config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
+	wc3.dialog_utils = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/dialog_utils.lua")
 	local pools = { [1] = { "Spearman", "Elvish Fighter" }, [2] = { "Swordsman", "Elvish Captain" } }
-	wc2x.unit_pool = {
+	wc3.unit_pool = {
 		get = function(lv) return pools[lv] or {} end,
 		level_range_for_scenario = function() return 1, 1 end,
 		pick_random = function() return "Spearman" end,
@@ -15,12 +15,12 @@ t.run(function()
 		experience_penalty = function() return wml.tag.effect { apply_to = "max_experience", increase = "0%" } end })
 	t.stub("wc2_heroes", { generate_traits = function() return {} end,
 		hero_overlay_object = function() return wml.tag.object {} end })
-	wc2x.poi = { buff_is_redundant = function() return false end }
-	local gacha = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/gacha_hero.lua")
-	local debug = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/gacha_debug.lua")
-	local pool = wc2x.config.shrine_buffs
+	wc3.poi = { buff_is_redundant = function() return false end }
+	local gacha = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/gacha_hero.lua")
+	local debug = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/gacha_debug.lua")
+	local pool = wc3.config.shrine_buffs
 	wesnoth.sides[1].gold = 300
-	wesnoth.sides[1].variables.wc2x_dbg_gacha_pick = true
+	wesnoth.sides[1].variables.wc3_dbg_gacha_pick = true
 
 	-- every rollable buff is filed under one of the four filters
 	local kinds = {}

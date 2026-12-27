@@ -12,10 +12,10 @@ local function check(cond, msg)
 end
 
 local function run_tests()
-	wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_effects.lua")
-	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
-	local ui = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/common.lua")
-	local M = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/unit_items.lua").bind(items)
+	wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_effects.lua")
+	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
+	local ui = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/common.lua")
+	local M = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/unit_items.lua").bind(items)
 	if not rawget(_G, "wc2_scenario") then
 		rawset(_G, "wc2_scenario", { is_human_side = function(s) return s >= 1 and s <= 2 end })
 	end

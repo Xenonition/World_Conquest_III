@@ -1,9 +1,9 @@
 -- Test: item popups. Run by tests/ui_item_popup.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_ui_item_popup")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_item_popup")
 
 t.run(function()
-	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
-	local popup = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/item_popup.lua").bind(items)
+	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
+	local popup = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/item_popup.lua").bind(items)
 	local g = {}
 	t.stub("wc2_utils", { global_vars = g })
 	local item = items.get("deathwhirl")

@@ -6,7 +6,7 @@ training, and adds systems aimed at WC2's replayability problems: the gold-dump-
 loop, no reason to contest territory, few ways to invest between maps, and an anticlimactic
 ending.
 
-Numbers below are the current values in `lua/wc2x/config.lua` unless noted; treat them as
+Numbers below are the current values in `lua/wc3/config.lua` unless noted; treat them as
 playtest defaults, not final balance.
 
 ## Design pillars
@@ -50,7 +50,7 @@ Enemy strength also scales by scenario:
   hunts the nearest player leader (Micro AI `assassin`).
 - **Personality:** each AI side rolls aggression, caution, village focus, leader
   aggression and recruitment habits from ranges, so enemies behave differently per map.
-- **Dawnbreakers** (`lua/wc2x/dawnbreakers.lua`): from 70% of the turn limit on map 1 and
+- **Dawnbreakers** (`lua/wc3/dawnbreakers.lua`): from 70% of the turn limit on map 1 and
   60% on later maps (rounded up, `config.dawnbreakers_start_pct_first` / `_start_pct`; turn 18
   of 25 on a 2-player map 1, 18 of 30 on a 2-player map 2, 34 of 56 on a 1-player map 5), every 3 turns (on "new turn"),
   near-legendary enemy units arrive from the map edge to rescue the enemy side with a living
@@ -67,7 +67,7 @@ Enemy strength also scales by scenario:
   size and the side rescued.
 
   They belong to their own side, **Dawnbreakers** (`add_dawnbreaker_side` in
-  `side_definitions.lua`, side variable `wc2x_is_dawnbreaker`, placed before the neutral side):
+  `side_definitions.lua`, side variable `wc3_is_dawnbreaker`, placed before the neutral side):
   leaderless AI on the enemy team with no gold or income and an offensive AI config
   (`village_value = 0`). On their own side no enemy side's AI-director tactic can claim them (one
   that joined the rescued side was parked by a hold-position tactic and never moved). A side with
@@ -85,13 +85,13 @@ Enemy strength also scales by scenario:
   every enemy recruit tougher whether the players were winning or not. That replaced the rout
   (cutting a beaten side's income at ≤1 village), which players dodged by holding the enemy just
   above the line. Dawnbreakers scale with how far ahead the players are instead.
-- **Legendary leaders** (`lua/wc2x/legendary.lua`): from S2, every enemy leader (not the
+- **Legendary leaders** (`lua/wc3/legendary.lua`): from S2, every enemy leader (not the
   neutral, Dawnbreaker or boss sides) loses WC2's heroic trait and gets the "legendary" trait
   instead (+25% HP, +25% damage on all attacks, +2 moves, laurel overlay) and affixes (1 in
   S2–3, 2 in S4–5). No drop. Made on "start", after prestart's `[wc2_enemy]` made the leaders;
   one narrator message lists them all, and the objectives note has a line per legend (WML
-  array `wc2x_legends`: id, name, desc, slain). A map saved before 0.19.0 keeps its single
-  legend in the old `wc2x_legendary` record, which the note still reads. It gets
+  array `wc3_legends`: id, name, desc, slain). A map saved before 0.19.0 keeps its single
+  legend in the old `wc3_legendary` record, which the note still reads. It gets
   no title of its own: LotI already gives every AI leader one when it is placed
   (`check_unit_title`), and stacking ours on top read as two titles.
 
@@ -112,7 +112,7 @@ Enemy strength also scales by scenario:
   Affixes (`config.legendary_affixes`) are data only: each is a list of shrine buff names
   or inline effects, and parts the leader already has or can't use are skipped
   (`poi.buff_is_redundant`). Each rolled affix is added as one trait named after it
-  (id `wc2x_affix_<title>`, tooltip from `desc`) holding the effects of its usable parts, so
+  (id `wc3_affix_<title>`, tooltip from `desc`) holding the effects of its usable parts, so
   the sidebar reads "legendary, ironclad, …"; a part that is a trait of its own (Ability:
   Steadfast) contributes only its effects, so it isn't listed twice. Weighted toward making the leader hard to burst down:
 
@@ -153,7 +153,7 @@ that had walked out alone. Two fixes:
   `config.leader_guard_distance` (5) hexes. Dead guards are replaced by the side's
   highest-HP unit that no tactic owns (ties by `underlying_id`), and the station moves to the
   leader once it is `config.leader_guard_restation` (3) hexes away. Guards are excluded from
-  tactics; castle defense still adds more. Persisted in the side variable `wc2x_dir_guard`.
+  tactics; castle defense still adds more. Persisted in the side variable `wc3_dir_guard`.
   This replaced the opportunistic "leader bodyguard" tactic, which guarded only when the
   roll picked it. A save made mid-map before this change can still hold that tactic in its slot; it runs
   out normally at the next reassessment.
@@ -166,7 +166,7 @@ visit, so they were removed.)
 
 | POI | Guards | Reward |
 |---|---|---|
-| Guarded Hoard (id `ruins`) | One guardian (type by scenario, `config.ruin_guardian_types`) stands on the hoard's hex from the start, neutral side, `ai_special=guardian` | Paid when the guardian dies: gold (40–80 + 10–20 per scenario), or 50% chance of an artifact dropped where it died. The killing player gets it; if no player landed the kill (e.g. burning), the player with the nearest unit. The chest image (`[item]` named `wc2x_hoard`) and label are cleared then. If the guardian can't stand on the hex, the hoard is unguarded and pays whoever steps on it |
+| Guarded Hoard (id `ruins`) | One guardian (type by scenario, `config.ruin_guardian_types`) stands on the hoard's hex from the start, neutral side, `ai_special=guardian` | Paid when the guardian dies: gold (40–80 + 10–20 per scenario), or 50% chance of an artifact dropped where it died. The killing player gets it; if no player landed the kill (e.g. burning), the player with the nearest unit. The chest image (`[item]` named `wc3_hoard`) and label are cleared then. If the guardian can't stand on the hex, the hoard is unguarded and pays whoever steps on it |
 | Mercenary Camp | None | Hire one of 3 off-faction units from the shared unit pool at half their normal cost (offers are rolled on the first visit and fixed for that camp, shared by all players); higher levels appear in later scenarios. Mercs are plain units (no heroic trait or buffs), which is their niche against invest, gacha and shop heroes: cheap reinforcements in the middle of a fight |
 | Ancient Shrine | None | One random permanent buff from the buff pool for the capturing unit |
 | Trade Caravan | None; the caravan (a Ruffian with 4 moves and +10 HP) is yours to move and can be killed | Move it onto any castle or keep hex: gold (40 + 15/scenario), an artifact (dropped next to your leader, castle first, like invest items) or training |
@@ -176,7 +176,7 @@ Hoard guardians live on a dedicated neutral side (see *Neutral POI side*). Histo
 shrines had 1–4 guards; 0.17.0 raised one guardian next to the ruins on first visit and paid on
 its death; 0.18.0 places the guardian on the hex at map start and renames the POI. Saves keep
 working: a 0.17.0 ruin still raises its guardian when visited (that guardian's
-`wc2x_ruin_guardian` is the disturber's side, the fallback payee), and an old ruin with
+`wc3_ruin_guardian` is the disturber's side, the fallback payee), and an old ruin with
 ambushers still alive stays blocked until they die.
 
 ### Invest (scenario start)
@@ -187,14 +187,14 @@ invested item is placed like any other delivery (below), not on the hex under th
 
 ### Leader deliveries
 
-Everything handed to a player's leader goes through `lua/wc2x/placement.lua`, so it all
+Everything handed to a player's leader goes through `lua/wc3/placement.lua`, so it all
 lands the same way: on a free castle hex if there is one, otherwise the nearest free hex
 within 4 (never one with a unit or another item), with a deterministic order for MP.
 
 - **Now:** `placement.artifact_to_leader` (invest items); a boxed-in leader gets the
   artifact directly. Heroes and reinforcements use `placement.unit_to_map`.
 - **Next map:** `placement.queue_artifact` stores carried-over and shop artifacts in the
-  side variable `wc2x_pending_artifacts`; `xp_bottle` stores `wc2x_pending_xp_bottle`. On
+  side variable `wc3_pending_artifacts`; `xp_bottle` stores `wc3_pending_xp_bottle`. On
   `wc2_start`, after the castle upgrades, `placement.deliver_pending` places both for each
   player side, sharing one set of taken hexes. The variable names are unchanged
   from earlier versions, so saves taken between maps still deliver.
@@ -221,7 +221,7 @@ toward 90% for very fast wins (66% at 20, 77% at 30, 82% at 40). It applies to
 everything, including permanent upgrades — this is intentional: finishing fast is the
 strongest lever in the mod, which is the anti-farming mechanism.
 
-**War chest** (`lua/wc2x/war_chest.lua`). Holding a won map open earns about one income per
+**War chest** (`lua/wc3/war_chest.lua`). Holding a won map open earns about one income per
 turn, which beat the discount's shrinkage (playtest: a team kept a beaten leader alive to
 farm). So at victory (maps 1–4) each player with a leader gets
 `(total_income + share × village_gold) × t × 40 // 100` gold, t = turns left
@@ -237,7 +237,7 @@ carryover and bottle, and Dawnbreakers make stalling riskier, so near-parity on 
 is enough; it was 60% of actual income in 0.16.0, which pays about the same for a team holding
 two thirds of the villages.
 
-**XP bottle** (`lua/wc2x/xp_bottle.lua`). The discount is one-off gold while farmed XP
+**XP bottle** (`lua/wc3/xp_bottle.lua`). The discount is one-off gold while farmed XP
 compounds across maps, so finishing also pays in XP: at victory, each player still in the
 game is owed `M × t // (t + 15)` XP, t = turns left, where M is the ceiling for the map just
 won (60 / 90 / 120 / 150 for maps 1–4, `config.xp_bottle_ceiling`): it climbs about M/15
@@ -257,7 +257,7 @@ directly.
 
 **Item carryover.** WC2 items still on the ground at victory (scenarios 1–4) are not lost:
 each is sent to its owner and placed at their castle at the start of the next map, through the
-same delivery as shop purchases (`lua/wc2x/item_carryover.lua`). The owner is set when the item
+same delivery as shop purchases (`lua/wc3/item_carryover.lua`). The owner is set when the item
 appears: the killer's player for death drops, the finder for bonus points, ruins and the caravan,
 the buyer for invest and shop items. Items with no owner, or whose owner has been defeated, go to
 the player whose leader is nearest. LotI items are not affected.
@@ -294,7 +294,7 @@ Fortification locations are mirrored into side variables so they survive save/lo
 ### Shared unit pool
 
 Invest, gacha, shop heroes, the mercenary camp and heroes found at WC2 bonus points all draw from one pool
-(`lua/wc2x/unit_pool.lua`): every unit type that appears in any advancement tree (it
+(`lua/wc3/unit_pool.lua`): every unit type that appears in any advancement tree (it
 advances to something, or something advances to it). This deliberately includes units
 players can't normally field, while excluding dead-end monsters, ships and props nobody
 wants to invest in. Level range by scenario: S1 Lv1–2, S2 Lv2, S3 Lv2–3, S4 Lv3.
@@ -387,7 +387,7 @@ Units already carrying one keep it. Retired: Thunder Maul and WC2's Azure pearl 
 
 Bloodprice's per-turn loss and the Mender's Ankh heal are the item effects that need Lua
 (`item_curses.lua`), since item effects can't express recurring damage or a single random
-target. The ankh is a `[dummy]` ability (`wc2x_lone_mender`) that the Lua finds by id; it runs
+target. The ankh is a `[dummy]` ability (`wc3_lone_mender`) that the Lua finds by id; it runs
 on "turn refresh", which fires after start-of-turn healing (`play_controller::do_init_side`), so
 it only picks allies still wounded after normal healing. Ankh and Quiver icons are spritegen
 `wesnoth-item` art (FLUX.2 Klein, seeds 1248660969 and 2009925922). Icons are in `images/items/wc3-*.png`
@@ -402,19 +402,19 @@ the footprint are moved to the nearest free hex outside it. POIs are placed
 afterwards and keep 6 hexes from any keep, so they never land inside.
 
 **Trigger.** When every regular enemy leader is dead, the chasm opens and one of three bosses
-spawns at random (`lua/wc2x/boss_roster.lua`), with its own themed army in the arena and from
+spawns at random (`lua/wc3/boss_roster.lua`), with its own themed army in the arena and from
 the map edges. Killing the boss ends the campaign in victory; the between-map sequence does
 not run after scenario 5.
 
-**Adaptive army** (`lua/wc2x/boss_scaling.lua`). Players arrive at scenario 5 with very
+**Adaptive army** (`lua/wc3/boss_scaling.lua`). Players arrive at scenario 5 with very
 different strength, so the army is measured from them at the moment the boss spawns:
 
 | Measure | From | Effect |
 |---|---|---|
 | Roster value | recruit cost of every player unit, map + recall list, all players | arena escort 13 + 1 per 300 gold above 1500 (max 18, the hexes in rings 1–2); edge units 10 + 1 per 150 gold above 1500 (max 20) |
 | Key-unit score | each player's top 5 key units (heroic, carrying a WC2 or LotI item, level 2+, or the leader), pooled and averaged | shrine-pool buffs on every escort unit: 0 below 4, then +1 per 2 points (max 4); XP buffs and abilities the unit already has are skipped. Boss max HP +10% per point above 4 (max +60%); the revived Lich keeps it |
-| Campaign kills | enemy units killed by player units, counted in `wc2x_campaign_kills` across all scenarios | quoted in a narrator line after the boss's intro, nothing else. It used to add boss HP (+5% per 50 kills), but a party that steamrolls kills fewer enemies, so it measured time spent rather than strength |
-| Difficulty | `wesnoth.scenario.difficulty`, table `config.boss_difficulty` | boss HP / damage: Peasant −20/−10%, Sergeant −10/0%, Lieutenant 0/0 (baseline), General +15/+10%, Grand Marshal +30/+15%, Nightmare +50/+25%, as one object (`wc2x_boss_difficulty`) that multiplies with the strength HP bonus; escort buffs −1 on Peasant, +1 on Grand Marshal and Nightmare, kept within 0–4. Quoted in the same narrator line; the revived Lich keeps it. Keyed by difficulty rather than `enemy_power` because Lieutenant and General share power 8 |
+| Campaign kills | enemy units killed by player units, counted in `wc3_campaign_kills` across all scenarios | quoted in a narrator line after the boss's intro, nothing else. It used to add boss HP (+5% per 50 kills), but a party that steamrolls kills fewer enemies, so it measured time spent rather than strength |
+| Difficulty | `wesnoth.scenario.difficulty`, table `config.boss_difficulty` | boss HP / damage: Peasant −20/−10%, Sergeant −10/0%, Lieutenant 0/0 (baseline), General +15/+10%, Grand Marshal +30/+15%, Nightmare +50/+25%, as one object (`wc3_boss_difficulty`) that multiplies with the strength HP bonus; escort buffs −1 on Peasant, +1 on Grand Marshal and Nightmare, kept within 0–4. Quoted in the same narrator line; the revived Lich keeps it. Keyed by difficulty rather than `enemy_power` because Lieutenant and General share power 8 |
 
 A unit's score is how far it sits above a fresh, trait-less unit of its own type, so it
 doesn't matter whether a bonus came from traits, shrines, gacha or a LotI item: +1 per +20%
@@ -424,7 +424,7 @@ resistance, +0.5 per extra move. Measured on the playtest saves: about 3 for a p
 carries at scenario 3, 8–9 for a strong 2-player party late in scenario 4; roster value about
 1600 at scenario 3 and 2900 late in scenario 4. Only key units count because plain recruits
 all carry the same faction training, which said nothing about who is stronger. The numbers
-used are stored in `wc2x_boss_scaling`; the debug panel shows them live.
+used are stored in `wc3_boss_scaling`; the debug panel shows them live.
 
 **Design rule:** each boss has one signature mechanic and one phase change at 50% HP. The
 default AI controls the boss and doesn't understand gimmicks, so every mechanic is either
@@ -447,7 +447,7 @@ condition filters (no Lua). Signatures appear in the unit's
 help as `[dummy]` abilities. The objectives screen shows the boss's status (phylacteries
 remaining, lieutenants alive, enraged).
 
-State lives in WML variables (`wc2x_boss_kind`, `wc2x_boss_id`, `wc2x_boss_phase_done`) and
+State lives in WML variables (`wc3_boss_kind`, `wc3_boss_id`, `wc3_boss_phase_done`) and
 on the map (phylactery units, lieutenants tagged with a `wc3_lieutenant` unit variable), so
 save/load needs no extra restore logic. The debug panel can force which boss spawns.
 
@@ -486,7 +486,7 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
 - **Retrain** (right-click menu): on a unit recruited this turn, re-roll its training for 50%
   of its recruit cost (`retrain_cost_pct`), as often as the player can pay. It replaces the
   recruit-and-dismiss loop players used to fish for good training; veterans can't be re-rolled.
-- **Unit Finder** (right-click, "Find a unit..."; `lua/wc2x/unit_finder.lua`): one dialog.
+- **Unit Finder** (right-click, "Find a unit..."; `lua/wc3/unit_finder.lua`): one dialog.
   Search your units on the map by ability, trait or equipped item (with a name filter), pick
   one from the list on the left, and the matching units show on the right with position, XP,
   HP and MP. Sort by XP (closest to levelling first), HP (most wounded first) or MP (most moves
@@ -500,7 +500,7 @@ Dragoon, Elvish Rider, Goblin Knight, Gryphon Master, Dune Sunderer. The line-ho
   Grants gold, XP, stats, any buff from the buff pool, upgrades; inspects and forces AI
   director tactics; toggles a per-side 100% shop/gacha discount and LotI free crafting. A per-side
   "Gacha Pick" toggle adds a "Debug: edit roll..." button to the gacha. It opens one editor
-  (`lua/wc2x/ui/gacha_debug.lua`): hero type by level with a search box, the full shrine pool
+  (`lua/wc3/ui/gacha_debug.lua`): hero type by level with a search box, the full shrine pool
   filtered by Stats / Resists / Abilities / Attacks (from the buff name) with a search box,
   and the chosen bonuses to remove or clear. Picks skip the can-it-use-this check. Its "Final Boss" menu
   forces which boss spawns, skips straight to scenario 5 (wins the current scenario with
@@ -528,14 +528,14 @@ So far:
   - LotI keys become effects: `defence` → `wc3_armour`, `dodge` → `wc3_dodge`, resistances
     → `wc3_resistance`, penetration → `wc3_penetrate`, `merge` → `wc3_merge`, `vision`,
     and LotI's dummy specials for suck, spell suck and devastating blow. Custom effects are
-    in `lua/wc2x/item_effects.lua`; devastating blow (which LotI's era never implemented)
+    in `lua/wc3/item_effects.lua`; devastating blow (which LotI's era never implemented)
     is an attack-hit handler there.
   - `[latent]` → `[set_bonus] needs=<ids>`: `items.refresh_sets` keeps one
     `wc3_set_bonus=<id>` object per active bonus, recomputed on every equip.
   - `[on_equip]` WML runs with the unit in `$armed`, as in LotI; its LotI text
     (`on_equip_text`) shows when the effects alone say nothing.
   - `drop_weight` 0 (LotI's scripted rewards) keeps an item out of the shop and the forge.
-- **Drops** (`lua/wc2x/item_drops.lua`, replacing LotI's `DROPS`, which also fired for
+- **Drops** (`lua/wc3/item_drops.lua`, replacing LotI's `DROPS`, which also fired for
   players' units): an enemy unit that dies drops an item `config.wc3_drop_chance` % of the
   time (5, LotI's rate), enemy leaders always; weighted by `drop_weight`, rolled in the
   synced die event from the catalogue sorted by id. Neutral and Dawnbreaker sides don't
@@ -547,8 +547,8 @@ So far:
 - **Equipped item** = one `[object]` on the unit with the item's `[effect]`s and
   `wc3_item`, `wc3_slot`, `wc3_attack`. Slots = level, at most 4. Equipping into a full unit
   replaces (destroys) the chosen item.
-- **Stash:** side variable `wc3_stash`, comma-separated item ids (`lua/wc2x/items.lua`).
-- **Unit items dialog** (`lua/wc2x/ui/unit_items.lua`, `gui/unit_items_dialog.cfg`):
+- **Stash:** side variable `wc3_stash`, comma-separated item ids (`lua/wc3/items.lua`).
+- **Unit items dialog** (`lua/wc3/ui/unit_items.lua`, `gui/unit_items_dialog.cfg`):
   right-click one of your units, "Items...". One unit's 4 slots (locked past its level), its
   attacks with counter-attack ticks, the stash (filter: weapons / gear / books and potions)
   and the item card. Each button (Equip, Use on unit, Send to player) ends the dialog with
@@ -559,21 +559,21 @@ So far:
 - **Item card:** effect lines are generated from the `[effect]`s (`items.describe`).
   Points are a hidden balancing number and never shown.
 - **Books** (`kind=book`): Use applies the effects as an `[object]` with `wc3_book`, no slot.
-- **Blacksmith** (`lua/wc2x/ui/blacksmith.lua`, ADR 0002 decision 21): right-click your
+- **Blacksmith** (`lua/wc3/ui/blacksmith.lua`, ADR 0002 decision 21): right-click your
   blacksmith hex, "Blacksmith...". Melting destroys a stash item and forges a random item
   worth at most its points − `config.blacksmith_point_loss` (5), rolled in synced code from
   the catalogue sorted by id; books never melt or come out. An item with nothing cheaper to
   forge shows "too low quality to melt"; the dialog says melting lowers quality, never by how much. `config.blacksmith_melts_per_map` (4) melts per player per
   map, counted in side variable `wc3_melts_left` (reset when the castle hexes are placed). The
-  hex position is kept in `wc2x_forts_blacksmith` for save/load.
-- **Item popups** (`lua/wc2x/ui/item_popup.lua`): "Pick up item?" (item card, Leave it /
+  hex position is kept in `wc3_forts_blacksmith` for save/load.
+- **Item popups** (`lua/wc3/ui/item_popup.lua`): "Pick up item?" (item card, Leave it /
   Pick up, "Don't ask again" kept per computer in `wc2_utils.global_vars.skip_pickup_dialog`, the Wocopedia setting WC2's pickup question already uses) and
   "What does this item do?". Built and tested; wired in when drops and ground items land.
 - **Alter advancement** (LotI's right-click entry): the "change your last advancement?"
-  question is a dialog (`lua/wc2x/ui/respec.lua`, `ui.confirm`) instead of the narrator. The
+  question is a dialog (`lua/wc3/ui/respec.lua`, `ui.confirm`) instead of the narrator. The
   answer goes to WML variable `wc3_respec_yes`; on yes, LotI's code gives the experience back
   and the engine's own advancement dialog offers the choices, as before.
-- **Wocopedia** gets a "WC3 Items" section (`lua/wc2x/ui/wocopedia_items.lua`): slots and
+- **Wocopedia** gets a "WC3 Items" section (`lua/wc3/ui/wocopedia_items.lua`): slots and
   the stash, every item's card (from `items.card`, sorted by name), effects explained, the
   blacksmith. WC2's artifact page stays until artifacts are converted.
 - **Sending:** `items.send` moves one copy between two human sides' stashes, with a chat line.
@@ -582,7 +582,7 @@ So far:
   across rebuilds. LotI's `disabled_defences` unit variable is read too and dropped the first
   time the player changes the setting here. Attacks whose type never counter-attacks show
   without a tick box.
-- **Custom effect types** (`lua/wc2x/item_effects.lua`, loaded first in `campaign_main.lua`):
+- **Custom effect types** (`lua/wc3/item_effects.lua`, loaded first in `campaign_main.lua`):
   `wc3_dodge`, `wc3_resistance`, and LotI's `bonus_attack` / `improve_bonus_attack`, which
   moved here from the stat builder. The engine re-applies them on every rebuild, so they
   survive level-ups, transforms and save/load. While LotI's builder still exists, replacing
@@ -598,11 +598,11 @@ So far:
 `LOAD_WC2` under the engine's `TEST` define, so tests see the add-on's units and Lua. A test
 logs to a global variable (`userdata/persist/wc3_test.cfg`) that the runner prints, because
 no engine log file appeared in these runs on Windows (with or without `--log-to-file`). The userdata dir must hold this
-checkout as `data/add-ons/wc2-extras`: the normal one links master, so a worktree needs a
+checkout as `data/add-ons/World_Conquest_III`: the normal one links master, so a worktree needs a
 scratch userdata dir with a junction. `wc3_items_slice` covers the item system and LotI's
 loading; `wc3_gui_smoke` builds every `gui/*.cfg` layout; `wc3_ui_*` drive one dialog each.
 
-**Dialog tests.** Every WC3 dialog is shown through `ui.show` (`lua/wc2x/ui/common.lua`).
+**Dialog tests.** Every WC3 dialog is shown through `ui.show` (`lua/wc3/ui/common.lua`).
 With `ui.test_hook` set (tests only), the dialog is built and its preshow runs, the hook
 checks widgets and drives the dialog through a `ctx` table, and the dialog closes at once;
 a number returned by the hook acts as the button pressed. Two engine traps: an error that
@@ -619,7 +619,7 @@ fire `unit placed activate` themselves.
 
 | Path | Contents |
 |---|---|
-| `lua/wc2x/` | WC3 systems: `items`, `item_effects`, `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `retrain`, `migrations`, `final_boss`, `boss_roster`, `boss_scaling`, `unit_finder`, `debug_panel`, `dialog_utils` |
+| `lua/wc3/` | WC3 systems: `items`, `item_effects`, `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `retrain`, `migrations`, `final_boss`, `boss_roster`, `boss_scaling`, `unit_finder`, `debug_panel`, `dialog_utils` |
 | `units/` | WC3 unit types (final bosses, phylactery) |
 | `lua/campaign_main.lua` | Loads WC3 modules and LotI workarounds |
 | `lua/campaign/`, `lua/game_mechanics/`, `lua/map/` | Forked WC2 code (scenario flow, invest, artifacts, map generation) |
@@ -629,7 +629,7 @@ fire `unit placed activate` themselves.
 | `tools/` | Dev scripts (not loaded by the game): `retag_saves.py`, `run_tests.py`, `item_audit.py`, `wml_plain.py` |
 | `tests/` | Unit-test scenarios, loaded only in test mode |
 
-`lua/wc2x/placement.lua` is the one place that decides where things appear next to a
+`lua/wc3/placement.lua` is the one place that decides where things appear next to a
 leader (castle hexes first, then nearest free hex, deterministic order); items, gacha
 heroes and shop heroes use it, and heroes fall back to the recall list if boxed in.
 
@@ -664,7 +664,7 @@ and the Micro AI id counter (`ai_director.lua`), the assassin id counter
 Ruin guardians live on a dedicated side with:
 - `team_name = "wc2_enemy"` — allied with enemies so the AI doesn't waste turns on them
 - `ai_algorithm = "idle_ai"` — they never move or attack; defence is automatic
-- `wc2x_is_neutral = true` side variable — identifies the side in code
+- `wc3_is_neutral = true` side variable — identifies the side in code
 - Excluded from the AI director, village capture, enemy scaling and recruit events
 
 ## Known issues & mod interactions
@@ -677,13 +677,13 @@ add-on release) imported with `git subtree --squash`, so `git subtree pull --pre
 still merge upstream. Edits to the fork are marked `WC3:` in comments. How it loads:
 
 - `_main.cfg` includes `{./loti}`, which defines LotI's units, macros, terrain and two
-  resources. Paths were rewritten from `~add-ons/LotI_Era/` to `~add-ons/wc2-extras/loti/`.
+  resources. Paths were rewritten from `~add-ons/LotI_Era/` to `~add-ons/World_Conquest_III/loti/`.
 - `wc3_loti_lua` (LotI's `lua/main.lua`) is the first resource in every generated scenario
   (`lua/map/main.lua`), because WC3's Lua wraps LotI functions as it loads. Upstream ran it as
   a global preload script, which runs in every multiplayer game.
 - `wc3_loti_events` (was `[modification] id=LotI_Era`) is loaded by the WC3 `[campaign]`;
   campaign resources are appended after the scenario's, where modification events went.
-- `lua/wc2x/loti_guard.lua`: with the separate LotI Modification enabled, every LotI event
+- `lua/wc3/loti_guard.lua`: with the separate LotI Modification enabled, every LotI event
   would run twice, so the game ends at start with a message (all clients share the
   modification list). With the add-on only installed, its preload script defines `loti` first
   and WC3's copy skips itself (`wc3_loti_addon_preloaded`), so nothing is wrapped twice while

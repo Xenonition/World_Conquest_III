@@ -59,22 +59,22 @@ function placement.artifact_to_leader(leader, index, taken)
 end
 
 -- Items owed to a player on the next map live in side variables, so they survive the scenario
--- change and save/load: wc2x_pending_artifacts (comma list of artifact indices, from item
--- carryover and the shop) and wc2x_pending_xp_bottle (XP amount, from xp_bottle).
+-- change and save/load: wc3_pending_artifacts (comma list of artifact indices, from item
+-- carryover and the shop) and wc3_pending_xp_bottle (XP amount, from xp_bottle).
 function placement.queue_artifact(side_num, index)
 	local vars = wesnoth.sides[side_num].variables
-	local pending = vars["wc2x_pending_artifacts"] or ""
-	vars["wc2x_pending_artifacts"] = pending == "" and tostring(index) or (pending .. "," .. index)
+	local pending = vars["wc3_pending_artifacts"] or ""
+	vars["wc3_pending_artifacts"] = pending == "" and tostring(index) or (pending .. "," .. index)
 end
 
 -- Places everything queued for side_num around its leader, sharing one set of taken hexes.
 -- Runs on wc2_start, after the castle upgrades, so new castle hexes are used first.
 function placement.deliver_pending(side_num)
 	local vars = wesnoth.sides[side_num].variables
-	local artifacts = vars["wc2x_pending_artifacts"] or ""
-	local xp = vars["wc2x_pending_xp_bottle"]
-	vars["wc2x_pending_artifacts"] = nil
-	vars["wc2x_pending_xp_bottle"] = nil
+	local artifacts = vars["wc3_pending_artifacts"] or ""
+	local xp = vars["wc3_pending_xp_bottle"]
+	vars["wc3_pending_artifacts"] = nil
+	vars["wc3_pending_xp_bottle"] = nil
 
 	local leader = wesnoth.units.find_on_map({ side = side_num, canrecruit = true })[1]
 	if not leader then return end
@@ -87,7 +87,7 @@ function placement.deliver_pending(side_num)
 	end
 	if xp then
 		local hex = placement.item_hex(leader, taken)
-		if hex then wc2x.xp_bottle.place(hex, side_num, xp) end
+		if hex then wc3.xp_bottle.place(hex, side_num, xp) end
 	end
 end
 

@@ -28,7 +28,7 @@ function get_defaults(nplayer, nscenario)
 	return {}
 end
 
-local dialog_wml = wml.load "~add-ons/wc2-extras/gui/settings_dialog.cfg"
+local dialog_wml = wml.load "~add-ons/World_Conquest_III/gui/settings_dialog.cfg"
 
 function wc2_debug_settings()
 

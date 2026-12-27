@@ -71,7 +71,7 @@ function du.build_upgrades_summary(side_num)
 	table.insert(lines, du.big(du.bold(tostring(_ "Your Upgrades"))))
 	table.insert(lines, "")
 
-	local upgrades = wc2x and wc2x.upgrades
+	local upgrades = wc3 and wc3.upgrades
 	if not upgrades then
 		table.insert(lines, du.gray(tostring(_ "No upgrade data available.")))
 		return table.concat(lines, "\n")
@@ -83,10 +83,10 @@ function du.build_upgrades_summary(side_num)
 		{ id = "supply_village", name = _ "Supply Villages", fmt = function(n) return string.format("%d (heal + income)", n) end },
 		{ id = "recall_discount", name = _ "Recall Discount", fmt = function(n) return string.format("-%d gold on recalls", n * 3) end },
 		{ id = "starting_gold", name = _ "Starting Gold", fmt = function(n) return string.format("+%d gold per map", n * 15) end },
-		{ id = "quartermaster", name = _ "Quartermaster", fmt = function(n) return string.format("-%d gold on recalls", n * wc2x.config.quartermaster_recall_discount) end },
+		{ id = "quartermaster", name = _ "Quartermaster", fmt = function(n) return string.format("-%d gold on recalls", n * wc3.config.quartermaster_recall_discount) end },
 		{ id = "reinforcements", name = _ "Reinforcements", fmt = function(n) return string.format("+%d free units at map start", n) end },
-		{ id = "barracks", name = _ "Barracks", fmt = function(n) return string.format("%d (auto-spawn every %d turns)", n, wc2x.config.barracks_spawn_interval) end },
-		{ id = "training_ground", name = _ "Training Grounds", fmt = function(n) return string.format("%d (+%d XP/turn each)", n, wc2x.config.training_ground_xp_per_turn) end },
+		{ id = "barracks", name = _ "Barracks", fmt = function(n) return string.format("%d (auto-spawn every %d turns)", n, wc3.config.barracks_spawn_interval) end },
+		{ id = "training_ground", name = _ "Training Grounds", fmt = function(n) return string.format("%d (+%d XP/turn each)", n, wc3.config.training_ground_xp_per_turn) end },
 	}
 
 	for _, def in ipairs(defs) do
@@ -132,7 +132,7 @@ function du.build_invest_summary(side_num)
 		end
 	end
 
-	if wc2x and wc2x.upgrades then
+	if wc3 and wc3.upgrades then
 		local upgrade_lines = {}
 		local upgrade_defs = {
 			{ id = "castle_hex", name = _ "Castle Hexes" },
@@ -145,7 +145,7 @@ function du.build_invest_summary(side_num)
 			{ id = "training_ground", name = _ "Training Grounds" },
 		}
 		for _, def in ipairs(upgrade_defs) do
-			local count = wc2x.upgrades.get_count(side_num, def.id)
+			local count = wc3.upgrades.get_count(side_num, def.id)
 			if count > 0 then
 				table.insert(upgrade_lines, string.format("  %s: %d", du.bold(tostring(def.name)), count))
 			end

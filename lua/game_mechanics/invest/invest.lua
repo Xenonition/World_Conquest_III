@@ -70,7 +70,7 @@ end
 function wc2_invest.do_hero(t)
 	local side_num = wesnoth.current.side
 	local leader = wesnoth.units.find_on_map { side = side_num, canrecruit = true }[1]
-	wc2x.gacha_hero.place_hero(t, side_num, leader)
+	wc3.gacha_hero.place_hero(t, side_num, leader)
 end
 
 function wc2_invest.do_training(t)
@@ -93,14 +93,14 @@ function wc2_invest.do_item(t)
 
 	-- was always the hex below the leader, which could be off the map, impassable or already
 	-- holding an item
-	wc2x.placement.artifact_to_leader(leader, t)
+	wc3.placement.artifact_to_leader(leader, t)
 end
 
 local function generate_hero_pool(count)
-	if not (wc2x and wc2x.unit_pool) then return {} end
+	if not (wc3 and wc3.unit_pool) then return {} end
 	local scenario_num = wc2_scenario.scenario_num()
-	local min_lv, max_lv = wc2x.unit_pool.level_range_for_scenario(scenario_num)
-	return wc2x.unit_pool.synced_sample(min_lv, max_lv, count)
+	local min_lv, max_lv = wc3.unit_pool.level_range_for_scenario(scenario_num)
+	return wc3.unit_pool.synced_sample(min_lv, max_lv, count)
 end
 
 function wc2_invest.invest()

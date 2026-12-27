@@ -15,7 +15,7 @@ end
 function poi.get_neutral_side()
 	if poi.neutral_side then return poi.neutral_side end
 	for i = 1, #wesnoth.sides do
-		if wesnoth.sides[i].variables["wc2x_is_neutral"] then
+		if wesnoth.sides[i].variables["wc3_is_neutral"] then
 			poi.neutral_side = i
 			return i
 		end
@@ -24,7 +24,7 @@ function poi.get_neutral_side()
 	return poi.neutral_side
 end
 
-local HOARD_ITEM = "wc2x_hoard"
+local HOARD_ITEM = "wc3_hoard"
 
 poi.types = {
 	{
@@ -59,7 +59,7 @@ poi.types = {
 -- result { hire = "type:cost" } or { hire = "" } when the player leaves.
 function poi.merc_choose(offers, gold_now)
 	local ui = wesnoth.dofile("./ui/common.lua")
-	local du = wc2x.dialog_utils
+	local du = wc3.dialog_utils
 	local hire_target
 	local ctx = { offers = offers }
 	local function preshow(dialog)
@@ -101,7 +101,7 @@ end
 function poi.get_mercenary_pool()
 	local by_level = {}
 	for lv = 1, 6 do
-		local pool = wc2x.unit_pool.get(lv)
+		local pool = wc3.unit_pool.get(lv)
 		if #pool > 0 then
 			by_level[lv] = pool
 		end
@@ -218,11 +218,11 @@ end
 
 function poi.place_all()
 	local player_count = wml.variables.wc2_player_count or 1
-	-- Find the dedicated neutral side (marked with wc2x_is_neutral variable),
+	-- Find the dedicated neutral side (marked with wc3_is_neutral variable),
 	-- added after all enemy sides. Uses idle_ai so its units never move.
 	poi.neutral_side = nil
 	for i = 1, #wesnoth.sides do
-		if wesnoth.sides[i].variables["wc2x_is_neutral"] then
+		if wesnoth.sides[i].variables["wc3_is_neutral"] then
 			poi.neutral_side = i
 			break
 		end
@@ -256,16 +256,16 @@ function poi.place_all()
 		local loc = candidates[placed]
 
 		if poi_type.id == "ruins" and poi.place_hoard_guardian(loc) then
-			-- decoration only (no wc2x_poi_type): the guardian holds the tile, its death pays out
+			-- decoration only (no wc3_poi_type): the guardian holds the tile, its death pays out
 			wesnoth.wml_actions.item {
 				x = loc.x, y = loc.y, image = poi_type.image, z_order = 10, name = HOARD_ITEM,
-				wml.tag.variables { wc2x_hoard = true },
+				wml.tag.variables { wc3_hoard = true },
 			}
 		else
 			-- a hoard whose guardian can't stand here is simply there for the taking (poi.activate)
 			wesnoth.wml_actions.item {
 				x = loc.x, y = loc.y, image = poi_type.image, z_order = 10,
-				wml.tag.variables { wc2x_poi_type = poi_type.id, wc2x_ambush_triggered = true },
+				wml.tag.variables { wc3_poi_type = poi_type.id, wc3_ambush_triggered = true },
 			}
 		end
 		wesnoth.wml_actions.label { x = loc.x, y = loc.y, text = poi_type.name }
@@ -277,7 +277,7 @@ end
 -- dropping.lua fires this when any unit steps on an [item].
 on_event("wc2_drop_pickup", function(ec)
 	local item = wc2_dropping.current_item
-	if not item or not item.variables.wc2x_poi_type then return end
+	if not item or not item.variables.wc3_poi_type then return end
 
 	local side_num = wesnoth.current.side
 	if not wc2_scenario.is_human_side(side_num) then return end
@@ -286,13 +286,13 @@ on_event("wc2_drop_pickup", function(ec)
 	local x, y = cx.x1, cx.y1
 	if not x or not y then return end
 
-	local poi_type_id = item.variables.wc2x_poi_type
+	local poi_type_id = item.variables.wc3_poi_type
 
 	-- saves from before this change: a ruin whose ambushers are still alive stays blocked
 	local poi_key = x .. "," .. y
 	for _, adj in ipairs(adjacent_hexes(x, y)) do
 		local guard = wesnoth.units.get(adj.x, adj.y)
-		if guard and guard.variables.wc2x_poi_guard == poi_key then
+		if guard and guard.variables.wc3_poi_guard == poi_key then
 			return
 		end
 	end
@@ -303,7 +303,7 @@ on_event("wc2_drop_pickup", function(ec)
 	-- Ruins: disturbing them raises one guardian and the ruins are spent; killing the guardian
 	-- pays the reward (see the "die" handler), so nobody has to walk back. An old save's ruin
 	-- whose ambush already ran just pays out.
-	if poi_type_id == "ruins" and not item.variables.wc2x_ambush_triggered
+	if poi_type_id == "ruins" and not item.variables.wc3_ambush_triggered
 		and poi.spawn_ruin_guardian(x, y, side_num) then
 		wc2_dropping.remove_current_item()
 		wesnoth.wml_actions.label { x = x, y = y, text = "" }
@@ -381,9 +381,9 @@ function poi.place_hoard_guardian(loc)
 		wml.tag.ai { ai_special = "guardian" },
 	}
 	if wesnoth.units.movement_on(u, wesnoth.current.map[loc]) > u.max_moves then return false end
-	u.variables.wc2x_ruin_guardian = 0       -- no disturber: the killer (or nearest player) is paid
-	u.variables.wc2x_hoard_x = loc.x
-	u.variables.wc2x_hoard_y = loc.y
+	u.variables.wc3_ruin_guardian = 0       -- no disturber: the killer (or nearest player) is paid
+	u.variables.wc3_hoard_x = loc.x
+	u.variables.wc3_hoard_y = loc.y
 	u:to_map(loc.x, loc.y)
 	return true
 end
@@ -403,7 +403,7 @@ function poi.spawn_ruin_guardian(x, y, side_num)
 				generate_name = true, random_traits = true, upkeep = "free",
 				wml.tag.ai { ai_special = "guardian" },
 			}
-			u.variables.wc2x_ruin_guardian = side_num
+			u.variables.wc3_ruin_guardian = side_num
 			u:to_map()
 			return true
 		end
@@ -468,14 +468,14 @@ function poi.activate(unit, poi_type)
 
 		-- Offers are rolled on the first visit and kept for this camp for the rest of the scenario,
 		-- shared by every player, so walking in and out no longer re-rolls them.
-		local offers_var = string.format("wc2x_merc_offers_s%d_%d_%d", scenario_num, unit.x, unit.y)
+		local offers_var = string.format("wc3_merc_offers_s%d_%d_%d", scenario_num, unit.x, unit.y)
 		local offer_types
 		local saved = wml.variables[offers_var]
 		if saved and saved ~= "" then
 			offer_types = stringx.split(saved)
 		else
 			-- rolled on the visitor's machine and sent to everyone: unit lists can differ per machine
-			offer_types = wc2x.unit_pool.sync_ids(function()
+			offer_types = wc3.unit_pool.sync_ids(function()
 				local picked, seen_offers = {}, {}
 				for _ = 1, offer_count + 5 do
 					if #picked >= offer_count then break end
@@ -556,7 +556,7 @@ function poi.activate(unit, poi_type)
 			wml.tag.modifications {
 				wml.tag.object { wml.tag.effect { apply_to = "hitpoints", increase_total = 10 } },
 			},
-			wml.tag.variables { wc2x_is_caravan = true },
+			wml.tag.variables { wc3_is_caravan = true },
 		}
 
 	elseif poi_type == "shrine" then
@@ -594,7 +594,7 @@ on_event("moveto", function()
 	local cx = wesnoth.current.event_context
 	if not cx.x1 or not cx.y1 then return end
 	local u = wesnoth.units.get(cx.x1, cx.y1)
-	if not u or not u.variables.wc2x_is_caravan then return end
+	if not u or not u.variables.wc3_is_caravan then return end
 
 	local terrain = tostring(wesnoth.current.map[{cx.x1, cx.y1}])
 	-- castle or keep, as the base terrain or an overlay (e.g. "Ch", "Kh", "Gg^Cov")
@@ -628,7 +628,7 @@ on_event("moveto", function()
 				image = "units/human-peasants/ruffian.png",
 			}
 			if leader then
-				wc2x.placement.artifact_to_leader(leader, artifact_id)
+				wc3.placement.artifact_to_leader(leader, artifact_id)
 			else
 				wc2_artifacts.place_item(cx.x1, cx.y1, artifact_id, u.side)
 			end
@@ -670,7 +670,7 @@ on_event("moveto", function()
 end)
 
 on_event("die", function()
-	local disturber = wml.variables["unit.variables.wc2x_ruin_guardian"]
+	local disturber = wml.variables["unit.variables.wc3_ruin_guardian"]
 	if disturber then
 		local x, y = wml.variables["unit.x"], wml.variables["unit.y"]
 		-- the killing player gets it; burning or a non-player kill falls back to the disturber
@@ -687,15 +687,15 @@ on_event("die", function()
 				end
 			end
 		end
-		local hx = wml.variables["unit.variables.wc2x_hoard_x"]
-		local hy = wml.variables["unit.variables.wc2x_hoard_y"]
+		local hx = wml.variables["unit.variables.wc3_hoard_x"]
+		local hy = wml.variables["unit.variables.wc3_hoard_y"]
 		if hx and hy then
 			wesnoth.interface.remove_item(hx, hy, HOARD_ITEM)
 			wesnoth.wml_actions.label { x = hx, y = hy, text = "" }
 		end
 		if side_num then poi.ruins_reward(side_num, x, y) end
 	end
-	if wml.variables["unit.variables.wc2x_is_caravan"] then
+	if wml.variables["unit.variables.wc3_is_caravan"] then
 		wesnoth.wml_actions.message {
 			speaker = "narrator", caption = _ "Caravan Lost",
 			message = _ "The trade caravan has been destroyed. The merchants and their goods are lost.",
@@ -717,8 +717,8 @@ function poi.capture_villages_for_enemies()
 	local enemy_sides = {}
 	for i = player_count + 1, #wesnoth.sides do
 		local s = wesnoth.sides[i]
-		if s and s.controller == "ai" and not s.variables["wc2x_is_neutral"]
-			and not s.variables["wc2x_is_dawnbreaker"] then
+		if s and s.controller == "ai" and not s.variables["wc3_is_neutral"]
+			and not s.variables["wc3_is_dawnbreaker"] then
 			table.insert(enemy_sides, i)
 		end
 	end

@@ -12,7 +12,7 @@ function item_curses.init()
 	wesnoth.game_events.add_repeating("side turn", function()
 		local bearers = wesnoth.units.find_on_map {
 			side = wesnoth.current.side,
-			wml.tag.has_attack { special_id = "wc2x_bloodprice" },
+			wml.tag.has_attack { special_id = "wc3_bloodprice" },
 		}
 		for i, u in ipairs(bearers) do
 			local loss = math.min(BLOODPRICE_HP_LOSS, u.hitpoints - 1)
@@ -28,7 +28,7 @@ function item_curses.init()
 	wesnoth.game_events.add_repeating("turn refresh", function()
 		local menders = wesnoth.units.find_on_map {
 			side = wesnoth.current.side,
-			ability = "wc2x_lone_mender",
+			ability = "wc3_lone_mender",
 		}
 		for _i, m in ipairs(menders) do
 			local wounded = {}

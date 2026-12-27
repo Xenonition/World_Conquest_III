@@ -1,6 +1,6 @@
 local _ = wesnoth.textdomain 'wesnoth-wc'
 
-local ui = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/common.lua")
+local ui = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/common.lua")
 
 function wc2_show_invest_dialog_impl(dialog_args)
 	local side_num = wesnoth.current.side
@@ -56,7 +56,7 @@ function wc2_show_invest_dialog_impl(dialog_args)
 			return node, details_page
 		end
 
-		local du = wc2x and wc2x.dialog_utils
+		local du = wc3 and wc3.dialog_utils
 		if du then
 			local status_node = root_node:add_invest_category(_ "Current Status")
 			local subnode, page = status_node:add_invest_item {

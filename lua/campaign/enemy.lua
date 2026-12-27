@@ -22,10 +22,10 @@ local function get_advanced_units(level, list, res)
 end
 
 local function get_target_leader_level(scenario_num)
-	local wc2x_cfg = wc2x and wc2x.config
+	local wc3_cfg = wc3 and wc3.config
 	local target = 3
-	if wc2x_cfg and wc2x_cfg.enemy_leader_level then
-		for _, entry in ipairs(wc2x_cfg.enemy_leader_level) do
+	if wc3_cfg and wc3_cfg.enemy_leader_level then
+		for _, entry in ipairs(wc3_cfg.enemy_leader_level) do
 			if scenario_num >= entry.scenario then target = entry.level end
 		end
 	end
@@ -62,7 +62,7 @@ local function resolve_leader_type(leader_cfg, scenario_num)
 	local base_type = leader_cfg.level3
 	return advance_type_to(base_type, target_level)
 end
--- WC2X: Dawnbreakers (dawnbreakers.lua) are drawn from the faction's leader list at leader level
+-- WC3: Dawnbreakers (dawnbreakers.lua) are drawn from the faction's leader list at leader level
 enemy.resolve_leader_type = resolve_leader_type
 enemy.get_target_leader_level = get_target_leader_level
 
@@ -253,28 +253,28 @@ function enemy.do_training(cfg, group_id, loc)
 end
 
 function enemy.do_gold(cfg, side)
-	-- WC2X: Income-based economy replaces lump-sum gold dump.
+	-- WC3: Income-based economy replaces lump-sum gold dump.
 	-- Enemy gets moderate starting gold + per-turn income from villages.
 	local enemy_power = (wml.variables["wc2_difficulty.enemy_power"] or 6)
-	local wc2x_cfg = wc2x and wc2x.config
-	if wc2x_cfg then
-		local difficulty_scale = wc2x_cfg.difficulty_gold_scale[enemy_power] or 1.0
+	local wc3_cfg = wc3 and wc3.config
+	if wc3_cfg then
+		local difficulty_scale = wc3_cfg.difficulty_gold_scale[enemy_power] or 1.0
 		local nplayers = cfg.nplayers or 1
 		local scenario_num = wc2_scenario.scenario_num()
-		local avg_player_gold = wc2x_cfg.enemy_start_gold_base + scenario_num * wc2x_cfg.enemy_start_gold_per_map
+		local avg_player_gold = wc3_cfg.enemy_start_gold_base + scenario_num * wc3_cfg.enemy_start_gold_per_map
 		local variance = 1.0
-		if wc2x_cfg.enemy_gold_variance then
-			local lo, hi = wc2x_cfg.enemy_gold_variance[1], wc2x_cfg.enemy_gold_variance[2]
+		if wc3_cfg.enemy_gold_variance then
+			local lo, hi = wc3_cfg.enemy_gold_variance[1], wc3_cfg.enemy_gold_variance[2]
 			variance = lo + (mathx.random(1000) - 1) / 999 * (hi - lo)
 		end
-		local starting_gold = math.ceil(avg_player_gold * wc2x_cfg.enemy_gold_multiplier * difficulty_scale * variance)
+		local starting_gold = math.ceil(avg_player_gold * wc3_cfg.enemy_gold_multiplier * difficulty_scale * variance)
 		side.gold = side.gold + starting_gold
 		local base_income = math.max(
-			wc2x_cfg.enemy_min_gold_per_turn * nplayers,
-			math.ceil(wc2x_cfg.enemy_income_per_player * nplayers * difficulty_scale)
+			wc3_cfg.enemy_min_gold_per_turn * nplayers,
+			math.ceil(wc3_cfg.enemy_income_per_player * nplayers * difficulty_scale)
 		)
 		-- whole-number round-up so every client agrees
-		local growth = 100 + wc2x_cfg.enemy_income_growth_pct * (scenario_num - 1)
+		local growth = 100 + wc3_cfg.enemy_income_growth_pct * (scenario_num - 1)
 		side.base_income = (base_income * growth + 99) // 100
 	else
 		-- Fallback to original WC2 formula
@@ -340,7 +340,7 @@ function wesnoth.wml_actions.wc2_enemy(cfg)
 		side = side_num,
 		canrecruit = true,
 		generate_name = true,
-		-- WC2X: WC2 set max_moves = 0 here. LotI's stat rebuild restored the type's moves, but only
+		-- WC3: WC2 set max_moves = 0 here. LotI's stat rebuild restored the type's moves, but only
 		-- in networked MP (see DESIGN.md, LotI compatibility), so leaders in local games stayed put
 		wml.tag.modifications { wml.tag.trait(wc2_heroes.trait_heroic) },
 	}

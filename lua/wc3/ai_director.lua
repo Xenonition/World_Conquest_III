@@ -17,9 +17,9 @@ local REASSESS_CHANCE_PER_AGGRESSION = 10  -- aggressive AIs switch faster
 
 -- Counter lives in a WML variable so ca_ids stay unique after a reload
 local function next_ca_id()
-	local n = (wml.variables["wc2x_dir_counter"] or 0) + 1
-	wml.variables["wc2x_dir_counter"] = n
-	return "wc2x_dir_" .. n
+	local n = (wml.variables["wc3_dir_counter"] or 0) + 1
+	wml.variables["wc3_dir_counter"] = n
+	return "wc3_dir_" .. n
 end
 
 ---------------------------------------------------------------------------
@@ -31,7 +31,7 @@ local LIST_FIELDS = { "ca_ids", "ai_types", "unit_ids", "granted_ambush_ids" }
 
 local function persist_slot(side_num, slot_name)
 	local slot = state[side_num] and state[side_num][slot_name]
-	local key = "wc2x_dir_" .. slot_name
+	local key = "wc3_dir_" .. slot_name
 	if not slot then
 		wesnoth.sides[side_num].variables[key] = nil
 		return
@@ -48,7 +48,7 @@ local function persist_slot(side_num, slot_name)
 	wesnoth.sides[side_num].variables[key] = flat
 end
 
-local GUARD_KEY = "wc2x_dir_guard"
+local GUARD_KEY = "wc3_dir_guard"
 
 local function persist_guard(side_num)
 	local g = guards[side_num]
@@ -76,7 +76,7 @@ local function restore_state()
 			}
 		end
 		for i, slot_name in ipairs(SLOT_NAMES) do
-			local flat = wesnoth.sides[side_num].variables["wc2x_dir_" .. slot_name]
+			local flat = wesnoth.sides[side_num].variables["wc3_dir_" .. slot_name]
 			if flat and flat.tactic then
 				local slot = {
 					tactic = flat.tactic,
@@ -103,7 +103,7 @@ local function reset_state()
 	for side_num = 1, #wesnoth.sides do
 		wesnoth.sides[side_num].variables[GUARD_KEY] = nil
 		for i, slot_name in ipairs(SLOT_NAMES) do
-			wesnoth.sides[side_num].variables["wc2x_dir_" .. slot_name] = nil
+			wesnoth.sides[side_num].variables["wc3_dir_" .. slot_name] = nil
 		end
 	end
 end
@@ -126,7 +126,7 @@ local function unit_alive(uid, side_num)
 	return u and u.side == side_num
 end
 
-local AMBUSH_OBJ_ID = "wc2x_granted_ambush"
+local AMBUSH_OBJ_ID = "wc3_granted_ambush"
 
 local function revoke_ambush(unit_id)
 	local u = wesnoth.units.find_on_map({ id = unit_id })[1]
@@ -393,9 +393,9 @@ local function assess(side_num)
 		player_units_near_leader = player_units_near_leader,
 		player_villages = player_villages,
 		player_village_count = #player_villages,
-		aggression = tonumber(side.variables["wc2x_ai_aggression"] or "0.4"),
-		caution = tonumber(side.variables["wc2x_ai_caution"] or "0.25"),
-		leader_aggression = tonumber(side.variables["wc2x_ai_leader_aggression"] or "0"),
+		aggression = tonumber(side.variables["wc3_ai_aggression"] or "0.4"),
+		caution = tonumber(side.variables["wc3_ai_caution"] or "0.25"),
+		leader_aggression = tonumber(side.variables["wc3_ai_leader_aggression"] or "0"),
 		assigned_ids = assigned_ids,
 	}
 end
@@ -849,7 +849,7 @@ local function grant_ambush(unit)
 	unit:add_modification("object", {
 		id = AMBUSH_OBJ_ID,
 		wml.tag.effect { apply_to = "new_ability", wml.tag.abilities {
-			wml.tag.hides { id = "wc2x_ambush_granted", name = "ambush",
+			wml.tag.hides { id = "wc3_ambush_granted", name = "ambush",
 				description = "This unit can hide in forest, and remain undetected by its enemies.",
 				wml.tag.filter_self { wml.tag.filter_location { terrain = "*^F*" } },
 			},
@@ -981,8 +981,8 @@ local function update_spend_rate(side_num)
 	if not cfg or not cfg.ai_tactic_spend_modifier then return end
 
 	local side = wesnoth.sides[side_num]
-	local base_begin = tonumber(side.variables["wc2x_ai_save_begin"]) or 1.5
-	local base_end = tonumber(side.variables["wc2x_ai_save_end"]) or 1.1
+	local base_begin = tonumber(side.variables["wc3_ai_save_begin"]) or 1.5
+	local base_end = tonumber(side.variables["wc3_ai_save_end"]) or 1.1
 
 	local tactic_name = state[side_num] and state[side_num].strategic and state[side_num].strategic.tactic
 	local modifier = cfg.ai_tactic_spend_modifier[tactic_name] or 1.0
@@ -1094,8 +1094,8 @@ function director.init(config)
 		if wc2_scenario.is_human_side(side_num) then return end
 		local side = wesnoth.sides[side_num]
 		if side.controller ~= "ai" then return end
-		if side.variables["wc2x_is_neutral"] or side.variables["wc2x_is_dawnbreaker"] then return end
-		if side_num == wml.variables["wc2x_boss_side"] then return end
+		if side.variables["wc3_is_neutral"] or side.variables["wc3_is_dawnbreaker"] then return end
+		if side_num == wml.variables["wc3_boss_side"] then return end
 
 		cleanup_dead(side_num)
 		maintain_guard(side_num)
@@ -1116,11 +1116,11 @@ local function msg(text)
 end
 
 local PERSONALITY_KEYS = {
-	"wc2x_ai_aggression", "wc2x_ai_caution", "wc2x_ai_village_value",
-	"wc2x_ai_villages_per_scout", "wc2x_ai_leader_aggression",
-	"wc2x_ai_scout_village_targeting", "wc2x_ai_grouping",
-	"wc2x_ai_save_begin", "wc2x_ai_save_end",
-	"wc2x_ai_recruit_diversity", "wc2x_ai_recruit_randomness",
+	"wc3_ai_aggression", "wc3_ai_caution", "wc3_ai_village_value",
+	"wc3_ai_villages_per_scout", "wc3_ai_leader_aggression",
+	"wc3_ai_scout_village_targeting", "wc3_ai_grouping",
+	"wc3_ai_save_begin", "wc3_ai_save_end",
+	"wc3_ai_recruit_diversity", "wc3_ai_recruit_randomness",
 }
 local PERSONALITY_LABELS = {
 	"aggression", "caution", "village_value",
@@ -1228,7 +1228,7 @@ local TACTIC_OVERLAYS = {
 	leader_guard     = "misc/leader-expendable.png",   -- not a tactic; see maintain_guard
 }
 
-local DEBUG_OVERLAY_ID = "wc2x_debug_tactic_overlay"
+local DEBUG_OVERLAY_ID = "wc3_debug_tactic_overlay"
 
 local function clear_debug_overlays()
 	for uid, overlay in pairs(debug_overlay_units) do
@@ -1307,7 +1307,7 @@ function director.register_debug_commands()
 end
 
 ---------------------------------------------------------------------------
--- Debug API — call from Lua console  :lua wc2x.debug.tactics()
+-- Debug API — call from Lua console  :lua wc3.debug.tactics()
 ---------------------------------------------------------------------------
 director.debug = {}
 
@@ -1326,7 +1326,7 @@ function director.debug.tactics(side_num)
 			end
 		end
 	end
-	msg("Unit overlays applied — run wc2x.debug.clear() to remove them")
+	msg("Unit overlays applied — run wc3.debug.clear() to remove them")
 end
 
 function director.debug.clear()
@@ -1362,7 +1362,7 @@ end
 
 function director.debug.force(side_num, slot_name, tactic_name)
 	if not side_num or not slot_name or not tactic_name then
-		msg("Usage: wc2x.debug.force(side, 'strategic'|'opportunistic', 'tactic_name')")
+		msg("Usage: wc3.debug.force(side, 'strategic'|'opportunistic', 'tactic_name')")
 		return
 	end
 	force_tactic(side_num, slot_name, tactic_name)
@@ -1381,16 +1381,16 @@ end
 
 function director.debug.help()
 	msg("WC3 AI Director debug commands (use :lua prefix):")
-	msg("  wc2x.debug.tactics()       — all sides' active tactics")
-	msg("  wc2x.debug.tactics(4)      — side 4 tactics + weights")
-	msg("  wc2x.debug.personality()   — all sides' AI personality values")
-	msg("  wc2x.debug.personality(4)  — side 4 personality")
-	msg("  wc2x.debug.weights(4)      — side 4 situation + all tactic weights")
-	msg("  wc2x.debug.force(4,'strategic','rally_strike')  — force tactic")
-	msg("  wc2x.debug.labels()        — toggle floating labels on/off")
-	msg("  wc2x.debug.labels(true)    — labels on")
-	msg("  wc2x.debug.clear()         — remove debug overlays from units")
-	msg("  wc2x.debug.help()          — this message")
+	msg("  wc3.debug.tactics()       — all sides' active tactics")
+	msg("  wc3.debug.tactics(4)      — side 4 tactics + weights")
+	msg("  wc3.debug.personality()   — all sides' AI personality values")
+	msg("  wc3.debug.personality(4)  — side 4 personality")
+	msg("  wc3.debug.weights(4)      — side 4 situation + all tactic weights")
+	msg("  wc3.debug.force(4,'strategic','rally_strike')  — force tactic")
+	msg("  wc3.debug.labels()        — toggle floating labels on/off")
+	msg("  wc3.debug.labels(true)    — labels on")
+	msg("  wc3.debug.clear()         — remove debug overlays from units")
+	msg("  wc3.debug.help()          — this message")
 end
 
 -- Text-returning versions for the debug panel dialogs

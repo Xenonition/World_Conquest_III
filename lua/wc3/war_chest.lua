@@ -44,7 +44,7 @@ end
 function war_chest.amount(side_num, share)
 	local turns_left = math.max(wesnoth.scenario.turns - wesnoth.current.turn, 0)
 	return war_chest.theoretical_income(side_num, share) * turns_left
-		* wc2x.config.war_chest_income_pct // 100
+		* wc3.config.war_chest_income_pct // 100
 end
 
 function war_chest.init()
@@ -61,7 +61,7 @@ function war_chest.init()
 				wesnoth.interface.add_chat_message("WC3", string.format(tostring(
 					_ "War chest for side %d: %d turns left × %d income (counting %d villages not yet held) × %d%% = %d gold."),
 					side.side, turns_left, war_chest.theoretical_income(side.side, share), share,
-					wc2x.config.war_chest_income_pct, amount))
+					wc3.config.war_chest_income_pct, amount))
 			end
 		end
 	end, 10)

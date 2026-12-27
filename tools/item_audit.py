@@ -115,8 +115,8 @@ SPECIAL_COSTS = {
     "anger_loti": 8, "distant attack loti": 15, "berserk": 15, "lesser berserk loti 2": 6,
     "wct_fury": 8, "firststrike": 5, "swarm": -3,
     # chance to hit
-    "marksman": 10, "magical": 10, "focused_loti": 12, "deflect": 6, "wc2x_parry": 10,
-    "struggle_loti": 6, "wc2x_gamble": 8, "wc2x_gamble_damage": 0, "dazzle_loti": 4,
+    "marksman": 10, "magical": 10, "focused_loti": 12, "deflect": 6, "wc3_parry": 10,
+    "struggle_loti": 6, "wc3_gamble": 8, "wc3_gamble_damage": 0, "dazzle_loti": 4,
     "sense of purpose loti": 2, "trickery_loti": 5,
     # damage multipliers
     "backstab": 8, "greater backstab loti": 10, "uber backstab loti": 14, "charge": 5,
@@ -134,7 +134,7 @@ SPECIAL_COSTS = {
     "lethargy_loti": 6, "incinerate_loti": 15, "killjoy_loti": 5, "mind_raid_loti": 2,
     "hit and run loti": 8, "wc2_disengage": 4,
     # drain, poison, plague
-    "drains": 8, "wc2x_bloodprice": 10, "leeches_loti": 4, "poison": 8, "infect_loti": 6,
+    "drains": 8, "wc3_bloodprice": 10, "leeches_loti": 4, "poison": 8, "infect_loti": 6,
     "greater infect loti": 8, "plague": 4, "plague(Deathblade)": 6, "plague(Ghost)": 6,
     "plague(Revenant)": 6, "plague(Soulless)": 6, "slow": 8,
 }
@@ -147,20 +147,20 @@ ABILITY_COSTS = {
     "leadership loti 6": 18, "banner": 15, "extra damage aura loti 10": 8,
     "extra damage aura loti 25": 18, "alliance_loti": 6, "leadership:aura of power": 15,
     "resistance:aura of power": 6, "leadership:royalty": 20, "resistance:royalty": 10,
-    "wc2x_marshal": 12, "marksman_leadership_loti": 15, "backstab_leadership_loti": 15,
+    "wc3_marshal": 12, "marksman_leadership_loti": 15, "backstab_leadership_loti": 15,
     "berserk_leadership_loti": 20, "charge_leadership_loti": 10, "drain_leadership_loti": 12,
     "firststrike_leadership_loti": 10, "poison_leadership_loti": 15, "shield_loti": 12,
     "antimagic_loti": 10, "relentless tide loti": 6, "hate speech loti": 6, "martyrdom_loti": 4,
     "distract": 8, "thorns aura loti": 8, "evisceration_loti": 6,
     # auras that hurt enemies
     "despair_loti": 12, "forcefield": 8, "diversion": 10, "conviction_loti": 8,
-    "frail tide loti": 10, "wc2x_plague_banner": 6, "wc2x_plague_banner_allies": 0,
+    "frail tide loti": 10, "wc3_plague_banner": 6, "wc3_plague_banner_allies": 0,
     "dark aura loti": 15, "freezing_loti": 15, "northfrost aura loti": 22,
     "flaming radiance loti": 15, "deathaura_loti": 18, "leech_loti": 6, "wc2_corruption": 10,
     "unholybane_loti_16": 6,
     # healing
     "heals:": 4, "healing": 8, "curing": 10, "healing_loti_16": 14, "healing_loti_40": 22,
-    "wc2x_lone_mender": 10, "regenerates": 15, "regenerates loti 16": 22,
+    "wc3_lone_mender": 10, "regenerates": 15, "regenerates loti 16": 22,
     "regenerates loti 24": 26, "absorb_loti": 4, "blood drinking loti": 3, "killhunger_loti": 3,
     "murderlust_loti": 5, "mockery_loti": 4, "feeding": 4, "unholy hunger loti": 4,
     "from the ashes loti": 12, "parasite_loti": 0,

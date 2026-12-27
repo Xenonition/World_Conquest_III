@@ -12,7 +12,7 @@ function shop.init(config, upgrades_mod)
 end
 
 function shop.get_discount(side_num)
-	if side_num and wesnoth.sides[side_num].variables["wc2x_dbg_free_shop"] then
+	if side_num and wesnoth.sides[side_num].variables["wc3_dbg_free_shop"] then
 		return 100
 	end
 	local turns_left = math.max(wesnoth.scenario.turns - wesnoth.current.turn, 0)
@@ -53,9 +53,9 @@ end
 
 -- WC3 items offered: a synced pick from the catalogue, sorted by id (same on every client).
 local function roll_wc3_items(count)
-	if not (wc2x.items and wc2x.items.catalog) then return {} end
+	if not (wc3.items and wc3.items.catalog) then return {} end
 	local ids = {}
-	for id, item in pairs(wc2x.items.catalog()) do
+	for id, item in pairs(wc3.items.catalog()) do
 		if (tonumber(item.drop_weight) or 1) > 0 then ids[#ids + 1] = id end
 	end
 	table.sort(ids)
@@ -78,12 +78,12 @@ function shop.build_consumable_list(side_num)
 	local scenario_num = wc2_scenario.scenario_num()
 
 	for _i, id in ipairs(roll_wc3_items(shop.config.wc3_shop_item_slots or 0)) do
-		local item = wc2x.items.get(id)
+		local item = wc3.items.get(id)
 		table.insert(consumables, {
 			category = "wc3", id = id,
-			name = item.name, description = wc2x.items.kind_label(item),
+			name = item.name, description = wc3.items.kind_label(item),
 			icon = item.image or "items/chest.png",
-			card = wc2x.items.card(item),
+			card = wc3.items.card(item),
 			price = shop.config.wc3_item_price_base + math.floor((tonumber(item.points) or 0) * shop.config.wc3_item_price_per_point + 0.5),
 		})
 	end
@@ -137,9 +137,9 @@ function shop.build_consumable_list(side_num)
 		end
 	end
 
-	if wc2x.unit_pool then
-		local min_lv, max_lv = wc2x.unit_pool.level_range_for_scenario(scenario_num)
-		local hero_ids = wc2x.unit_pool.synced_sample(min_lv, max_lv, slots)
+	if wc3.unit_pool then
+		local min_lv, max_lv = wc3.unit_pool.level_range_for_scenario(scenario_num)
+		local hero_ids = wc3.unit_pool.synced_sample(min_lv, max_lv, slots)
 		for i = 1, #hero_ids do
 			local utype = wesnoth.unit_types[hero_ids[i]]
 			table.insert(consumables, {
@@ -192,7 +192,7 @@ function shop.build_upgrade_list(side_num)
 end
 
 function shop.build_detail_text(item, price, can_afford, discount)
-	local du = wc2x.dialog_utils
+	local du = wc3.dialog_utils
 	local lines = {}
 
 	if item.card then
@@ -232,7 +232,7 @@ end
 function shop.show_for_side(side_num)
 	local side = wesnoth.sides[side_num]
 	local discount = shop.get_discount(side_num)
-	local du = wc2x.dialog_utils
+	local du = wc3.dialog_utils
 
 	local consumables = shop.build_consumable_list(side_num)
 	local all_items = {}
@@ -365,9 +365,9 @@ function shop.show_for_side(side_num)
 		side.gold = side.gold - price
 
 		if category == "wc3" then
-			wc2x.items.give(side_num, id_str)
+			wc3.items.give(side_num, id_str)
 		elseif category == "artifact" then
-			wc2x.placement.queue_artifact(side_num, id)
+			wc3.placement.queue_artifact(side_num, id)
 		elseif category == "loti" then
 			if loti and loti.item and loti.item.storage then loti.item.storage.add(id) end
 		elseif category == "training" then
@@ -379,7 +379,7 @@ function shop.show_for_side(side_num)
 		elseif category == "hero" then
 			local leader = wesnoth.units.find_on_map({ side = side_num, canrecruit = true })[1]
 			if leader then
-				wc2x.gacha_hero.place_hero(id, side_num, leader)
+				wc3.gacha_hero.place_hero(id, side_num, leader)
 			end
 		elseif category == "upgrade" then
 			shop.upgrades.purchase(side_num, id)

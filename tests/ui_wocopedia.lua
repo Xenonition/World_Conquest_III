@@ -1,10 +1,10 @@
 -- Test: Wocopedia item pages. Run by tests/ui_wocopedia.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_ui_wocopedia")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_wocopedia")
 
 t.run(function()
-	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
-	local config = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/config.lua")
-	local pages = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/wocopedia_items.lua")(items, config)
+	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
+	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
+	local pages = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/wocopedia_items.lua")(items, config)
 	t.note(#pages .. " pages")
 	local all, count = "", 0
 	for _, p in ipairs(pages) do
@@ -16,8 +16,8 @@ t.run(function()
 		"every item is on a page, " .. count)
 	t.check(all:find("Deathwhirl", 1, true) and all:find("Lucky Farmer", 1, true), "both items listed")
 	-- the markup must parse: show it in the help dialog's simple page label
-	local layout = wml.get_child(wml.load("~add-ons/wc2-extras/gui/help_dialog.cfg"), "resolution")
-	local ui = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/common.lua")
+	local layout = wml.get_child(wml.load("~add-ons/World_Conquest_III/gui/help_dialog.cfg"), "resolution")
+	local ui = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/common.lua")
 	t.expect("help", function(d)
 		local root = d:find("treeview_topics")
 		local details = d:find("details")

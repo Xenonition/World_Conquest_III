@@ -3,8 +3,8 @@
     python tools/run_tests.py [--userdata-dir DIR] [--wesnoth EXE] [test_id ...]
 
 Each test is a [test] scenario run with `wesnoth -u <id>`; the exit code is 0 on pass.
-The userdata dir must have this checkout in data/add-ons/wc2-extras (the normal one links
-master; for a worktree, use a scratch userdata dir whose add-ons/wc2-extras is a junction to
+The userdata dir must have this checkout in data/add-ons/World_Conquest_III (the normal one links
+master; for a worktree, use a scratch userdata dir whose add-ons/World_Conquest_III is a junction to
 it). A test's own log is read back from userdata/persist/wc3_test.cfg (a global variable the test
 sets), since the engine's log file is not always written on Windows.
 """

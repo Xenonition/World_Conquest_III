@@ -1,4 +1,4 @@
-# World Conquest III (repo `wc2-extras`)
+# World Conquest III (repo `wc2-extras`, add-on id `World_Conquest_III`)
 
 Co-op Wesnoth 1.18 campaign forked from World Conquest II, played in multiplayer. Includes LotI,
 forked from the LotI Era add-on into `loti/` (`git subtree`; edits marked `WC3:`; plan in
@@ -40,7 +40,7 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
 - Random only via `mathx.random`/`mathx.shuffle`, in synced code.
 - Anything built from client-local data (loaded unit types, `pairs()` order, locale-dependent
   string sorting) must not feed synced randomness. Roll on one machine and broadcast via
-  `wesnoth.sync.evaluate_single` — use `wc2x.unit_pool.sync_ids` / `synced_sample` for unit picks.
+  `wesnoth.sync.evaluate_single` — use `wc3.unit_pool.sync_ids` / `synced_sample` for unit picks.
 - Dialogs that change state run inside `evaluate_single` with an AI fallback; results are flat
   tables of strings/numbers/booleans.
 - Lua state is lost on load/rejoin: persist in WML variables and rebuild on `preload`.
@@ -49,7 +49,7 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
 
 - `config.shrine_buffs`, WC2 artifacts (`resources/data/artifacts.cfg`) and trainers are
   referenced **by index** from saved units: append only, never reorder or delete.
-- Save repairs go in `lua/wc2x/migrations.lua` (runs on preload, must be idempotent).
+- Save repairs go in `lua/wc3/migrations.lua` (runs on preload, must be idempotent).
 
 ## Debugging from saves
 

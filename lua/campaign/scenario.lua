@@ -106,20 +106,20 @@ on_event("victory", function(cx)
 	if wml.variables.wc2_scenario > 5 then
 		return
 	end
-	-- WC2X: Gacha hero + shop for each human player before advancing (skip final scenario)
-	if wc2x and wml.variables.wc2_scenario < 5 then
-		if wc2x.item_carryover then wc2x.item_carryover.sweep() end
+	-- WC3: Gacha hero + shop for each human player before advancing (skip final scenario)
+	if wc3 and wml.variables.wc2_scenario < 5 then
+		if wc3.item_carryover then wc3.item_carryover.sweep() end
 		-- 4p lets one leader die mid-scenario, which lowers wc2_player_count; loop over the original
 		-- sides and skip the defeated one rather than skipping the highest-numbered player
 		local last_side = wml.variables.wc2_highest_player_side or wml.variables.wc2_player_count or 1
 		for side_num = 1, last_side do
 			if wesnoth.units.find_on_map({ side = side_num, canrecruit = true })[1] then
-				if wc2x.gacha_hero then
-					wc2x.gacha_hero.show_for_side(side_num)
+				if wc3.gacha_hero then
+					wc3.gacha_hero.show_for_side(side_num)
 				end
 				local side = wesnoth.sides[side_num]
-				if wc2x.shop and (side.gold > 0 or side.variables["wc2x_dbg_free_shop"]) then
-					wc2x.shop.show_for_side(side_num)
+				if wc3.shop and (side.gold > 0 or side.variables["wc3_dbg_free_shop"]) then
+					wc3.shop.show_for_side(side_num)
 				end
 			end
 		end

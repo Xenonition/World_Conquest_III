@@ -168,10 +168,10 @@ function wesnoth.effects.wc2_recall_cost(u, cfg)
 	local t = wesnoth.unit_types[u.type]
 	local cost = math.min(20, t.cost + 3)
 	-- WC3 Quartermaster upgrade
-	if wc2x and wc2x.upgrades and wesnoth.sides[u.side] then
-		local discount = wc2x.upgrades.get_count(u.side, "quartermaster") * wc2x.config.quartermaster_recall_discount
+	if wc3 and wc3.upgrades and wesnoth.sides[u.side] then
+		local discount = wc3.upgrades.get_count(u.side, "quartermaster") * wc3.config.quartermaster_recall_discount
 		if discount > 0 then
-			cost = math.min(cost, math.max(wc2x.config.quartermaster_min_recall, cost - discount))
+			cost = math.min(cost, math.max(wc3.config.quartermaster_min_recall, cost - discount))
 		end
 	end
 	u.recall_cost = cost

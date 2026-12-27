@@ -23,7 +23,7 @@ def unit_finder():
         row(hbox(label("status"), button("goto_btn", "Go to", 1), button("cancel", "Close"), align="right")),
     )
     return "unit_finder_dialog.cfg", dialog(
-        "Unit finder (lua/wc2x/unit_finder.lua): search your units by ability, trait or item; sort by XP, HP, MP.",
+        "Unit finder (lua/wc3/unit_finder.lua): search your units by ability, trait or item; sort by XP, HP, MP.",
         body, linked_groups=("u_icon",))
 
 
@@ -39,7 +39,7 @@ def blacksmith():
         row(hbox(label("uses"), button("melt_btn", "Melt and forge", 1), button("cancel", "Close"), align="right")),
     )
     return "blacksmith_dialog.cfg", dialog(
-        "Blacksmith (lua/wc2x/ui/blacksmith.lua): melt a stash item, forge a random weaker one.",
+        "Blacksmith (lua/wc3/ui/blacksmith.lua): melt a stash item, forge a random weaker one.",
         body, linked_groups=("m_icon",))
 
 
@@ -53,7 +53,7 @@ def merc():
         row(hbox(label("note"), button("ok", "Hire"), button("cancel", "Leave"), align="right")),
     )
     return "merc_dialog.cfg", dialog(
-        "Mercenary camp (lua/wc2x/poi.lua): three offers side by side; hire one or leave.", body)
+        "Mercenary camp (lua/wc3/poi.lua): three offers side by side; hire one or leave.", body)
 
 
 def item_popup():
@@ -65,7 +65,7 @@ def item_popup():
         row(hbox(toggle, button("cancel", "Leave it"), button("ok", "Pick up"), align="right")),
     )
     return "item_popup_dialog.cfg", dialog(
-        "Item popup (lua/wc2x/ui/item_popup.lua): pick up an item, or remind what one does.",
+        "Item popup (lua/wc3/ui/item_popup.lua): pick up an item, or remind what one does.",
         body, width=640, height=520)
 
 
@@ -76,7 +76,7 @@ def confirm():
         row(hbox(button("cancel", "No"), button("ok", "Yes"), align="right")),
     )
     return "confirm_dialog.cfg", dialog(
-        "Yes/no question with a picture (ui.confirm in lua/wc2x/ui/common.lua).", body, width=640, height=420)
+        "Yes/no question with a picture (ui.confirm in lua/wc3/ui/common.lua).", body, width=640, height=420)
 
 
 def debug_panel():
@@ -90,7 +90,7 @@ def debug_panel():
         row(hbox(button("off_btn", "Turn debug off", 2), button("run_btn", "Run", 1), button("cancel", "Close"), align="right")),
     )
     return "debug_dialog.cfg", dialog(
-        "Debug panel (lua/wc2x/debug_panel.lua): sections on the left, their actions on the right.", body)
+        "Debug panel (lua/wc3/debug_panel.lua): sections on the left, their actions on the right.", body)
 
 
 LAYOUTS = [unit_finder, blacksmith, merc, item_popup, confirm, debug_panel]

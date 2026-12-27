@@ -27,7 +27,7 @@ end
 -- hero_type: unit type id; buffs: list of buff-pool indices. Returns the edited pair (the
 -- originals when cancelled).
 function M.edit(hero_type, buffs)
-	local pool = wc2x.config.shrine_buffs
+	local pool = wc3.config.shrine_buffs
 	local new_type, chosen = hero_type, {}
 	for i, b in ipairs(buffs) do chosen[i] = b end
 	local ctx = {}
@@ -77,7 +77,7 @@ function M.edit(hero_type, buffs)
 			local lv = (dialog.level.selected_index or 1) - 1
 			local query = tostring(dialog.type_search.text or "")
 			types = {}
-			for _i, id in ipairs(wc2x.unit_pool.get(lv) or {}) do
+			for _i, id in ipairs(wc3.unit_pool.get(lv) or {}) do
 				if wesnoth.unit_types[id] and matches(type_name(id), query) then types[#types + 1] = id end
 			end
 			-- local display order only; the result is broadcast by the gacha's evaluate_single

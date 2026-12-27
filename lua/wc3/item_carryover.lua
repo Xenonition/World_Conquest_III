@@ -36,9 +36,9 @@ function carryover.sweep()
 				local vars = item.variables
 				local index = vars and vars.wc2_atrifact_id
 				if index then
-					local owner = vars.wc2x_owner
+					local owner = vars.wc3_owner
 					if not (owner and leaders[owner]) then owner = nearest_side(x, y) end
-					wc2x.placement.queue_artifact(owner, index)
+					wc3.placement.queue_artifact(owner, index)
 					counts[owner] = (counts[owner] or 0) + 1
 				end
 			end

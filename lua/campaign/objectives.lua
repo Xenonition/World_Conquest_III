@@ -12,8 +12,8 @@ local strings = {
 
 function wesnoth.wml_actions.wc2_objectives(cfg)
 	local win_desc = strings.wct_victory_condition
-	if wc2x and wc2x.final_boss and wc2x.final_boss.is_boss_phase() then
-		local boss_name = wml.variables["wc2x_boss_name"] or "the Final Boss"
+	if wc3 and wc3.final_boss and wc3.final_boss.is_boss_phase() then
+		local boss_name = wml.variables["wc3_boss_name"] or "the Final Boss"
 		win_desc = _ "Defeat " .. boss_name
 	end
 
@@ -35,11 +35,11 @@ function wesnoth.wml_actions.wc2_objectives(cfg)
 		},
 		note = wc2_color.help_text(strings.help_available)
 	}
-	local boss_status = wc2x and wc2x.final_boss and wc2x.final_boss.status_text()
+	local boss_status = wc3 and wc3.final_boss and wc3.final_boss.status_text()
 	if boss_status then
 		table.insert(objectives, wml.tag.note { description = boss_status })
 	end
-	local legend_status = wc2x and wc2x.legendary and wc2x.legendary.status_text()
+	local legend_status = wc3 and wc3.legendary and wc3.legendary.status_text()
 	if legend_status then
 		table.insert(objectives, wml.tag.note { description = legend_status })
 	end

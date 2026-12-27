@@ -88,7 +88,7 @@ local function add_empty_side(scenario)
 	table.insert(scenario.side, side)
 end
 
--- WC3 Dawnbreakers (lua/wc2x/dawnbreakers.lua): their own leaderless AI side on the enemy team,
+-- WC3 Dawnbreakers (lua/wc3/dawnbreakers.lua): their own leaderless AI side on the enemy team,
 -- so no enemy side's AI tactics can claim them. No gold or income (it never recruits); a side
 -- with no leader counts as defeated, so it never blocks victory. Village captures are undone by
 -- dawnbreakers.lua, so the AI is told not to go for villages either.
@@ -115,7 +115,7 @@ local function add_dawnbreaker_side(scenario)
 			grouping = "offensive",
 		},
 		wml.tag.variables {
-			wc2x_is_dawnbreaker = true,
+			wc3_is_dawnbreaker = true,
 		},
 	}
 	table.insert(scenario.side, side)
@@ -140,7 +140,7 @@ local function add_neutral_side(scenario)
 			ai_algorithm = "idle_ai",
 		},
 		wml.tag.variables {
-			wc2x_is_neutral = true,
+			wc3_is_neutral = true,
 		},
 	}
 	table.insert(scenario.side, side)
@@ -206,7 +206,7 @@ function wc_ii_generate_sides(scenario, prestart_event, nplayers, scenario_num, 
 	end
 
 	if scenario_num == 5 then
-		scenario.wc2x_boss_side = add_boss_side(scenario)
+		scenario.wc3_boss_side = add_boss_side(scenario)
 	end
 
 	add_dawnbreaker_side(scenario)

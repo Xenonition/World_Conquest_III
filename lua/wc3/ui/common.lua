@@ -35,7 +35,7 @@ local layouts = {}
 -- The [resolution] of gui/<file>.
 function ui.layout(file)
 	if not layouts[file] then
-		layouts[file] = wml.get_child(wml.load("~add-ons/wc2-extras/gui/" .. file), "resolution")
+		layouts[file] = wml.get_child(wml.load("~add-ons/World_Conquest_III/gui/" .. file), "resolution")
 	end
 	return layouts[file]
 end

@@ -6,7 +6,7 @@ local _ = wesnoth.textdomain 'wesnoth-wc'
 
 local debug_panel = {}
 
-wc2x_debug_enabled = false
+wc3_debug_enabled = false
 
 local dbg_counter = 0
 local loti_free_craft_sides = {}
@@ -149,9 +149,9 @@ local function apply_action(data)
 	elseif data.action == "unit_buff" then
 		local unit = wesnoth.units.get(data.x, data.y)
 		if not unit then return end
-		local buff = wc2x.config.shrine_buffs[data.idx]
+		local buff = wc3.config.shrine_buffs[data.idx]
 		if not buff then return end
-		wc2x.gacha_hero.apply_bonuses(unit, { tostring(data.idx) })
+		wc3.gacha_hero.apply_bonuses(unit, { tostring(data.idx) })
 		msg(string.format("%s: added %s", unit.name, tostring(buff.name)), s)
 
 	elseif data.action == "unit_upkeep" then
@@ -170,23 +170,23 @@ local function apply_action(data)
 		msg(string.format("%s: hero overlay added", unit.name), s)
 
 	elseif data.action == "upgrade" then
-		wc2x.upgrades.purchase(data.side, data.upgrade_id)
+		wc3.upgrades.purchase(data.side, data.upgrade_id)
 		msg(string.format("Granted %s to side %d", data.upgrade_id, data.side), s)
 
 	elseif data.action == "force_tactic" then
-		wc2x.ai_director.debug.force(data.side, data.slot, data.tactic)
+		wc3.ai_director.debug.force(data.side, data.slot, data.tactic)
 		msg(string.format("Forced side %d %s → %s", data.side, data.slot, data.tactic), s)
 
 	elseif data.action == "boss_force" then
-		wml.variables["wc2x_boss_force"] = data.kind ~= "" and data.kind or nil
+		wml.variables["wc3_boss_force"] = data.kind ~= "" and data.kind or nil
 		msg("Final boss: " .. (data.kind ~= "" and data.kind or "random"), s)
 
 	elseif data.action == "boss_readout" then
-		wesnoth.wml_actions.message { speaker = "narrator", caption = "Boss army scaling", message = wc2x.boss_scaling.readout() }
+		wesnoth.wml_actions.message { speaker = "narrator", caption = "Boss army scaling", message = wc3.boss_scaling.readout() }
 
 	elseif data.action == "boss_kills" then
-		wml.variables["wc2x_campaign_kills"] = wc2x.boss_scaling.kills() + data.amount
-		msg(string.format("Campaign kills: %d", wc2x.boss_scaling.kills()), s)
+		wml.variables["wc3_campaign_kills"] = wc3.boss_scaling.kills() + data.amount
+		msg(string.format("Campaign kills: %d", wc3.boss_scaling.kills()), s)
 
 	elseif data.action == "boss_skip" then
 		-- the victory event runs gacha/shop and advances wc2_scenario to 5
@@ -201,54 +201,54 @@ local function apply_action(data)
 	elseif data.action == "boss_spawn_now" then
 		-- killing every regular enemy leader and commander is the boss trigger in final_boss.lua
 		local players = wml.variables.wc2_highest_player_side or wml.variables.wc2_player_count or 1
-		local boss_side = wml.variables["wc2x_boss_side"]
+		local boss_side = wml.variables["wc3_boss_side"]
 		for side_num = players + 1, #wesnoth.sides do
-			if side_num ~= boss_side and not wesnoth.sides[side_num].variables["wc2x_is_neutral"] then
+			if side_num ~= boss_side and not wesnoth.sides[side_num].variables["wc3_is_neutral"] then
 				wesnoth.wml_actions.kill { side = side_num, role = "commander", canrecruit = false, animate = false, fire_event = true }
 			end
 		end
 		for side_num = players + 1, #wesnoth.sides do
-			if side_num ~= boss_side and not wesnoth.sides[side_num].variables["wc2x_is_neutral"] then
+			if side_num ~= boss_side and not wesnoth.sides[side_num].variables["wc3_is_neutral"] then
 				wesnoth.wml_actions.kill { side = side_num, canrecruit = true, animate = false, fire_event = true }
 			end
 		end
 
 	elseif data.action == "free_shop" then
 		local vars = wesnoth.sides[s].variables
-		if vars["wc2x_dbg_free_shop"] then
-			vars["wc2x_dbg_free_shop"] = nil
+		if vars["wc3_dbg_free_shop"] then
+			vars["wc3_dbg_free_shop"] = nil
 			msg("100% end-of-scenario discount OFF for side " .. s, s)
 		else
-			vars["wc2x_dbg_free_shop"] = true
+			vars["wc3_dbg_free_shop"] = true
 			msg("100% end-of-scenario discount ON for side " .. s .. " (gacha + shop)", s)
 		end
 
 	elseif data.action == "gacha_pick" then
 		local vars = wesnoth.sides[s].variables
-		if vars["wc2x_dbg_gacha_pick"] then
-			vars["wc2x_dbg_gacha_pick"] = nil
+		if vars["wc3_dbg_gacha_pick"] then
+			vars["wc3_dbg_gacha_pick"] = nil
 			msg("Gacha pick OFF for side " .. s, s)
 		else
-			vars["wc2x_dbg_gacha_pick"] = true
+			vars["wc3_dbg_gacha_pick"] = true
 			msg("Gacha pick ON for side " .. s .. ": the gacha gets a Pick button for hero and bonuses", s)
 		end
 
 	elseif data.action == "item_give" then
-		if wc2x.items.get(data.id) then
-			wc2x.items.give(data.side, data.id)
-			msg(string.format("Gave %s to side %d's stash", tostring(wc2x.items.get(data.id).name), data.side), s)
+		if wc3.items.get(data.id) then
+			wc3.items.give(data.side, data.id)
+			msg(string.format("Gave %s to side %d's stash", tostring(wc3.items.get(data.id).name), data.side), s)
 		end
 
 	elseif data.action == "item_random" then
 		local ids = {}
-		for id, it in pairs(wc2x.items.catalog()) do
+		for id, it in pairs(wc3.items.catalog()) do
 			if (tonumber(it.points) or 0) <= data.max_points then ids[#ids + 1] = id end
 		end
 		table.sort(ids) -- pairs() order differs between clients
 		if #ids > 0 then
 			local id = ids[mathx.random(#ids)]
-			wc2x.items.give(data.side, id)
-			msg(string.format("Gave %s to side %d's stash", tostring(wc2x.items.get(id).name), data.side), s)
+			wc3.items.give(data.side, id)
+			msg(string.format("Gave %s to side %d's stash", tostring(wc3.items.get(id).name), data.side), s)
 		end
 
 	elseif data.action == "item_clear" then
@@ -259,11 +259,11 @@ local function apply_action(data)
 		local unit = wesnoth.units.get(data.x, data.y)
 		if not unit then return end
 		unit:transform(unit.type)
-		wc2x.items.loti_rebuild(unit)
+		wc3.items.loti_rebuild(unit)
 		msg(string.format("%s rebuilt", unit.name), s)
 
 	elseif data.action == "melts_refill" then
-		wesnoth.sides[data.side].variables.wc3_melts_left = wc2x.config.blacksmith_melts_per_map
+		wesnoth.sides[data.side].variables.wc3_melts_left = wc3.config.blacksmith_melts_per_map
 		msg(string.format("Side %d: blacksmith melts refilled", data.side), s)
 
 	elseif data.action == "loti_free_craft" then
@@ -350,18 +350,18 @@ function debug_panel.sections(side_num, x, y)
 				lines[#lines + 1] = string.format("<b>Side %d:</b>", s)
 				local any = false
 				for _i, uid in ipairs(UPGRADE_IDS) do
-					local count = wc2x.upgrades.get_count(s, uid)
+					local count = wc3.upgrades.get_count(s, uid)
 					if count > 0 then lines[#lines + 1] = string.format("  %s x%d", uid, count); any = true end
 				end
 				if not any then lines[#lines + 1] = "  (none)" end
 			end
 			return { info = table.concat(lines, "\n") }
 		end },
-		act(toggle_label(vars.wc2x_dbg_free_shop, "100% shop and gacha discount"), { action = "free_shop" }),
+		act(toggle_label(vars.wc3_dbg_free_shop, "100% shop and gacha discount"), { action = "free_shop" }),
 	})
 
-	if wc2x.items then
-		local items = wc2x.items
+	if wc3.items then
+		local items = wc3.items
 		local item_actions = {
 			{ label = "Give item to stash...", run = function()
 				local ids = {}
@@ -418,7 +418,7 @@ function debug_panel.sections(side_num, x, y)
 			end },
 			{ label = "Add trait or ability (buff pool)...", run = function()
 				local names = {}
-				for i, b in ipairs(wc2x.config.shrine_buffs) do names[i] = tostring(b.name) end
+				for i, b in ipairs(wc3.config.shrine_buffs) do names[i] = tostring(b.name) end
 				local k = choose("Add from the buff pool", names)
 				return k and { action = "unit_buff", x = x, y = y, idx = k }
 			end },
@@ -428,8 +428,8 @@ function debug_panel.sections(side_num, x, y)
 		})
 	end
 
-	if wc2x.ai_director and #ai_sides() > 0 then
-		local dbg = wc2x.ai_director.debug
+	if wc3.ai_director and #ai_sides() > 0 then
+		local dbg = wc3.ai_director.debug
 		section("AI director", {
 			{ label = "View all tactics", run = function() return { info = dbg.get_tactics_text() } end },
 			{ label = "View weights...", run = function()
@@ -457,22 +457,22 @@ function debug_panel.sections(side_num, x, y)
 
 	local scenario = wml.variables["wc2_scenario"] or 1
 	local boss = {
-		{ label = "Choose boss (now: " .. (wml.variables["wc2x_boss_force"] or "random") .. ")...", run = function()
+		{ label = "Choose boss (now: " .. (wml.variables["wc3_boss_force"] or "random") .. ")...", run = function()
 			local kinds = { "random", "lich", "usurper", "wyrm" }
 			local k = choose("Which boss spawns on scenario 5?", kinds)
 			return k and { action = "boss_force", kind = k == 1 and "" or kinds[k] }
 		end },
 		act("Show army scaling", { action = "boss_readout" }),
-		act(string.format("Add 50 campaign kills (now %d)", wc2x.boss_scaling and wc2x.boss_scaling.kills() or 0), { action = "boss_kills", amount = 50 }),
+		act(string.format("Add 50 campaign kills (now %d)", wc3.boss_scaling and wc3.boss_scaling.kills() or 0), { action = "boss_kills", amount = 50 }),
 	}
 	if scenario < 5 then boss[#boss + 1] = act("Skip to the final scenario (win this one)", { action = "boss_skip" }) end
-	if scenario == 5 and not wml.variables["wc2x_boss_id"] then
+	if scenario == 5 and not wml.variables["wc3_boss_id"] then
 		boss[#boss + 1] = act("Spawn the boss now (kill all enemy leaders)", { action = "boss_spawn_now" })
 	end
 	section("Final boss", boss)
 
 	local toggles = {
-		act(toggle_label(vars.wc2x_dbg_gacha_pick, "Gacha: edit roll button"), { action = "gacha_pick" }),
+		act(toggle_label(vars.wc3_dbg_gacha_pick, "Gacha: edit roll button"), { action = "gacha_pick" }),
 	}
 	if rawget(_G, "loti") and loti.gem then
 		toggles[#toggles + 1] = act(toggle_label(loti_free_craft_sides[side_num], "LotI free crafting"), { action = "loti_free_craft" })
@@ -516,7 +516,7 @@ local function collect_action(x, y)
 			picked = sec and sec.actions[act_i]
 		end, ctx)
 		if ret == 2 then
-			wc2x_debug_enabled = false
+			wc3_debug_enabled = false
 			msg("Debug menu disabled.")
 			return NO_ACTION
 		end
@@ -555,7 +555,7 @@ function debug_panel.init(config)
 		image = "icons/action/editor-tool-unit_25.png",
 		synced = true,
 		filter = function()
-			return wc2x_debug_enabled == true
+			return wc3_debug_enabled == true
 		end,
 		handler = function(cx)
 			debug_panel.show(cx.x1, cx.y1)

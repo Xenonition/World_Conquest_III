@@ -11,12 +11,12 @@ The runner starts `wesnoth -u <id>` for each test, reports pass/fail from the ex
 prints the test's own log (a global variable in `userdata/persist/wc3_test.cfg`). Test mode
 also replays the game afterwards, so a test that passes has also replayed cleanly.
 
-`--userdata-dir` must contain this checkout as `data/add-ons/wc2-extras`. The default (your
+`--userdata-dir` must contain this checkout as `data/add-ons/World_Conquest_III`. The default (your
 normal userdata) has master there; to test a worktree, make a scratch userdata dir with a
 junction to it:
 
 ```
-mklink /J "<scratch>\data\add-ons\wc2-extras" "<worktree>"
+mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 ```
 
 | Test | Covers |

@@ -120,7 +120,7 @@ on_event("wc2_drop_pickup", function(ec)
 		bonus.found_artifact(ec, tonumber(bonus_subtype))
 	elseif bonus_type == 3 then
 		-- the map generator may pre-pick a WC2 hero type; WC3 always draws from its unit pool instead
-		if wc2x and wc2x.unit_pool then bonus_subtype = nil end
+		if wc3 and wc3.unit_pool then bonus_subtype = nil end
 		bonus_subtype = bonus_subtype or bonus.get_random_hero(ec.x1, ec.y1)
 		bonus.found_hero(ec, bonus_subtype)
 	end
@@ -135,15 +135,15 @@ end
 -- WC3: bonus-point heroes come from the shared unit pool (same as invest, gacha, shop and mercs),
 -- at the scenario's level range, limited to types that can stand on the bonus point's hex.
 local function get_pool_hero(x, y)
-	local min_lv, max_lv = wc2x.unit_pool.level_range_for_scenario(wc2_scenario.scenario_num())
-	return wc2x.unit_pool.synced_sample(min_lv, max_lv, 1, function(type_id)
+	local min_lv, max_lv = wc3.unit_pool.level_range_for_scenario(wc2_scenario.scenario_num())
+	return wc3.unit_pool.synced_sample(min_lv, max_lv, 1, function(type_id)
 		local probe = wesnoth.units.create { type = type_id, random_traits = false }
 		return wesnoth.units.movement_on(probe, { x = x, y = y }) < 99
 	end)[1]
 end
 
 function bonus.get_random_hero(x, y)
-	if wc2x and wc2x.unit_pool then
+	if wc3 and wc3.unit_pool then
 		local type_id = get_pool_hero(x, y)
 		if type_id then return type_id end
 	end
@@ -183,8 +183,8 @@ function bonus.found_hero(ec, herotype)
 
 	-- WC3 heroes are created at their real level (no advancing after placement), next to the bonus point
 	local newunit
-	if wc2x and wc2x.gacha_hero then
-		newunit = wc2x.gacha_hero.place_hero(herotype, finder.side, { x = ec.x1, y = ec.y1 })
+	if wc3 and wc3.gacha_hero then
+		newunit = wc3.gacha_hero.place_hero(herotype, finder.side, { x = ec.x1, y = ec.y1 })
 	else
 		newunit = wc2_heroes.place(herotype, finder.side, ec.x1, ec.y1)
 	end

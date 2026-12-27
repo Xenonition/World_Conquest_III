@@ -2,7 +2,7 @@
 -- units). An enemy unit that dies drops a WC3 item on its hex: config.wc3_drop_chance %, and
 -- enemy leaders always. Weighted by the items' drop_weight. The item lies there as a map
 -- [item] (wc3_item=<id>, wc3_owner=<side that made the kill>), so it survives save/load:
---   * a player's unit that stops on it is asked "Pick up item?" (lua/wc2x/ui/item_popup.lua);
+--   * a player's unit that stops on it is asked "Pick up item?" (lua/wc3/ui/item_popup.lua);
 --     yes puts it in that player's stash;
 --   * right-clicking the hex shows "What does this item do?";
 --   * at victory every item still on the ground goes to its owner's stash (or, with no
@@ -17,7 +17,7 @@ local items, config, popup
 local function is_enemy_side(side_num)
 	if wc2_scenario.is_human_side(side_num) then return false end
 	local vars = wesnoth.sides[side_num].variables
-	return not (vars.wc2x_is_neutral or vars.wc2x_is_dawnbreaker)
+	return not (vars.wc3_is_neutral or vars.wc3_is_dawnbreaker)
 end
 
 -- A weighted random item id. Synced code only.

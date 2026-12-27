@@ -1,5 +1,5 @@
 -- Shared helpers for WC3 tests: logging, checks, a scripted dialog driver, the end of a test.
---   local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_my_test")
+--   local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_my_test")
 local function new(test_id)
 	local t = { failures = 0, lines = {} }
 	function t.note(line)
@@ -23,7 +23,7 @@ local function new(test_id)
 	end
 	function t.all_shown() return #queue == 0 end
 	function t.run(fn)
-		local ui = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/ui/common.lua")
+		local ui = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/common.lua")
 		ui.test_hook = t.hook
 		local ok, err = pcall(fn)
 		t.check(ok, "Lua error: " .. tostring(err))

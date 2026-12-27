@@ -1,15 +1,15 @@
 -- Test: item drops. Run by tests/item_drops.cfg.
-local t = wesnoth.dofile("~add-ons/wc2-extras/tests/lib.lua")("wc3_item_drops")
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_item_drops")
 
 t.run(function()
-	wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_effects.lua")
+	wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_effects.lua")
 	t.stub("wc2_scenario", { is_human_side = function(s) return s == 1 end })
 	t.stub("wc2_utils", { menu_item = function() end, global_vars = {} })
-	rawset(_G, "wc2_dropping", wesnoth.dofile("~add-ons/wc2-extras/lua/game_mechanics/dropping.lua"))
-	local items = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/items.lua")
-	local config = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/config.lua")
+	rawset(_G, "wc2_dropping", wesnoth.dofile("~add-ons/World_Conquest_III/lua/game_mechanics/dropping.lua"))
+	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
+	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
 	config.wc3_drop_chance = 100
-	local drops = wesnoth.dofile("~add-ons/wc2-extras/lua/wc2x/item_drops.lua")
+	local drops = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_drops.lua")
 	drops.init(items, config)
 
 	-- the roll only picks items that can drop
