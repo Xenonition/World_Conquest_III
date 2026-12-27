@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: a unit killed by a knockback attack was knocked back instead and stayed alive at
+  -1 HP. It now dies. Units left at 0 HP or less in a save are removed when it loads.
+
 - Shorter, number-first text. Every ability and weapon special has a one-line summary in
   numbers ("regenerates — Heals 8 HP a turn, cures poison", "backstab — Offense: ×2 damage
   with an ally behind the target"), shown on item cards (so invest and shop items now say

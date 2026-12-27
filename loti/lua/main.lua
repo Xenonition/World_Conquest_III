@@ -1234,7 +1234,9 @@ function wesnoth.wml_actions.knockback(cfg)
 	local max_distance = cfg.distance or 1
 	for i = 1,#all_knocked do
 		local knocked = all_knocked[i]
-		if knocked ~= nil then
+		-- WC3: never knock a dying unit. 1.18 fires "attack end" before it removes a unit the
+		-- attack killed; moved away, the unit escaped the removal and lived on at -1 HP.
+		if knocked ~= nil and knocked.hitpoints > 0 then
 			local direction = knocked.facing
 			if knocker ~= nil then
 				direction = wesnoth.map.get_relative_dir(knocker, knocked)

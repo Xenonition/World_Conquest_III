@@ -79,12 +79,21 @@ local function drop_attack_choice()
 	for _i, u in ipairs(all_units()) do items.drop_attack_choice(u) end
 end
 
+-- 0.25: a unit killed by a knockback attack could be knocked away before the engine removed
+-- it, and lived on at 0 HP or less (loti/lua/main.lua knockback). Such units are dead.
+local function remove_undead_by_knockback()
+	for _i, u in ipairs(wesnoth.units.find_on_map {}) do
+		if u.hitpoints <= 0 then u:erase() end
+	end
+end
+
 function migrations.init()
 	wesnoth.game_events.add_repeating("preload", function()
 		repair_backstab()
 		convert_scout_network()
 		strip_retired_artifacts()
 		drop_attack_choice()
+		remove_undead_by_knockback()
 	end)
 end
 

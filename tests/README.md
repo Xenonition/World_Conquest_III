@@ -35,6 +35,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_respec` | Alter advancement's question: Change it / Keep it reach WML |
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
+| `wc3_knockback` | A real knockback attack: a survivor is knocked one hex back, a killed unit dies where it stood and no unit is left at 0 HP or less |
 | `wc3_wildcard` | The Wildcard: in the era, every role has 2+ units, 20 rolls each give 8 pairs of 16 different level 0-1 recruits with a healer |
 | `wc3_ui_catalogue` | WoCopedia catalogue: no two different weapon specials share a name, every category filled, every entry's text builds and its links resolve, search, following a link and Back, a setting's Change, the built-in help button reopening at the entry, the 12 legacies with their steps, max-level units listing AMLAs without book-only ones, every ability and special has a short stat line |
 | `wc3_ui_unit_finder` | Unit finder: ability and item search, XP / HP / MP sort, Go to |
