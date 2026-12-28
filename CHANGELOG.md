@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.26.0 — 2026-12-28
+
+- The final boss no longer waits in an arena at the map centre. When the last enemy leader falls
+  you get a warning; before your next turn the boss and its whole army land together at a random
+  stretch of map edge, at least 12 hexes from your units where possible, and act at once. If
+  there is open sea they come by ship. Before, players could camp outside the arena and kill the boss
+  before the units arriving from the map edges reached the fight. The army is also fully
+  aggressive now: it ignores its own losses and doesn't go out of its way for villages.
+- Enemy items: 15% of enemy recruits carry one on every map (was 10% on map 1 up to 30% on map
+  5; later maps already have more enemies). The chance that a carrier drops an item now falls
+  with the turn number, from 49% on turn 1 to 30% on turn 12 and 20% on turn 20, never below 10%
+  (was always 50%), so stalling to farm items pays less.
+
 ## 0.25.0 — 2026-12-28
 
 - Fixed: a unit killed by a knockback attack was knocked back instead and stayed alive at
