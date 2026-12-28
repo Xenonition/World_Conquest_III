@@ -1,5 +1,5 @@
 -- WC3 final boss roster: one signature mechanic + one phase change per boss.
--- final_boss.lua owns the arena, trigger, spawn and victory; this file owns what makes each boss different.
+-- final_boss.lua owns the landing, trigger, spawn and victory; this file owns what makes each boss different.
 -- All state lives on the map (unit variables) or in wml.variables, so it survives save/load.
 
 local _ = wesnoth.textdomain "wesnoth-wc"
@@ -17,7 +17,8 @@ local function sorted_by_xy(list)
 end
 
 local function free_hex(loc)
-	return not wesnoth.units.get(loc.x, loc.y) and #wesnoth.interface.get_items(loc.x, loc.y) == 0
+	return wesnoth.current.map:on_board(loc.x, loc.y) -- map.find also returns the border hexes
+		and not wesnoth.units.get(loc.x, loc.y) and #wesnoth.interface.get_items(loc.x, loc.y) == 0
 end
 
 local function boss_unit()
@@ -135,7 +136,7 @@ function lich.on_phase(ctx)
 	end
 end
 
--- Revive at the arena keep while any phylactery survives. Runs inside the die event, while the
+-- Revive at the landing camp's keep while any phylactery survives. Runs inside the die event, while the
 -- dying boss still occupies its hex, so the vacant-hex search never picks that hex.
 function lich.on_boss_death(ctx)
 	if phylacteries_left() == 0 then return false end

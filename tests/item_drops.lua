@@ -8,11 +8,22 @@ t.run(function()
 	rawset(_G, "wc2_dropping", wesnoth.dofile("~add-ons/World_Conquest_III/lua/game_mechanics/dropping.lua"))
 	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
 	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
-	config.enemy_item_chance = { 100 }
+	config.enemy_item_chance = 100
 	config.enemy_item_extra_chance = 100
-	config.enemy_item_drop_chance = 100
 	local drops = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/item_drops.lua")
 	drops.init(items, config)
+
+	-- the drop chance falls with the turn number on a Hill curve and never below its floor
+	local turns = {}
+	for turn = 1, 200 do
+		local c = drops.drop_chance(turn)
+		turns[turn] = c
+		t.check(math.type(c) == "integer" and c >= config.enemy_item_drop_floor and c <= (turns[turn - 1] or 50),
+			"drop chance on turn " .. turn .. ": " .. tostring(c))
+	end
+	t.check(turns[12] == 30, "halfway to the floor on turn 12, got " .. turns[12])
+	t.note(string.format("drop chance: turn 1 %d, 6 %d, 12 %d, 20 %d, 30 %d, 50 %d", turns[1], turns[6], turns[12], turns[20], turns[30], turns[50]))
+	config.enemy_item_drop_chance, config.enemy_item_drop_floor = 100, 100
 
 	-- the roll only picks items that can drop
 	local seen_zero = false

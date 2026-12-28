@@ -1,14 +1,14 @@
 -- Enemy items and drops (ADR 0002; replaces LotI's DROPS, which also dropped from players'
 -- units, and WC2's one artifact per enemy side).
 --   * Carrying: an enemy unit of level 1+ that is recruited carries an item with
---     config.enemy_item_chance[scenario] %, then another with config.enemy_item_extra_chance %
+--     config.enemy_item_chance %, then another with config.enemy_item_extra_chance %
 --     each, up to its slots. Rolled by drops.weight (drop_weight scaled toward the scenario's
 --     config.item_points_target) from items worth at most config.enemy_item_max_points[scenario],
 --     equipped like a player's (first attack that fits).
 --   * Quest rewards (drops.reward): ruins, caravans and bonus points roll the same way from
 --     every item, consumables included, into the finder's stash.
---   * Dropping: when an enemy carrying items dies, config.enemy_item_drop_chance % that one of
---     them (picked at random) drops on its hex. The rest are lost with it.
+--   * Dropping: when an enemy carrying items dies, drops.drop_chance(turn) % (falls as the map
+--     goes on) that one of them (picked at random) drops on its hex. The rest are lost with it.
 -- A dropped item lies there as a map
 -- [item] (wc3_item=<id>, wc3_owner=<side that made the kill>), so it survives save/load:
 --   * a player's unit that stops on it is asked "Pick up item?" (lua/wc3/ui/item_popup.lua);
@@ -103,7 +103,7 @@ end
 -- Gives an enemy unit its items (see the top of this file). Synced code only.
 function drops.arm(unit)
 	local slots = items.slots(unit)
-	if slots == 0 or mathx.random(100) > by_scenario(config.enemy_item_chance) then return 0 end
+	if slots == 0 or mathx.random(100) > config.enemy_item_chance then return 0 end
 	local cap = by_scenario(config.enemy_item_max_points)
 	local count = 0
 	repeat
@@ -117,6 +117,13 @@ function drops.arm(unit)
 		count = count + 1
 	until count >= slots or mathx.random(100) > (config.enemy_item_extra_chance or 0)
 	return count
+end
+
+-- % chance that a dead carrier drops an item on this turn (Hill curve, see config). Whole numbers.
+function drops.drop_chance(turn)
+	local floor, k = config.enemy_item_drop_floor, config.enemy_item_drop_half_turns
+	local k2 = k * k
+	return floor + (config.enemy_item_drop_chance - floor) * k2 // (turn * turn + k2)
 end
 
 -- The first player side that still has a leader
@@ -147,7 +154,7 @@ function drops.init(items_mod, config_mod)
 		local unit = ec.x1 and wesnoth.units.get(ec.x1, ec.y1)
 		if not unit or not is_enemy_side(unit.side) then return end
 		local carried = items.equipped(unit)
-		if #carried == 0 or mathx.random(100) > (config.enemy_item_drop_chance or 0) then return end
+		if #carried == 0 or mathx.random(100) > drops.drop_chance(wesnoth.current.turn) then return end
 		local id = carried[mathx.random(#carried)].id
 		if not items.get(id) then return end
 		local killer = ec.x2 and wesnoth.units.get(ec.x2, ec.y2)

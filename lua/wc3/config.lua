@@ -74,14 +74,20 @@ config.wc3_shop_item_slots = 5 -- 0.23: one list (was 3 + 2 artifact rows)
 config.invest_item_offers = 5
 -- campaign start: random items (scaled to scenario 1) put in every player's stash
 config.start_items = 2
--- Enemy items (lua/wc3/item_drops.lua): when an enemy recruits a unit (level 1+), % chance by
--- scenario that it carries an item, then % chance for each further item, up to its slots.
+-- Enemy items (lua/wc3/item_drops.lua): when an enemy recruits a unit (level 1+), % chance
+-- that it carries an item, then % chance for each further item, up to its slots.
 -- Items are rolled by drop weight, worth at most enemy_item_max_points (by scenario).
-config.enemy_item_chance = { 10, 15, 20, 25, 30 }
+-- The same on every map: later maps already have more enemy sides, so more carriers.
+config.enemy_item_chance = 15
 config.enemy_item_extra_chance = 30
 config.enemy_item_max_points = { 25, 35, 45, 60, 60 }
--- % chance an enemy carrying items drops one of them (picked at random) when it dies
+-- % chance an enemy carrying items drops one of them (picked at random) when it dies. Falls with
+-- the turn number t on a Hill curve (like the shop discount), so stalling to farm items pays less
+-- and less: floor + (start - floor) * k^2 // (t^2 + k^2). Turns, not % of the limit, so long maps
+-- give no longer farming window.
 config.enemy_item_drop_chance = 50
+config.enemy_item_drop_floor = 10
+config.enemy_item_drop_half_turns = 12  -- k: halfway down to the floor on this turn
 -- Item rolls scale with the campaign (enemy items and quest rewards: ruins, caravans, bonus
 -- points): an item's drop weight is multiplied by 1 / (1 + ((points - target) / spread)^2),
 -- target by scenario. So scenario 1 mostly rolls items near 10 points, scenario 5 near 42;

@@ -162,10 +162,12 @@ local function add_boss_side(scenario)
 		fog = false,
 		terrain_liked = "",
 		wml.tag.ai {
-			aggression = 0.8,
+			-- the army goes all out: 1.0 ignores its own losses, and no detours for villages
+			aggression = 1.0,
 			caution = 0.0,
-			leader_aggression = 0.8,
-			villages_per_scout = 6,
+			village_value = 0,
+			villages_per_scout = 0,
+			leader_aggression = 0.8, -- the boss itself still weighs its losses a little
 			grouping = "offensive",
 			passive_leader = false,
 		},

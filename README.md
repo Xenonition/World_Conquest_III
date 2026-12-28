@@ -34,7 +34,7 @@ and buffs, and a final boss. 1–4 players, five random maps.
 - **Cursed items** with real downsides, like the Bloodprice Blade (drains 100% of damage,
   but it bleeds you every turn) or the Gambler's Die (every strike is a coin flip).
 - **A final boss** on map five: one of three — a Lich you must hunt phylacteries to kill, a
-  dragon whose aura burns everyone beside it, or a Usurper shielded by his lieutenants. Its
+  dragon whose aura burns everyone beside it, or a Usurper shielded by his lieutenants. It lands with its army at a random map edge. Its
   army grows with your roster, and it and its escorts get stronger to match your best units
   and the difficulty.
 - **The Outriders:** a mobile faction of riders, flyers and skirmishers.

@@ -404,23 +404,38 @@ it only picks allies still wounded after normal healing. Ankh and Quiver icons a
 
 ### Final boss (scenario 5)
 
-**Arena.** At prestart an arena (a keep, two rings of castle and an impassable chasm ring) is
-stamped at the best site within 6 hexes of the map centre: its footprint may not cover a keep
-or a leader, and sites covering villages, items, units or water score worse. Units already in
-the footprint are moved to the nearest free hex outside it. POIs are placed
-afterwards and keep 6 hexes from any keep, so they never land inside.
+**Trigger.** When every regular enemy leader and commander is dead, a warning appears
+(`wc3_boss_pending`, also in the objectives). At the start of the boss side's next turn ("side
+turn", before its moves) one of three bosses (`lua/wc3/boss_roster.lua`) lands with its whole
+army, which acts that same turn. Its AI is all-out (`add_boss_side` in `side_definitions.lua`):
+aggression 1.0 (own losses ignored), caution 0, no interest in villages; the boss itself has leader
+aggression 0.8. Killing the boss ends the campaign in victory; the between-map
+sequence does not run after scenario 5.
 
-**Trigger.** When every regular enemy leader is dead, the chasm opens and one of three bosses
-spawns at random (`lua/wc3/boss_roster.lua`), with its own themed army in the arena and from
-the map edges. Killing the boss ends the campaign in victory; the between-map sequence does
-not run after scenario 5.
+**Landing** (`lua/wc3/boss_landing.lua`). One random site, rolled from every hex that
+- players can walk to (so nobody lands on an islet), with a radius-1 camp free of villages,
+  items, units and castles, and 40+ walkable hexes within 5;
+- is at the map edge: on foot, 1–2 hexes in from the edge row; by ship, a shore up to 10 hexes in
+  that is within 3 hexes of deep water linked to the edge (a galleon image marks the ship);
+- is 12+ hexes from every player unit, or else the farthest there is.
+
+If none fits, it drops the room rule, then the edge rule. The camp (keep + castle ring) is built
+on landing; the escort lands around the boss and the outriders around the escort, each on the
+nearest free hex it can stand on. On the five map-5 maps in the playtest saves every site was
+by ship, since those maps are ringed by sea. `wc3_arena_x/y` hold the camp's keep.
+
+History: until 0.26.0 the boss had an arena closed by a chasm near the map centre, visible from
+turn 1, and appeared the moment the last leader died. Players camped outside it and killed the boss
+the turn after it appeared; its 20 edge units, spread around the whole map 30 hexes away, never
+arrived. A save made on map 5 before that keeps its arena: the boss lands there, and the
+ring opens.
 
 **Adaptive army** (`lua/wc3/boss_scaling.lua`). Players arrive at scenario 5 with very
 different strength, so the army is measured from them at the moment the boss spawns:
 
 | Measure | From | Effect |
 |---|---|---|
-| Roster value | recruit cost of every player unit, map + recall list, all players | arena escort 13 + 1 per 300 gold above 1500 (max 18, the hexes in rings 1–2); edge units 10 + 1 per 150 gold above 1500 (max 20) |
+| Roster value | recruit cost of every player unit, map + recall list, all players | escort 13 + 1 per 300 gold above 1500 (max 18); outriders 10 + 1 per 150 gold above 1500 (max 20) |
 | Key-unit score | each player's top 5 key units (heroic, carrying a WC2 or LotI item, level 2+, or the leader), pooled and averaged | shrine-pool buffs on every escort unit: 0 below 4, then +1 per 2 points (max 4); XP buffs and abilities the unit already has are skipped. Boss max HP +10% per point above 4 (max +60%); the revived Lich keeps it |
 | Campaign kills | enemy units killed by player units, counted in `wc3_campaign_kills` across all scenarios | quoted in a narrator line after the boss's intro, nothing else. It used to add boss HP (+5% per 50 kills), but a party that steamrolls kills fewer enemies, so it measured time spent rather than strength |
 | Difficulty | `wesnoth.scenario.difficulty`, table `config.boss_difficulty` | boss HP / damage: Peasant −20/−10%, Sergeant −10/0%, Lieutenant 0/0 (baseline), General +15/+10%, Grand Marshal +30/+15%, Nightmare +50/+25%, as one object (`wc3_boss_difficulty`) that multiplies with the strength HP bonus; escort buffs −1 on Peasant, +1 on Grand Marshal and Nightmare, kept within 0–4. Quoted in the same narrator line; the revived Lich keeps it. Keyed by difficulty rather than `enemy_power` because Lieutenant and General share power 8 |
@@ -444,10 +459,10 @@ passive or driven by our Lua — never something the AI must choose to do.
 | Unit | Level 5, 120 HP, undeadfoot, chaotic | Level 5, 150 HP, drakefly, chaotic | Level 5, 102 HP, smallfoot, lawful |
 | Attacks | soul rend 9-3 arcane, drains + plague (victims rise as Soulless); grave chill 10-4 cold, magical + slows; death knell 28-1 arcane, magical | devour 18-1 blade, supercharge (x4 both ways when attacking); tail sweep 14-2 impact, stun; inferno 11-4 fire, marksman + burning (6 fire damage for the target's next 2 turns, after healing; orange tint and status icon; can't kill; re-hit restarts the timer) | kingsblade 12-4 blade, first strike; executioner's stroke 16-2 blade, execute (x2 vs targets below half HP at the start of the fight); crossbow 10-3 pierce, marksman |
 | Abilities | regenerates, skirmisher, chill of the grave (adjacent enemies deal 15% less damage) | regenerates | regenerates, skirmisher, steadfast, tyrant's command (adjacent allies of any level +25% damage) |
-| Signature | **Phylacteries:** 3 immobile phylacteries spawn hidden in the fog, 10+ hexes from the arena and 5+ from player units. While any survives, the slain Lich rises at the arena keep with half HP and no actions left that turn | **Scorching aura:** player units adjacent to the Wyrm at the start of their turn take 8 fire damage after healing is applied, so villages and healers can't cancel it (resistance applies; can't kill) | **Royal shield:** 3 lieutenants (General, Arch Mage, Master Bowman) spawn 5–7 hexes from the arena; each living one gives the Usurper +25% resistance to everything |
+| Signature | **Phylacteries:** 3 immobile phylacteries spawn hidden in the fog, 10+ hexes from the camp and 5+ from player units. While any survives, the slain Lich rises at the camp's keep with half HP and no actions left that turn | **Scorching aura:** player units adjacent to the Wyrm at the start of their turn take 8 fire damage after healing is applied, so villages and healers can't cancel it (resistance applies; can't kill) | **Royal shield:** 3 lieutenants (General, Arch Mage, Master Bowman) spawn 5–7 hexes from the camp; each living one gives the Usurper +25% resistance to everything |
 | Phase at 50% HP | **Grave Tide:** 5 undead rise around the Lich | **Wrath:** +1 strike on all attacks, +2 moves | **The Crown's Guard:** 4 Royal Guards appear, and the AI is told to leave the keep and fight (`leader_ignores_keep`, `leader_aggression=1`) |
-| Army (arena) | Draug, Banebow, Lich, Death Knight, Ghast | Drake Flameheart, Drake Enforcer, Drake Warden, Drake Blademaster | Royal Guard, Halberdier, Iron Mauler, Master Bowman, Silver Mage |
-| Army (edges) | Spectre, Nightgaunt (fast, ignore terrain) | Hurricane Drake, Inferno Drake (fast, ignore terrain) | Cavalier, Grand Knight (normal movement) |
+| Army (escort) | Draug, Banebow, Lich, Death Knight, Ghast | Drake Flameheart, Drake Enforcer, Drake Warden, Drake Blademaster | Royal Guard, Halberdier, Iron Mauler, Master Bowman, Silver Mage |
+| Army (outriders) | Spectre, Nightgaunt (fast, ignore terrain) | Hurricane Drake, Inferno Drake (fast, ignore terrain) | Cavalier, Grand Knight (normal movement) |
 
 Every boss also gets the heroic trait and a random title. The boss unit types
 (`units/wc3_bosses.cfg`) are standalone — no `[base_unit]` — so mainline rebalances can't
@@ -594,11 +609,16 @@ So far:
 - **Enemy items and drops** (`lua/wc3/item_drops.lua`, ADR 0002 decision 23; replaces
   LotI's `DROPS`, which also fired for players' units, and WC2's one artifact per enemy
   side). A recruited enemy unit of level 1+ carries an item `config.enemy_item_chance`
-  [scenario] % of the time, then one more at `enemy_item_extra_chance` % each, up to its
+  (15) % of the time on every map (10–30% by scenario until 0.26.0; later maps already have more
+  enemy sides, so the two multiplied), then one more at `enemy_item_extra_chance` % each, up to its
   slots; rolled by `drops.weight` (catalogue sorted by id, synced recruit event) from
   non-book items worth at most `enemy_item_max_points`[scenario] that the unit can use, and
-  equipped on the first attack that fits. When a carrier dies, `enemy_item_drop_chance` %
-  that one of its items, picked at random, drops; enemies without items drop nothing.
+  equipped on the first attack that fits. When a carrier dies, `drops.drop_chance(turn)` %
+  that one of its items, picked at random, drops: a falling Hill curve in the turn number t,
+  `10 + 40 × 12² // (t² + 12²)` (`enemy_item_drop_chance` / `_floor` / `_half_turns`): 49% on turn
+  1, 42% on 6, 30% on 12, 20% on 20, 15% on 30, never under 10%, so stalling to farm items pays
+  less and less (flat 50% until 0.26.0). It uses turns, not % of the turn limit, so long maps
+  give no longer farming window; enemies without items drop nothing.
   Neutral and Dawnbreaker sides neither carry nor drop. The item is a map `[item]` with `wc3_item` and `wc3_owner` (the killer's side, if a
   player), so it survives save/load. A player's unit stopping on it gets "Pick up item?"
   (evaluate_single; the AI fallback takes it) and yes goes to that player's stash. Right-
@@ -773,7 +793,7 @@ dialogs record what tests need in `ctx`. A listbox row must be a `toggle_panel`:
 
 | Path | Contents |
 |---|---|
-| `lua/wc3/` | WC3 systems: `items`, `item_effects`, `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `retrain`, `migrations`, `final_boss`, `boss_roster`, `boss_scaling`, `unit_finder`, `debug_panel`, `dialog_utils` |
+| `lua/wc3/` | WC3 systems: `items`, `item_effects`, `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `retrain`, `migrations`, `final_boss`, `boss_landing`, `boss_roster`, `boss_scaling`, `unit_finder`, `debug_panel`, `dialog_utils` |
 | `units/` | WC3 unit types (final bosses, phylactery) |
 | `lua/campaign_main.lua` | Loads WC3 modules and LotI workarounds |
 | `lua/campaign/`, `lua/game_mechanics/`, `lua/map/` | Forked WC2 code (scenario flow, invest, artifacts, map generation) |

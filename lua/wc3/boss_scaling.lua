@@ -16,8 +16,8 @@ local RESULT_VAR = "wc3_boss_scaling"
 local DAMAGE_TYPES = { "blade", "pierce", "impact", "fire", "cold", "arcane" }
 
 scaling.GOLD_FLOOR = 1500
-scaling.ARENA = { base = 13, gold_step = 300, cap = 18 } -- rings 1-2 around the boss hold 18 hexes
-scaling.EDGE = { base = 10, gold_step = 150, cap = 20 }
+scaling.ARENA = { base = 13, gold_step = 300, cap = 18 } -- the escort, nearest the boss
+scaling.EDGE = { base = 10, gold_step = 150, cap = 20 }   -- the outriders (def.edge), landing around it
 scaling.KEY_UNITS_PER_PLAYER = 5
 scaling.BONUS_THRESHOLD = 4 -- below this key-unit score the escort gets no buffs
 scaling.BONUS_STEP = 2      -- then +1 buff per this many points
@@ -274,7 +274,7 @@ function scaling.readout()
 	local saved = scaling.saved()
 	local lines = {
 		string.format("Roster value (all players, map + recall): %d gold", r.gold),
-		string.format("  -> arena escort %d (13-%d), edge units %d (10-%d)", r.arena, scaling.ARENA.cap, r.edge, scaling.EDGE.cap),
+		string.format("  -> escort %d (13-%d), outriders %d (10-%d)", r.arena, scaling.ARENA.cap, r.edge, scaling.EDGE.cap),
 		string.format("Key-unit score: %.2f (top %d per player, %d key units)", r.score, scaling.KEY_UNITS_PER_PLAYER, r.key_units),
 		string.format("  -> %d shrine buffs per escort unit", r.bonuses),
 		string.format("  -> boss +%d%% HP (+%d per point above %d, max +%d)", r.hp_pct, scaling.HP_PCT_PER_POINT, scaling.BONUS_THRESHOLD, scaling.HP_PCT_CAP),

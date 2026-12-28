@@ -1,0 +1,176 @@
+-- Test: the final boss's landing. Run by tests/boss_landing.cfg.
+local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_boss_landing")
+local ROOT = "~add-ons/World_Conquest_III/lua/"
+local landing = wesnoth.dofile(ROOT .. "wc3/boss_landing.lua")
+local SIZE = 40
+
+-- a SIZE x SIZE map (plus border) from a function of playable coordinates
+local function load_map(code_at)
+	local rows = {}
+	for y = 0, SIZE + 1 do
+		local row = {}
+		for x = 0, SIZE + 1 do row[#row + 1] = code_at(x, y) end
+		rows[#rows + 1] = table.concat(row, ", ")
+	end
+	wesnoth.wml_actions.replace_map { map_data = table.concat(rows, "\n") .. "\n", expand = true, shrink = true }
+end
+local function depth(x, y) return math.min(x - 1, y - 1, SIZE - x, SIZE - y) end
+local function players() return wesnoth.units.find_on_map { side = 1 } end
+local function dist_to_players(h)
+	local d = math.huge
+	for _, u in ipairs(players()) do d = math.min(d, wesnoth.map.distance_between({ x = u.x, y = u.y }, h)) end
+	return d
+end
+local function clear(filter) for _, u in ipairs(wesnoth.units.find_on_map(filter)) do u:erase() end end
+local function put(type, side, x, y, leader)
+	wesnoth.units.create { type = type, side = side, canrecruit = leader or false }:to_map(x, y)
+end
+
+local grass = function() return "Gg" end
+local island = function(x, y) return depth(x, y) < 5 and "Wo" or (depth(x, y) == 5 and "Ww" or "Gg") end
+local walled = function(x, y) return depth(x, y) < 4 and "Xu" or "Gg" end
+-- the east half is across a chasm: no site there
+local split = function(x) return x == 24 and "Qxu" or "Gg" end
+
+local function site_checks()
+	clear {}
+	load_map(grass)
+	put("Lieutenant", 1, 20, 20, true)
+	local seen = {}
+	for _ = 1, 12 do
+		local s = landing.pick(players())
+		t.check(s and not s.ship and depth(s.x, s.y) >= 1 and depth(s.x, s.y) <= landing.LAND_DEPTH, "grass: by land, at the edge")
+		t.check(dist_to_players(s) >= landing.PLAYER_DISTANCE, "grass: 12+ hexes from the players")
+		seen[s.x .. "," .. s.y] = true
+	end
+	local n = 0
+	for _ in pairs(seen) do n = n + 1 end
+	t.check(n >= 6, "grass: the site varies, got " .. n .. " of 12")
+
+	-- players everywhere: the farthest site is used
+	for x = 4, 36, 8 do for y = 4, 36, 8 do if not wesnoth.units.get(x, y) then put("Spearman", 1, x, y) end end end
+	t.check(landing.pick(players()), "crowded map: still finds a site")
+	clear { side = 1, canrecruit = false }
+
+	load_map(island)
+	for _ = 1, 5 do
+		local s = landing.pick(players())
+		if t.check(s and s.ship, "island: comes by ship") then
+			t.check(tostring(wesnoth.current.map[{ s.ship.x, s.ship.y }]) == "Wo", "island: the ship is on deep water")
+			t.check(tostring(wesnoth.current.map[{ s.x, s.y }]) == "Gg", "island: the camp is on land")
+		end
+	end
+	load_map(walled)
+	local s = landing.pick(players())
+	t.check(s and tostring(wesnoth.current.map[{ s.x, s.y }]) == "Gg", "walled rim: falls back to an inland site")
+	load_map(split)
+	for _ = 1, 5 do
+		t.check(landing.pick(players()).x < 24, "never where the players can't walk to")
+	end
+end
+
+local ROUNDS = {
+	{ kind = "lich", map = grass, edge = "Spectre" },
+	{ kind = "usurper", map = island, edge = "Cavalier" },
+	{ kind = "wyrm", map = grass },
+	{ kind = "usurper", map = grass, old = true },
+}
+local round, messages, landed = 0, {}, nil
+
+local function start_round()
+	round = round + 1
+	local r = ROUNDS[round]
+	clear {}
+	for _, v in ipairs { "wc3_boss_id", "wc3_boss_kind", "wc3_arena_x", "wc3_arena_y", "wc3_boss_pending", "wc3_boss_phase_done" } do
+		wml.variables[v] = nil
+	end
+	load_map(r.map)
+	if r.old then
+		for _, h in ipairs(wesnoth.map.find { x = 20, y = 20, radius = 3 }) do
+			wesnoth.current.map[h] = wesnoth.map.distance_between({ x = 20, y = 20 }, h) == 3 and "Qxu" or "Cd"
+		end
+		wml.variables.wc3_arena_x, wml.variables.wc3_arena_y = 20, 20
+	end
+	wml.variables.wc3_boss_force = r.kind
+	put("Lieutenant", 1, r.old and 8 or 20, r.old and 8 or 20, true)
+	wc3.final_boss = wesnoth.dofile(ROOT .. "wc3/final_boss.lua")
+	wc3.final_boss.init(wc3.config)
+	put("Orcish Warrior", 2, 12, 12, true)
+	messages = {}
+	wesnoth.wml_actions.kill { side = 2, canrecruit = true, animate = false, fire_event = true }
+	local name = "round " .. round .. " (" .. r.kind .. "): "
+	t.check(wml.variables.wc3_boss_pending and #messages == 1, name .. "a warning when the last leader dies")
+	t.check(#wesnoth.units.find_on_map { side = 2 } == 0, name .. "nothing has landed yet")
+	t.check(wc3.final_boss.status_text(), name .. "the objectives mention it")
+end
+
+-- on the boss side's "turn refresh": it has landed and the AI hasn't moved yet
+local function check_landing()
+	local r = ROUNDS[round]
+	local name = "round " .. round .. " (" .. r.kind .. "): "
+	local boss = wesnoth.units.get(wml.variables.wc3_boss_id or "none")
+	if not t.check(boss, name .. "the boss has landed") then return end
+	t.check(not wml.variables.wc3_boss_pending, name .. "no longer pending")
+	local expected = 1 + 13 + 10 + (r.kind == "lich" and 3 or 0) + (r.kind == "usurper" and 3 or 0)
+	local host = wesnoth.units.find_on_map { side = 2 }
+	t.check(#host == expected, name .. "whole host on the map: " .. #host .. " of " .. expected)
+	t.check(dist_to_players(boss) >= (r.old and 1 or 12), name .. "boss away from the players")
+	local far, stuck = 0, 0
+	for _, u in ipairs(host) do
+		if u.type ~= "WC3 Phylactery" then
+			far = math.max(far, wesnoth.map.distance_between({ x = u.x, y = u.y }, { x = boss.x, y = boss.y }))
+			if u.moves ~= u.max_moves or wesnoth.units.movement_on(u, tostring(wesnoth.current.map[{ u.x, u.y }])) >= 99 then stuck = stuck + 1 end
+		end
+	end
+	t.check(far <= 9, name .. "lands together, farthest " .. far)
+	t.check(stuck == 0, name .. stuck .. " units on impassable ground or out of moves")
+	if r.old then
+		t.check(boss.x == 20 and boss.y == 20, name .. "the old arena is used")
+		t.check(#wesnoth.map.find { terrain = "Qxu" } == 0, name .. "its ring opens")
+	else
+		t.check(#wesnoth.map.find { terrain = "Cd", wml.tag["and"] { x = boss.x, y = boss.y, radius = 1 } } == 6, name .. "camp ring")
+		t.check((#wesnoth.interface.get_items(wml.variables.wc3_arena_x, wml.variables.wc3_arena_y) == 0), name .. "no item under the boss")
+	end
+	landed = {}
+	for _, u in ipairs(host) do landed[u.id] = u.x .. "," .. u.y end
+	t.note(name .. "at " .. boss.x .. "," .. boss.y .. ", host " .. #host .. ", spread " .. far)
+end
+
+local function check_moved()
+	local moved = 0
+	for _, u in ipairs(wesnoth.units.find_on_map { side = 2 }) do
+		if landed and landed[u.id] and landed[u.id] ~= u.x .. "," .. u.y then moved = moved + 1 end
+	end
+	t.check(moved >= 5, "round " .. round .. ": the host moves on the turn it lands, moved " .. moved)
+end
+
+local function guard(fn)
+	local ok, err = pcall(fn)
+	t.check(ok, "Lua error: " .. tostring(err))
+	return ok
+end
+
+wesnoth.wml_actions.message = function(cfg) messages[#messages + 1] = tostring(cfg.message) end
+wesnoth.wml_actions.wc2_objectives = function() end
+wml.variables.wc2_scenario = 5
+wml.variables.wc2_player_count = 1
+wml.variables.wc3_boss_side = 2
+wesnoth.sides[1].team_name = "wc2_player"
+-- as add_boss_side in side_definitions.lua
+wesnoth.wml_actions.modify_side { side = 2, wml.tag.ai { aggression = 1.0, caution = 0.0, village_value = 0,
+	villages_per_scout = 0, leader_aggression = 0.8, grouping = "offensive", passive_leader = false } }
+rawset(_G, "wc2_heroes", {})
+rawset(_G, "wc3", { config = wesnoth.dofile(ROOT .. "wc3/config.lua") })
+wc3.poi = wesnoth.dofile(ROOT .. "wc3/poi.lua")
+wc3.boss_scaling = wesnoth.dofile(ROOT .. "wc3/boss_scaling.lua")
+wc3.boss_roster = wesnoth.dofile(ROOT .. "wc3/boss_roster.lua")
+wc3.boss_landing = landing
+guard(site_checks)
+
+wesnoth.game_events.add_repeating("side 1 turn refresh", function()
+	if round > 0 then guard(check_moved) end
+	if round == #ROUNDS then return t.run(function() end) end
+	if not guard(start_round) then return t.run(function() end) end
+	wesnoth.wml_actions.end_turn {}
+end)
+wesnoth.game_events.add_repeating("side 2 turn refresh", function() guard(check_landing) end)

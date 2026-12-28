@@ -436,8 +436,8 @@ function debug_panel.sections(side_num, x, y)
 		act(string.format("Add 50 campaign kills (now %d)", wc3.boss_scaling and wc3.boss_scaling.kills() or 0), { action = "boss_kills", amount = 50 }),
 	}
 	if scenario < 5 then boss[#boss + 1] = act("Skip to the final scenario (win this one)", { action = "boss_skip" }) end
-	if scenario == 5 and not wml.variables["wc3_boss_id"] then
-		boss[#boss + 1] = act("Spawn the boss now (kill all enemy leaders)", { action = "boss_spawn_now" })
+	if scenario == 5 and not wml.variables["wc3_boss_id"] and not wml.variables["wc3_boss_pending"] then
+		boss[#boss + 1] = act("Bring the boss (kill all enemy leaders; it lands on its next turn)", { action = "boss_spawn_now" })
 	end
 	section("Final boss", boss)
 
