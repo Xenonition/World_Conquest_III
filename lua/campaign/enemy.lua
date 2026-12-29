@@ -114,6 +114,7 @@ function enemy.do_supply(cfg, group_id, loc)
 		wml.tag.wc2_map_supply_village {
 			x = u.x,
 			y = u.y,
+			side = cfg.side,
 		}
 	}
 end

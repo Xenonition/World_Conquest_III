@@ -67,6 +67,9 @@ wc3.items = wesnoth.dofile("./wc3/items.lua")
 wc3.items.init()
 wc3.item_drops = wesnoth.dofile("./wc3/item_drops.lua")
 wc3.item_drops.init(wc3.items, wc3.config)
+-- warns when players run different versions of the mod or its data
+wc3.sync_check = wesnoth.dofile("./wc3/sync_check.lua")
+wc3.sync_check.init()
 -- LotI's Alter advancement asks through this (loti/utils/global_events.cfg)
 wc3.respec_confirm = wesnoth.dofile("./wc3/ui/respec.lua").confirm
 -- the WoCopedia: a searchable catalogue of rules, items, units, abilities, specials, trainings...

@@ -73,6 +73,7 @@ function wesnoth.add_known_unit(type_id) end
 ---@field controller string "human"|"ai"|"null"
 ---@field team_name string
 ---@field num_villages integer
+---@field side_name string
 
 ---@class wesnoth.sides
 ---@field is_enemy fun(a: integer, b: integer): boolean
@@ -235,6 +236,9 @@ function _map.distance_between(loc1, loc2, x2, y2) end
 ---@param side integer
 ---@param fire_event boolean?
 function _map.set_owner(loc, side, fire_event) end
+
+---@param cfg table
+function _map.add_label(cfg) end
 
 ---@class wesnoth.location
 ---@field x integer

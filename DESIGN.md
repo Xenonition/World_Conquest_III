@@ -142,7 +142,13 @@ save/load — the Micro AIs themselves are saved with the side's AI config, so t
 slots must be too, or a reload would leave orphaned Micro AIs running.
 
 **Leader safety.** Early heroes (often carrying LotI items) were assassinating enemy leaders
-that had walked out alone. Two fixes:
+that had walked out alone. Three fixes:
+- **Leaders hold their keep** (`hold_keep` in the AI director, `config.leader_holds_keep`): a leader on
+  a keep gets 0 moves at "turn refresh" and when it arrives there, so it recruits and attacks only what is next
+  to it. Away from a keep it has its moves and walks back. Not the final boss. The two fixes below were not enough: the
+  engine's attack rating multiplies expected losses by `leader_aggression` but adds the chance to kill in full, so
+  even at -5 a likely kill drew the leader out as far as it could walk. Out there it can't recruit, and
+  the engine won't walk it back through hexes players can reach unless it gets to the keep in one turn.
 - `leader_aggression` (how readily the leader joins attacks; 0 = like any unit, engine
   default -4) is rolled from -5 to -1, was -5 to 1, so no leader fights as freely as a
   regular unit (`config.ai_personality_ranges`).
@@ -312,9 +318,17 @@ The pool is built from the unit types loaded on each machine, so it can differ b
 Random picks therefore never run on every machine: `unit_pool.synced_sample` / `sync_ids` roll
 on the acting player's machine (via `wesnoth.sync.evaluate_single`) and send the chosen type ids
 to everyone. Inside a dialog that is already synced (the gacha) they just roll locally. The pool
-is sorted by byte order, not with Lua's locale-dependent string `<`. On turn 1 every machine
-compares a fingerprint of its pool (count + hash) with side 1's and posts a chat warning on a
-mismatch, since a hero type missing on one machine would still break that player's game.
+is sorted by byte order, not with Lua's locale-dependent string `<`. The sync
+check compares a fingerprint of it (count + hash), since a hero type missing on one machine would
+still break that player's game.
+
+A type whose whole advancement line ends below level 3 (`config.unit_pool_full_level`) is drawn with
+weight 1 instead of 5 (`unit_pool.weight`): 36 types, such as the Caribe. Enemy leaders and
+recruits don't come from this pool.
+
+`pairs(wesnoth.unit_types)` hands out types the engine has not read in full yet, which look like
+level 0. Look each one up by id before using its fields. Until 0.30 the pool did not: on a loaded
+map 4 it held 29 of the 97 level 2 types, and the rest were never offered.
 
 ### Buff pool (shrines and gacha)
 
@@ -541,23 +555,29 @@ faction's `wc3_leaders` (every faction's random leaders), full HP and moves. Her
   "leader slain"), then hints about what nothing else announces: Dawnbreakers' first turn, falling
   item drops, the early-win bonus, training. The title is the scenario name (`lua/map/main.lua`),
   which also starts the save file names. Rebuilt when an enemy leader dies.
-- **Debug panel** (hidden): enabled from WoCopedia → Settings → "Enable detailed logging" → Change.
-  One dialog (`gui/debug_dialog.cfg`): sections on the left (Economy, Items, Unit when you
-  right-clicked one, AI director, Final boss, Toggles), their actions on the right, Run, an
-  output box for read-only views, and "Turn debug off". Items: give a chosen or random item
-  (up to a points cap) to your stash, clear it, refill blacksmith melts, re-run a unit's item
-  rebuild. Everything acts on your own side.
-  Grants gold, XP, stats, any buff from the buff pool, upgrades; inspects and forces AI
-  director tactics; toggles a per-side 100% shop/gacha discount. A per-side
-  "Gacha Pick" toggle adds a "Debug: edit roll..." button to the gacha. It opens one editor
-  (`lua/wc3/ui/gacha_debug.lua`): hero type by level with a search box, the full shrine pool
-  filtered by Stats / Resists / Abilities / Attacks (from the buff name) with a search box,
-  and the chosen bonuses to remove or clear. Picks skip the can-it-use-this check. Its "Final Boss" menu
-  forces which boss spawns, skips straight to scenario 5 (wins the current scenario with
-  `wc2_scenario` set to 4), and on scenario 5 kills every enemy leader to spawn the boss. It
-  also shows the adaptive-army readout (roster value, key-unit score with the units behind it,
-  kills and the resulting army) and can add 50 campaign kills for testing.
-  All mutations go through `evaluate_single` so they are MP-safe.
+- **Debug panel** (hidden): enabled from WoCopedia → Settings → "Enable detailed logging" → Change,
+  then right-click a hex or unit → WC3 Debug. One dialog (`lua/wc3/ui/debug.lua`): pages on the left,
+  the page's entries with a search box in the middle, the selected entry's text and buttons on the
+  right. It opens again after each action with a line saying what happened, until it is closed.
+  "Acts on Side N" picks the side for items, gold, upgrades and placed units.
+  - `lua/wc3/debug_pages.lua` says what is offered: items (kind, points, card; give, equip, drop),
+    the clicked unit (amounts to add or remove, undo), buffs, gold and stash, upgrades, placing any unit,
+    the enemy AI (gold, units, tactics, weights, personality, force a tactic), turns and events
+    (turn number, limit, a Dawnbreakers wave, item drop chances), the final boss, the sync check.
+  - `lua/wc3/debug_panel.lua` applies the actions: the dialog runs in `evaluate_single` and returns a
+    flat table, which every machine applies. To add one: a row in debug_pages, a function in `actions`.
+  - Everything put on a unit carries `wc3_dbg=yes`, which "Undo all" removes. XP, levels, items
+    and legendary stay.
+  - Tactic labels are map labels set in synced code. Before 0.30 "Unit overlays" changed units on the
+    clicking player's machine only, a desync in co-op, and never came off.
+  - "Edit gacha rolls" adds a "Debug: edit roll..." button to the side's gacha
+    (`lua/wc3/ui/gacha_debug.lua`): hero type by level, the full shrine pool by kind, both with a
+    search box, the clicked bonus explained. Picks skip the can-it-use-this check.
+- **Sync check** (`lua/wc3/sync_check.lua`): each machine has a fingerprint: mod version (the newest
+  heading in CHANGELOG.md: the engine won't let Lua read `_server.pbl`), unit list, item data and
+  `config.lua`. Text in the player's language is left out. When a player's turn starts their machine
+  sends its own, and a machine that differs says so in its chat, once per difference. It also runs at turn 1
+  under the name older versions used, so a mix of old and new is reported there.
 
 ### WC3 item system
 
@@ -823,7 +843,7 @@ dialogs record what tests need in `ctx`. A listbox row must be a `toggle_panel`:
 
 | Path | Contents |
 |---|---|
-| `lua/wc3/` | WC3 systems: `items`, `item_effects`, `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `retrain`, `migrations`, `final_boss`, `boss_landing`, `boss_roster`, `boss_scaling`, `unit_finder`, `debug_panel`, `dialog_utils` |
+| `lua/wc3/` | WC3 systems: `items`, `item_effects`, `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `sync_check`, `retrain`, `migrations`, `final_boss`, `boss_landing`, `boss_roster`, `boss_scaling`, `unit_finder`, `debug_panel`, `dialog_utils` |
 | `units/` | WC3 unit types (final bosses, phylactery) |
 | `lua/campaign_main.lua` | Loads WC3 modules and LotI workarounds |
 | `lua/campaign/`, `lua/game_mechanics/`, `lua/map/` | Forked WC2 code (scenario flow, invest, artifacts, map generation) |
@@ -858,8 +878,8 @@ and the Micro AI id counter (`ai_director.lua`), the assassin id counter
 - Return values from `evaluate_single` are flat tables of strings/numbers/booleans.
 - Data that can differ per client never feeds synced randomness. The unit pool is built from
   each client's loaded unit types, so picks from it are rolled on the acting client and
-  broadcast (`unit_pool.sync_ids`); a turn-1 fingerprint check warns players whose pool
-  differs from side 1's. Before 0.10.1 each client rolled on its own pool and bonus-point
+  broadcast (`unit_pool.sync_ids`); the sync check warns players whose pool
+  differs. Before 0.10.1 each client rolled on its own pool and bonus-point
   heroes came out as different units per player.
 - No `os.time`, `os.clock`, `tostring(table)` or other client-local values in game logic.
 - Strings are sorted with `lua/shared_utils/byte_order.lua` wherever the order feeds

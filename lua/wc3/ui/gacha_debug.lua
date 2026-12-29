@@ -6,6 +6,7 @@
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
 local ui = wesnoth.dofile("./common.lua")
+local explain = wesnoth.dofile("./explain.lua")
 
 local M = {}
 
@@ -40,6 +41,12 @@ function M.edit(hero_type, buffs)
 
 		local types, pool_rows = {}, {}
 
+		-- what the bonus clicked last does
+		local function show_bonus(idx)
+			ctx.bonus = idx and pool[idx] and explain.buff(pool[idx], wc3.items) or ""
+			dialog.bonus_detail.label = ctx.bonus
+		end
+
 		local function show_hero()
 			local ut = wesnoth.unit_types[new_type]
 			dialog.hero_label.label = ui.bold(ut and ut.name or new_type) .. "\n"
@@ -69,6 +76,7 @@ function M.edit(hero_type, buffs)
 			end
 			ui.fill_list(dialog.pool_list, pool_rows, function(row, r) row.pool_text.label = r.name end)
 			if #pool_rows > 0 then dialog.pool_list.selected_index = 1 end
+			show_bonus(pool_rows[1] and pool_rows[1].idx)
 			dialog.pool_header.label = ui.color(ui.GOLD, ui.bold(_ "Bonus pool"))
 			ctx.pool_rows = pool_rows
 		end
@@ -97,6 +105,11 @@ function M.edit(hero_type, buffs)
 			if id then new_type = id; show_hero() end
 		end
 		dialog.kind.on_modified = fill_pool
+		dialog.pool_list.on_modified = function()
+			local r = pool_rows[dialog.pool_list.selected_index or 0]
+			if r then show_bonus(r.idx) end
+		end
+		dialog.chosen_list.on_modified = function() show_bonus(chosen[dialog.chosen_list.selected_index or 0]) end
 		dialog.pool_search.on_modified = fill_pool
 
 		local function add()
@@ -126,7 +139,7 @@ function M.edit(hero_type, buffs)
 
 		ctx.add = add
 		ctx.remove = remove
-		ctx.select_pool = function(i) dialog.pool_list.selected_index = i end
+		ctx.select_pool = function(i) dialog.pool_list.selected_index = i; show_bonus(pool_rows[i].idx) end
 		ctx.select_chosen = function(i) dialog.chosen_list.selected_index = i end
 		ctx.pick_type = function(i) dialog.type_list.selected_index = i; new_type = types[i]; show_hero() end
 		ctx.set_kind = function(i) dialog.kind.selected_index = i; fill_pool() end

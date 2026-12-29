@@ -190,12 +190,30 @@ function previews.objectives()
 	return "stay"
 end
 
-function previews.debug()
-	wesnoth.dofile(ROOT .. "wc3/item_effects.lua")
-	wc3.upgrades = { get_count = function() return 0 end, purchase = function() end }
-	rawset(_G, "wc3_debug_enabled", true)
-	wesnoth.units.create({ type = "Spearman", side = 1 }):to_map(6, 6)
-	wesnoth.dofile(ROOT .. "wc3/debug_panel.lua")._collect(6, 6)
+-- the debug panel, on one of its pages
+local function debug_page(page, side, drive)
+	local panel = wesnoth.dofile("~add-ons/World_Conquest_III/tests/debug_setup.lua")()
+	panel._view.page, panel._view.side = page, side
+	with_ctx(function() panel._collect(6, 6) end, drive or function() end)
+end
+function previews.debug() debug_page("items") end
+function previews.debug_unit() debug_page("unit") end
+function previews.debug_buffs() debug_page("buffs", 1, function(ctx) ctx.kind(4) end) end
+function previews.debug_side() debug_page("side") end
+function previews.debug_upgrades() debug_page("upgrades") end
+function previews.debug_spawn() debug_page("spawn", 2, function(ctx) ctx.search("elvish") end) end
+function previews.debug_ai() debug_page("ai", 2) end
+function previews.debug_map() debug_page("map") end
+function previews.debug_boss() debug_page("boss") end
+function previews.debug_sync()
+	local panel = wesnoth.dofile("~add-ons/World_Conquest_III/tests/debug_setup.lua")()
+	panel._view.page = "sync"
+	panel._apply { action = "sync_check" }
+	panel._collect(6, 6)
+end
+function previews.gacha_debug()
+	wesnoth.dofile("~add-ons/World_Conquest_III/tests/debug_setup.lua")()
+	wesnoth.dofile(ROOT .. "wc3/ui/gacha_debug.lua").edit("White Mage", { 3, 12 })
 end
 
 -- closing the dialog closes the game, unless the preview returns "stay"

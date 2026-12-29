@@ -133,15 +133,16 @@ local function leader_types(side, count)
 	return types
 end
 
-local function spawn_wave()
+-- Returns how many arrived. Also called by the debug panel. Synced code only.
+function dawnbreakers.spawn_wave()
 	local side = pick_rescued_side()
-	if not side then return end
+	if not side then return 0 end
 	local leader = wesnoth.units.find_on_map({ side = side.side, canrecruit = true })[1]
 	local pct = dawnbreakers.player_village_pct()
 	local tier = pick_tier(pct)
 	local count = tier.count
 	local types = leader_types(side, count)
-	if #types == 0 then return end
+	if #types == 0 then return 0 end
 
 	local own_side = dawnbreakers.side()
 	local hexes = edge_hexes(side.side, leader)
@@ -183,6 +184,7 @@ local function spawn_wave()
 		end
 		wesnoth.interface.add_chat_message("WC3", msg)
 	end
+	return spawned
 end
 
 -- first wave: config.dawnbreakers_start_pct of the turn limit (dawnbreakers_start_pct_first on
@@ -209,7 +211,7 @@ function dawnbreakers.init()
 		local config = wc3.config
 		local t = wesnoth.current.turn - dawnbreakers.start_turn()
 		if t < 0 or t % config.dawnbreakers_interval ~= 0 then return end
-		spawn_wave()
+		dawnbreakers.spawn_wave()
 	end)
 end
 

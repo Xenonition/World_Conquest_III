@@ -68,6 +68,11 @@ config.shop_discount_ceiling = 90
 config.shop_discount_half_turns = 12  -- 12 turns left = half the ceiling
 config.shop_training_slots = 3
 config.shop_hero_slots = 6
+-- Heroes and mercenaries (unit_pool.lua): a type that can never reach unit_pool_full_level comes up
+-- unit_pool_dead_end_weight / unit_pool_weight as often as the others. Whole numbers.
+config.unit_pool_full_level = 3
+config.unit_pool_weight = 5
+config.unit_pool_dead_end_weight = 1
 -- LotI items in the shop (only when LotI is loaded): rolled from this LotI drop group by its weights
 -- WC3 items in the shop (ADR 0002): how many are offered, and price = base + points x per_point
 config.wc3_shop_item_slots = 6
@@ -179,6 +184,7 @@ config.ai_personality_ranges = {
 
 -- Leader guard (AI director): units every AI side keeps stationed around its leader
 config.leader_guard_count = 2
+config.leader_holds_keep = true        -- a leader on a keep stays there: it recruits and fights what comes next to it
 config.leader_guard_distance = 5       -- leash: guards attack within this many hexes of the leader
 config.leader_guard_restation = 3      -- re-centre the guard once the leader is this far from it
 config.ai_grouping_options = { "offensive", "defensive", "no" }

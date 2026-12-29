@@ -27,7 +27,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_items_slice` | LotI's Lua loads; the stat builder's replacement (legacy, resistance caps, build-up abilities through a rebuild); LotI bonus attacks; WC3 items through level-up, transform, `[update_stats]` and save/load; slots, replacing, level 0 |
 | `wc3_gui_smoke` | Every `gui/*.cfg` dialog layout builds |
 | `wc3_ui_blacksmith` | Blacksmith: meltable rule, forge candidates, melt, melts per map |
-| `wc3_ui_debug` | Debug panel: sections, an action, a follow-up pick, info view, item actions, turn off |
+| `wc3_ui_debug` | Debug panel: every page and nearly every action, item search / filter / sort, undo leaves nothing behind after every buff, each AI tactic forced, labels; the unit pool files types under their real level and draws dead ends less often; enemy supply villages without a leader on them; the sync check's fingerprint and differences |
 | `wc3_ui_gacha` | Gacha: one row for the hero and one per bonus, the hero row explaining its own specials; a bonus the hero already has is noted; debug button opens the editor; hero type, bonus filter, add/remove, accept |
 | `wc3_ui_invest` | Invest: entries listed, a pick returns with its name for the tracker |
 | `wc3_ui_item_popup` | Pick up / leave, Don't ask again, the reminder popup |
@@ -35,6 +35,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_respec` | Alter advancement's question: Change it / Keep it reach WML |
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
+| `wc3_leader_keep` | Real AI turns: an enemy leader stays on its keep although a kill is in reach (and leaves without the rule), attacks what is next to it, walks back when away |
 | `wc3_free_units` | Reinforcements and Barracks units come from the recruit list and get the side's training |
 | `wc3_knockback` | A real knockback attack: a survivor is knocked one hex back, a killed unit dies where it stood and no unit is left at 0 HP or less |
 | `wc3_boss_landing` | Final boss landing: sites at the edge, away from players, varied, by ship on an island, never where players can't walk; one AI-played round per boss (warning first, whole host lands together, moves that turn); a pre-0.26 save's arena |

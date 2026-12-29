@@ -177,8 +177,9 @@ local function pick_weighted_merc(by_level, level_weights)
 	for _, c in ipairs(candidates) do
 		sum = sum + c.weight
 		if roll <= sum then
-			local pool = by_level[c.level]
-			return pool[mathx.random(#pool)], c.level
+			local pool = {}
+			for i, id in ipairs(by_level[c.level]) do pool[i] = id end
+			return wc3.unit_pool.draw(pool), c.level
 		end
 	end
 	return nil

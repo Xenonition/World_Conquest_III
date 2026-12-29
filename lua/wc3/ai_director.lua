@@ -1087,6 +1087,24 @@ end
 director._maintain_guard = maintain_guard -- tests only
 director._guards = function() return guards end -- tests only
 
+-- The enemy sides the director runs: not the neutral, Dawnbreaker or boss side
+local function is_managed(side_num)
+	if wc2_scenario.is_human_side(side_num) then return false end
+	local side = wesnoth.sides[side_num]
+	return side.controller == "ai" and not side.variables["wc3_is_neutral"] and not side.variables["wc3_is_dawnbreaker"]
+		and side_num ~= wml.variables["wc3_boss_side"]
+end
+
+-- A leader on a keep has no moves left: it recruits, attacks what stands next to it and holds the
+-- keep. The engine's leader_aggression can't do this: however low, a likely kill still draws the
+-- leader out as far as it can walk, and away from its keep it can't recruit.
+local function hold_keep(u)
+	if director.config.leader_holds_keep and u and u.valid and u.canrecruit and is_managed(u.side)
+		and wesnoth.terrain_types[wesnoth.current.map[u.loc]].keep then
+		u.moves = 0
+	end
+end
+
 function director.init(config)
 	director.config = config
 
@@ -1097,16 +1115,19 @@ function director.init(config)
 
 	on_event("side turn", function()
 		local side_num = wesnoth.current.side
-		if wc2_scenario.is_human_side(side_num) then return end
-		local side = wesnoth.sides[side_num]
-		if side.controller ~= "ai" then return end
-		if side.variables["wc3_is_neutral"] or side.variables["wc3_is_dawnbreaker"] then return end
-		if side_num == wml.variables["wc3_boss_side"] then return end
+		if not is_managed(side_num) then return end
 
 		cleanup_dead(side_num)
 		maintain_guard(side_num)
 		reassess(side_num)
 	end)
+
+	-- "turn refresh": the engine gives moves back between "side turn" and this
+	on_event("turn refresh", function()
+		for _, u in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side, canrecruit = true }) do hold_keep(u) end
+	end)
+	-- a leader that was away and got back
+	on_event("moveto", function(ec) hold_keep(wesnoth.units.get(ec.x1, ec.y1)) end)
 
 	director.register_debug_commands()
 end
@@ -1114,9 +1135,6 @@ end
 ---------------------------------------------------------------------------
 -- Debug: chat commands
 ---------------------------------------------------------------------------
-local show_labels = false
-local debug_overlay_units = {}
-
 local function msg(text)
 	wesnoth.wml_actions.chat { speaker = "WC3 Debug", message = text }
 end
@@ -1223,92 +1241,45 @@ local function force_tactic(side_num, slot_name, tactic_name)
 	end
 end
 
-local TACTIC_OVERLAYS = {
-	rally_strike     = "misc/hero-icon.png",
-	village_turtle   = "misc/loyal-icon.png",
-	village_grab     = "items/gold-coins-small.png",
-	castle_defense   = "misc/defense-icon.png",
-	fighting_retreat = "misc/cross.png",
-	raid_leader      = "misc/red-x.png",
-	forest_ambush    = "misc/vision-fog.png",
-	leader_guard     = "misc/leader-expendable.png",   -- not a tactic; see maintain_guard
-}
+-- Tactic labels: a map label under every AI unit with a job. Labels, not unit overlays: an overlay
+-- has to change the unit, and can only be taken off by rebuilding it. The hexes labelled are kept in
+-- a WML variable, so a loaded game can still clear them. Synced code only: labels are saved.
+local LABEL_VAR = "wc3_dbg_tactic_labels"
 
-local DEBUG_OVERLAY_ID = "wc3_debug_tactic_overlay"
-
-local function clear_debug_overlays()
-	for uid, overlay in pairs(debug_overlay_units) do
-		local u = wesnoth.units.find_on_map({ id = uid })[1]
-		if u then
-			u:add_modification("object", {
-				id = DEBUG_OVERLAY_ID .. "_remove",
-				wml.tag.effect { apply_to = "overlay", remove = overlay },
-			})
-		end
+local function clear_labels()
+	for x, y in tostring(wml.variables[LABEL_VAR] or ""):gmatch("(%d+),(%d+)") do
+		wesnoth.map.add_label { x = tonumber(x), y = tonumber(y), text = "" }
 	end
-	debug_overlay_units = {}
+	wml.variables[LABEL_VAR] = nil
 end
 
-local function apply_debug_overlays(side_num)
-	local g = guards[side_num]
-	if g then
-		for _, uid in ipairs(g.unit_ids) do
-			local u = wesnoth.units.find_on_map({ id = uid })[1]
+local function draw_labels()
+	clear_labels()
+	local hexes = {}
+	local function put(side_num, unit_ids, text)
+		for _, uid in ipairs(unit_ids) do
+			local u = wesnoth.units.find_on_map({ id = uid, side = side_num })[1]
 			if u then
-				debug_overlay_units[uid] = TACTIC_OVERLAYS.leader_guard
-				u:add_modification("object", {
-					id = DEBUG_OVERLAY_ID,
-					wml.tag.effect { apply_to = "overlay", add = TACTIC_OVERLAYS.leader_guard },
-				})
-				wesnoth.interface.float_label(u.x, u.y, "leader_guard")
+				wesnoth.map.add_label { x = u.x, y = u.y, text = text, color = "255,200,90" }
+				table.insert(hexes, u.x .. "," .. u.y)
 			end
 		end
 	end
-	local s = state[side_num]
-	if not s then return end
-	for _, slot_name in ipairs({ "strategic", "opportunistic" }) do
-		local slot = s[slot_name]
-		if slot and slot.unit_ids then
-			local overlay = TACTIC_OVERLAYS[slot.tactic]
-			if overlay then
-				for _, uid in ipairs(slot.unit_ids) do
-					local u = wesnoth.units.find_on_map({ id = uid })[1]
-					if u then
-						debug_overlay_units[uid] = overlay
-						u:add_modification("object", {
-							id = DEBUG_OVERLAY_ID,
-							wml.tag.effect { apply_to = "overlay", add = overlay },
-						})
-						wesnoth.interface.float_label(u.x, u.y, slot.tactic)
-					end
-				end
-			end
+	for i = 1, #wesnoth.sides do
+		if guards[i] then put(i, guards[i].unit_ids, "leader guard") end
+		for _, slot_name in ipairs(SLOT_NAMES) do
+			local slot = state[i] and state[i][slot_name]
+			if slot then put(i, slot.unit_ids or {}, (slot.tactic:gsub("_", " "))) end
 		end
 	end
-end
-
-local function update_labels()
-	local player_count = wml.variables.wc2_player_count or 1
-	for i = player_count + 1, #wesnoth.sides do
-		local side = wesnoth.sides[i]
-		if side.controller == "ai" then
-			local leader = wesnoth.units.find_on_map({ side = i, canrecruit = true })[1]
-			if leader then
-				if show_labels then
-					local s = state[i]
-					local strat = s and s.strategic and s.strategic.tactic or "-"
-					local opp = s and s.opportunistic and s.opportunistic.tactic or "-"
-					wesnoth.interface.float_label(leader.x, leader.y,
-						string.format("S:%s O:%s", strat, opp))
-				end
-			end
-		end
-	end
+	-- "on": the labels are switched on even when no unit has a job yet
+	wml.variables[LABEL_VAR] = "on;" .. table.concat(hexes, ";")
+	return #hexes
 end
 
 function director.register_debug_commands()
 	on_event("side turn", function()
-		if show_labels then update_labels() end
+		if wml.variables[LABEL_VAR] and wc2_scenario.is_human_side(wesnoth.current.side) then draw_labels() end
 	end)
 end
 
@@ -1318,26 +1289,17 @@ end
 director.debug = {}
 
 function director.debug.tactics(side_num)
-	clear_debug_overlays()
 	if side_num then
 		print_tactics(side_num)
 		print_weights(side_num)
-		apply_debug_overlays(side_num)
 	else
 		local player_count = wml.variables.wc2_player_count or 1
 		for i = player_count + 1, #wesnoth.sides do
 			if wesnoth.sides[i].controller == "ai" then
 				print_tactics(i)
-				apply_debug_overlays(i)
 			end
 		end
 	end
-	msg("Unit overlays applied — run wc3.debug.clear() to remove them")
-end
-
-function director.debug.clear()
-	clear_debug_overlays()
-	msg("Debug overlays cleared")
 end
 
 function director.debug.personality(side_num)
@@ -1374,15 +1336,13 @@ function director.debug.force(side_num, slot_name, tactic_name)
 	force_tactic(side_num, slot_name, tactic_name)
 end
 
-function director.debug.labels(on)
-	if on == nil then on = not show_labels end
-	show_labels = on
-	if show_labels then
-		update_labels()
-		msg("Tactic labels ON")
-	else
-		msg("Tactic labels OFF")
-	end
+function director.debug.labels_on() return wml.variables[LABEL_VAR] ~= nil end
+
+-- Turns the tactic labels on or off; returns the number of units labelled, or nil when now off.
+-- Synced code only (the debug panel).
+function director.debug.toggle_labels()
+	if director.debug.labels_on() then clear_labels() return nil end
+	return draw_labels()
 end
 
 function director.debug.help()
@@ -1393,47 +1353,22 @@ function director.debug.help()
 	msg("  wc3.debug.personality(4)  — side 4 personality")
 	msg("  wc3.debug.weights(4)      — side 4 situation + all tactic weights")
 	msg("  wc3.debug.force(4,'strategic','rally_strike')  — force tactic")
-	msg("  wc3.debug.labels()        — toggle floating labels on/off")
-	msg("  wc3.debug.labels(true)    — labels on")
-	msg("  wc3.debug.clear()         — remove debug overlays from units")
 	msg("  wc3.debug.help()          — this message")
 end
 
--- Text-returning versions for the debug panel dialogs
-function director.debug.get_tactics_text()
-	local player_count = wml.variables.wc2_player_count or 1
-	local lines = {}
-	for i = player_count + 1, #wesnoth.sides do
-		if wesnoth.sides[i].controller == "ai" then
-			local s = state[i]
-			if not s then
-				table.insert(lines, string.format("<b>Side %d:</b> no active tactics", i))
-			else
-				for _, slot_name in ipairs({ "strategic", "opportunistic" }) do
-					local slot = s[slot_name]
-					if slot then
-						local alive = 0
-						for _, uid in ipairs(slot.unit_ids) do
-							if unit_alive(uid, i) then alive = alive + 1 end
-						end
-						table.insert(lines, string.format("<b>Side %d [%s]:</b> %s — %d/%d units",
-							i, slot_name, slot.tactic, alive, #slot.unit_ids))
-					else
-						table.insert(lines, string.format("<b>Side %d [%s]:</b> (empty)", i, slot_name))
-					end
-				end
-			end
-			local g = guards[i]
-			if g and #g.unit_ids > 0 then
-				local alive = 0
-				for _, uid in ipairs(g.unit_ids) do
-					if unit_alive(uid, i) then alive = alive + 1 end
-				end
-				table.insert(lines, string.format("<b>Side %d [guard]:</b> %d units", i, alive))
-			end
-		end
+-- For the debug panel: { strategic, opportunistic = "name (alive units)" or "none", guards = living guards }
+function director.debug.tactics_of(side_num)
+	local function alive(ids)
+		local n = 0
+		for _, uid in ipairs(ids or {}) do if unit_alive(uid, side_num) then n = n + 1 end end
+		return n
 	end
-	return table.concat(lines, "\n")
+	local out = { guards = guards[side_num] and alive(guards[side_num].unit_ids) or 0 }
+	for _, slot_name in ipairs(SLOT_NAMES) do
+		local slot = state[side_num] and state[side_num][slot_name]
+		out[slot_name] = slot and string.format("%s (%d)", (slot.tactic:gsub("_", " ")), alive(slot.unit_ids)) or "none"
+	end
+	return out
 end
 
 function director.debug.get_weights_text(side_num)

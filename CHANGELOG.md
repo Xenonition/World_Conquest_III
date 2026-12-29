@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.30.0 — 2026-12-29
+
+- Fixed: heroes in the gacha, shop, invest and at bonus points, and mercenaries, came from a small part
+  of the units they should. On one saved map 4, 29 of 97 level 2 types and 17 of 87 level 3 types could
+  appear. All of them can now, so expect much more variety.
+- Heroes and mercenaries that can never reach level 3 (Caribe, Giant Scorpion, Gryphon Rider, Young Ogre
+  and the like) come up a fifth as often as the others.
+- Enemy leaders stay on their keep. They used to walk out for a likely kill, however cautious, and
+  then died there or stood outside with gold they couldn't spend. They recruit, and fight whatever comes next to
+  them. The final boss still moves.
+- Fixed: a Lua error on turn 2, and a missing supply village, when an enemy leader had left its keep.
+- The game now warns in the chat when players run different versions of the mod or its data, on every
+  player's turn, and says what differs.
+- Debug panel rebuilt: it stays open after each action, can act on any side, and has a search box on every
+  page. Items show their card and points, and can be given, put on a unit or dropped. Unit changes take any
+  amount, and "Undo all" removes them. New: place any unit, set the turn and turn limit, send a Dawnbreakers
+  wave, make a unit legendary, see item drop chances by turn, remove upgrades.
+- Fixed: the debug panel's "Unit overlays" could put co-op games out of sync. Labels on the map replace it.
+
 ## 0.29.0 — 2026-12-29
 
 - All 479 items have new hidden point values, which set their price, how often they appear, which

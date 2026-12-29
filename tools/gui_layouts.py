@@ -178,17 +178,39 @@ def confirm():
 
 
 def debug_panel():
-    sections = listbox("section_list", "section_panel", cell(label("section_text"), grow=1))
-    actions = listbox("action_list", "action_panel", cell(label("action_text"), grow=1))
+    pages = listbox("page_list", "page_panel", cell(label("page_text", wrap=20), grow=1))
+    entries = listbox("entry_list", "entry_panel", cell(image("entry_icon", "d_icon")),
+                      cell(label("entry_text", wrap=26), grow=1), cell(label("entry_sub", wrap=24), align="right"))
+    height = "min(470, screen_height - 270)"
+    left = "min(420, screen_width / 3)"
+    right = "min(560, screen_width - 230 - screen_width / 3)"
+    filters = grid(row(
+        cell(at_least(menu("kind_items", ["All kinds", "Melee weapons", "Ranged weapons", "Weapons for all attacks", "Gear", "Used once"]), 185)),
+        cell(menu("kind_buffs", ["All buffs", "Stats", "Resistances", "Abilities", "Attacks"])),
+        cell(menu("kind_levels", ["All levels"] + [f"Level {i}" for i in range(7)])),
+        cell(at_least(menu("sort", ["Most points first", "Fewest points first", "By name"]), 185))))
+    middle = grid(
+        row(fill(grid(row(fill(textbox("search")), cell(button("clear_btn", "Clear")))))),
+        row(cell(grid(row(cell(spacer(1, 34), size=0), cell(filters, size=0))))),
+        row(cell(size_lock(entries, left, height + " - 90"))),
+        row(cell(grid(row(cell(button("prev_btn", "Previous")), cell(at_least(label("leaf_label"), 120)), cell(button("next_btn", "Next")))))))
+    detail = grid(
+        row(cell(size_lock(scroll("detail"), right, height + " - 60"))),
+        row(cell(at_least(label("why", wrap=60), "400"))),
+        row(cell(grid(row(cell(at_least(label("amount_label"), 110), align="right"), cell(size_lock(textbox("amount"), "80", "32")))))),
+        row(cell(grid(row(*[cell(at_least(button(f"act_{i}", "Add", 10 + i), 165)) for i in (1, 2, 3)])))))
     body = grid(
-        title_row(),
-        row(cell(label("note"))),
-        row(fill(grid(row(fill(sections, grow=1), fill(grid(row(fill(actions), grow=1),
-                                                             row(fill(scroll("output")), grow=1)), grow=3)))), grow=1),
-        row(hbox(button("off_btn", "Turn debug off", 2), button("run_btn", "Run", 1), button("cancel", "Close"), align="right")),
+        row(fill(grid(row(cell(label("title", "title")), cell(label("note"), grow=1),
+                          cell(at_least(label("side_label"), 260), align="right"),
+                          cell(button("side_prev", "Previous", 3), align="right"), cell(button("side_next", "Next side", 4), align="right"))))),
+        row(cell(grid(row(cell(at_least(pages, 170), top=True), cell(middle, top=True), cell(detail, top=True))))),
+        row(fill(grid(row(fill(at_least(label("status", wrap=90), "min(600, screen_width / 2)")),
+                          cell(button("off_btn", "Turn debug off", 2), align="right"),
+                          cell(button("cancel", "Close"), align="right"))))),
     )
     return "debug_dialog.cfg", dialog(
-        "Debug panel (lua/wc3/debug_panel.lua): sections on the left, their actions on the right.", body)
+        "Debug panel (lua/wc3/ui/debug.lua): pages, the page's entries with a search box, the selected entry and "
+        "what can be done with it.", body, linked_groups=("d_icon",), width=1300, height=760)
 
 
 def unit_items():
