@@ -84,9 +84,6 @@ local lich = {
 	type = "WC3 Lich Sovereign",
 	fallback_name = "Vorthas",
 	titles = { _ "the Undying", _ "the Eternal", _ "Keeper of the Grave" },
-	army = { "Draug", "Banebow", "Lich", "Death Knight", "Ghast" },
-	edge = { "Spectre", "Nightgaunt" },
-	edge_swift = true,
 	intro = _ "You broke my servants, but you cannot break me. My soul rests where you will never find it.",
 }
 
@@ -149,10 +146,12 @@ function lich.on_boss_death(ctx)
 	local x, y = wesnoth.paths.find_vacant_hex(ctx.cx, ctx.cy, u)
 	if not x then return false end
 	u:to_map(x, y)
-	-- the revived body keeps the strength and difficulty HP bonuses the first one had
-	local scale = wc3.boss_scaling.saved()
-	wc3.boss_scaling.apply_boss_hp(u, scale and scale.hp_pct)
-	wc3.boss_scaling.apply_boss_difficulty(u, scale)
+	-- the revived body keeps the difficulty bonus and the items the first one had
+	wc3.boss_scaling.apply_boss_difficulty(u, wc3.boss_scaling.saved())
+	for _i, e in ipairs(wc3.items.equipped(dying)) do
+		wc3.items.equip(u, e.id)
+		u = wesnoth.units.get(x, y)
+	end
 	u.hitpoints = math.floor(u.max_hitpoints / 2)
 	-- a Lich slain on its own turn must not get a second action that turn
 	u.moves = 0
@@ -187,9 +186,6 @@ local wyrm = {
 	type = "WC3 Wyrm",
 	fallback_name = "Ignaroth",
 	titles = { _ "the Worldbreaker", _ "the Ashen Tyrant", _ "Scourge of the Coast" },
-	army = { "Drake Flameheart", "Drake Enforcer", "Drake Warden", "Drake Blademaster" },
-	edge = { "Hurricane Drake", "Inferno Drake" },
-	edge_swift = true,
 	intro = _ "Little conquerors, crawling across my world. Come closer. Burn.",
 }
 
@@ -234,9 +230,6 @@ local usurper = {
 	type = "WC3 Usurper",
 	fallback_name = "Aldric",
 	titles = { _ "the Conqueror", _ "the Pretender", _ "Bane of Empires" },
-	army = { "Royal Guard", "Halberdier", "Iron Mauler", "Master Bowman", "Silver Mage" },
-	edge = { "Cavalier", "Grand Knight" },
-	edge_swift = false,
 	intro = _ "Kneel before your rightful king. My officers have sworn their lives to me — and so shall you.",
 }
 

@@ -1187,8 +1187,12 @@ function director.init(config)
 		for _, u in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side, canrecruit = true }) do hold_position(u) end
 		hold_position(find_commander(wesnoth.current.side))
 	end)
-	-- a leader that was away and got back
-	on_event("moveto", function(ec) hold_position(wesnoth.units.get(ec.x1, ec.y1)) end)
+	-- a leader that was away and got back (add_repeating handlers get no event context as an argument)
+	on_event("moveto", function()
+		wesnoth.experimental.game_events.set_undoable(true) -- players' moves end up here too
+		local ec = wesnoth.current.event_context
+		if ec.x1 then hold_position(wesnoth.units.get(ec.x1, ec.y1)) end
+	end)
 
 	director.register_debug_commands()
 end

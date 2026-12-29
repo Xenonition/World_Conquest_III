@@ -36,10 +36,10 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
 | `wc3_leader_keep` | Real AI turns: an enemy leader stays on its keep although a kill is in reach (and leaves without the rule), attacks what is next to it, walks back when away; the commander stays near the keep, attacks what comes close, walks back, and takes over on the keep when the leader dies |
-| `wc3_target_value` | Values of items, books, buffs, leaders and the caps; setting one changes nothing else on the unit; real AI turns: a geared hero and a leader are attacked before a plain unit, an armoured one isn't; the boss still scales on type costs |
+| `wc3_target_value` | Values of items, books, buffs, leaders and the caps; setting one changes nothing else on the unit; real AI turns: a geared hero and a leader are attacked before a plain unit, an armoured one isn't; the boss army counts items and buffs |
 | `wc3_free_units` | Reinforcements and Barracks units come from the recruit list and get the side's training |
 | `wc3_knockback` | A real knockback attack: a survivor is knocked one hex back, a killed unit dies where it stood and no unit is left at 0 HP or less |
-| `wc3_boss_landing` | Final boss landing: sites at the edge, away from players, varied, by ship on an island, never where players can't walk; one AI-played round per boss (warning first, whole host lands together, moves that turn); a pre-0.26 save's arena |
+| `wc3_boss_landing` | Final boss landing and its army: bought within budget for a weak, average and very rich party, mixed, with items, all on the map; the risen Lich keeps its items; sites at the edge, away from players, varied, by ship on an island, never where players can't walk; one AI-played round per boss (warning first, whole host lands together, moves that turn); a pre-0.26 save's arena |
 | `wc3_wildcard` | The Wildcard: in the era, every role has 2+ units, 20 rolls each give 8 pairs of 16 different level 0-1 recruits with a healer |
 | `wc3_ui_catalogue` | WoCopedia catalogue: no two different weapon specials share a name, every category filled, training pages follow the current level, every entry's text builds and its links resolve, search, following a link and Back, a setting's Change, the built-in help button reopening at the entry, the 12 legacies with their steps, max-level units listing AMLAs without book-only ones, every ability and special has a short stat line |
 | `wc3_ui_unit_finder` | Unit finder: ability and item search, XP / HP / MP sort, Go to |
@@ -50,6 +50,22 @@ dialog callback ends the game with exit code 0 before the test finishes.
 
 New tests start from `tests/lib.lua` (log, checks, a queue of expected dialogs for
 `ui.test_hook`, stubs for globals a test scenario doesn't load).
+
+## Playing a later map
+
+`tools/play_test.py` jumps from a save straight to a later map with that save's army on it, skipping the gacha
+and the shop. It runs a temporary copy of this checkout, changed by `tests/play_test.lua`, in its own userdata
+folders, so real saves, settings and the installed mod are not touched.
+
+```
+python tools/play_test.py --map 5 --boss lich                  # a window to play in, from the newest save
+python tools/play_test.py --map 5 --boss-now --check           # hidden, nobody plays: fails on Lua errors
+python tools/play_test.py --map 5 --check --turns 0 --runs 40  # how often does making the map crash?
+```
+
+`--save` picks another save. On map 5 the right-click menu has "TEST: kill every enemy leader", which brings the
+boss after End Turn. `--check` finds what the unit tests can't: they run on small fixed maps with few of the
+real scenario's events. Run it after changing map generation, scenario events or the boss.
 
 ## Looking at a dialog, or at a save
 
@@ -75,4 +91,4 @@ the dialog, and `--showgui` draws what test mode normally hides. A save is copie
 never on screen: it draws as usual, but takes no focus and gets no clicks. It uses its own userdata
 folder, so saves and settings are not touched, and runs the checkout it is started from, so a
 worktree can be previewed before merging. A new campaign can't be started this way
-(`--campaign` closes at once for a multiplayer campaign); use a save.
+(`--campaign` closes at once for a multiplayer campaign); use a save, or `play_test.py` above.

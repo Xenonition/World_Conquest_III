@@ -20,13 +20,14 @@ import time
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 EXE = r"D:\SteamLibrary\steamapps\common\wesnoth\wesnoth.exe"
 
-def userdata(ud):
+
+def userdata(ud, repo=REPO):
     addons = os.path.join(ud, "data", "add-ons")
     os.makedirs(addons, exist_ok=True)
     link = os.path.join(addons, "World_Conquest_III")
     if os.path.lexists(link):
         os.rmdir(link)  # removes the junction only; fails on a real folder with files in it
-    subprocess.run(["cmd", "/c", "mklink", "/J", link, REPO], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["cmd", "/c", "mklink", "/J", link, repo], check=True, stdout=subprocess.DEVNULL)
     return ud
 
 

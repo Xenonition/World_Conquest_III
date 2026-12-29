@@ -49,12 +49,19 @@ local function investment(u)
 	return gold, buffs
 end
 
+-- What a unit is worth in all, uncapped: cost + items + buffs, and the last two on their own. The final
+-- boss's army is bought from the sum over all player units (boss_scaling.lua).
+function target_value.worth(u)
+	local gold, buffs = investment(u)
+	local buff_gold = buffs * wc3.config.ai_value_per_buff
+	return wesnoth.unit_types[u.type].cost + gold + buff_gold, gold, buff_gold
+end
+
 function target_value.of(u)
 	local config = wc3.config
 	local cost = wesnoth.unit_types[u.type].cost
 	if u.canrecruit then return cost * config.ai_value_leader end
-	local gold, buffs = investment(u)
-	return math.min(cost + gold + buffs * config.ai_value_per_buff, cost * config.ai_value_cap)
+	return math.min((target_value.worth(u)), cost * config.ai_value_cap)
 end
 
 -- Sets the cost of every player unit on the map. Only creating a unit sets its cost, so one whose value

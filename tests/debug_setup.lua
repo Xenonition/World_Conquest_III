@@ -13,7 +13,7 @@ return function()
 	if rawget(_G, "wc2_utils") == nil then rawset(_G, "wc2_utils", { menu_item = function() end }) end
 	wml.variables.wc2_scenario, wml.variables.wc2_player_count = 3, 1
 	for _, name in ipairs { "config", "dialog_utils", "items", "upgrades", "shop", "poi", "unit_pool", "unit_rules", "legendary",
-		"dawnbreakers", "boss_scaling", "ai_director", "item_drops", "sync_check", "gacha_hero" } do
+		"dawnbreakers", "boss_scaling", "ai_director", "item_drops", "sync_check", "gacha_hero", "target_value" } do
 		wc3[name] = load(name)
 	end
 	wesnoth.dofile(ROOT .. "game_mechanics/supply.lua")

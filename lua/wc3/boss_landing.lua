@@ -9,7 +9,8 @@ landing.LAND_DEPTH = 2        -- on foot: within this many hexes of the edge row
 landing.SEA_DEPTH = 10        -- by ship: a shore up to this deep, if open sea links it to the edge
 landing.SHIP_RANGE = 3        -- the ship's hex is at most this far from the camp's keep
 landing.ROOM_RADIUS = 5
-landing.ROOM = 40             -- walkable hexes wanted within ROOM_RADIUS, so the host fits
+landing.ROOM = 40             -- walkable hexes wanted within ROOM_RADIUS, so the host fits;
+landing.ROOM_MAX = 70         -- more for a big host, up to this many of the 91 there
 
 local KEEP, CASTLE = "Kud", "Cd"
 local SHIP_IMAGE = "units/transport/transport-galleon.png"
@@ -114,8 +115,8 @@ local function camp_fits(x, y)
 	return true
 end
 
--- The landing site: { x, y, ship = { x, y } or nil, walk = set of walkable hexes }
-function landing.pick(player_units)
+-- The landing site for `host_size` units: { x, y, ship = { x, y } or nil, walk = set of walkable hexes }
+function landing.pick(player_units, host_size)
 	local map = wesnoth.current.map
 	local walk = landing.walkable(player_units)
 	local ships = ship_hexes()
@@ -138,12 +139,13 @@ function landing.pick(player_units)
 	end
 
 	-- enough walkable hexes around it for the host
+	local room = math.max(landing.ROOM, math.min(landing.ROOM_MAX, (host_size or 0) + 10))
 	local function roomy(site)
 		local n = 0
 		for _i, h in ipairs(wesnoth.map.find { x = site.x, y = site.y, radius = landing.ROOM_RADIUS }) do
 			if walk[key(h.x, h.y)] then n = n + 1 end
 		end
-		return n >= landing.ROOM
+		return n >= room
 	end
 	local function best_of(list)
 		local far, max = {}, 0
@@ -183,9 +185,9 @@ function landing.make_camp(site)
 	end
 end
 
--- Puts a unit on the free hex nearest the camp that it can stand on. Walking units only get hexes
--- the players can walk to, so none is stranded on an islet; `flying` ones go anywhere.
-function landing.place(unit, site, flying)
+-- Puts a unit on the free hex nearest the camp that it can stand on and the players can walk to, so none
+-- is stranded on an islet.
+function landing.place(unit, site)
 	if not site.order then
 		site.order = {}
 		for _i, h in ipairs(wesnoth.map.find { x = site.x, y = site.y, radius = 14 }) do
@@ -198,7 +200,7 @@ function landing.place(unit, site, flying)
 		end)
 	end
 	for _i, h in ipairs(site.order) do
-		if (flying or h.d <= 1 or not site.walk or site.walk[key(h.x, h.y)]) and free(h.x, h.y)
+		if (h.d <= 1 or not site.walk or site.walk[key(h.x, h.y)]) and free(h.x, h.y)
 			and wesnoth.units.movement_on(unit, terrain_at(h.x, h.y)) < 99 then
 			unit:to_map(h.x, h.y)
 			return true

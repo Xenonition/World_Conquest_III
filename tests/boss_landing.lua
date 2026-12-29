@@ -70,10 +70,11 @@ local function site_checks()
 end
 
 local ROUNDS = {
-	{ kind = "lich", map = grass, edge = "Spectre" },
-	{ kind = "usurper", map = island, edge = "Cavalier" },
-	{ kind = "wyrm", map = grass },
-	{ kind = "usurper", map = grass, old = true },
+	-- roster: how many level 3 units the player has on the map, and items on each
+	{ kind = "lich", map = grass, roster = 5, gear = 0 },
+	{ kind = "usurper", map = island, roster = 100, gear = 2 }, -- more than boss_army_max can use
+	{ kind = "wyrm", map = grass, roster = 40, gear = 1 },
+	{ kind = "usurper", map = grass, old = true, roster = 20, gear = 1 },
 }
 local round, messages, landed = 0, {}, nil
 
@@ -81,7 +82,8 @@ local function start_round()
 	round = round + 1
 	local r = ROUNDS[round]
 	clear {}
-	for _, v in ipairs { "wc3_boss_id", "wc3_boss_kind", "wc3_arena_x", "wc3_arena_y", "wc3_boss_pending", "wc3_boss_phase_done" } do
+	for _, u in ipairs(wesnoth.units.find_on_recall { side = 1 }) do u:erase() end
+	for _, v in ipairs { "wc3_boss_scaling", "wc3_boss_id", "wc3_boss_kind", "wc3_arena_x", "wc3_arena_y", "wc3_boss_pending", "wc3_boss_phase_done" } do
 		wml.variables[v] = nil
 	end
 	load_map(r.map)
@@ -97,6 +99,14 @@ local function start_round()
 	local leader = wesnoth.units.find_on_map { side = 1, canrecruit = true }[1]
 	leader.max_hitpoints = 9999
 	leader.hitpoints = 9999
+	for i = 1, r.roster do
+		local u = wesnoth.units.create { type = "Royal Guard", side = 1, id = "roster" .. round .. "_" .. i }
+		for k = 1, r.gear do u:add_modification("object", { wc3_item = "leather_armour", wc3_slot = k }) end
+		-- in the middle, out of the landing's way
+		local x, y = wesnoth.paths.find_vacant_hex(r.old and 32 or 20, r.old and 32 or 20, u)
+		u:to_map(x, y)
+	end
+	wesnoth.units.create({ type = "Royal Guard", side = 1 }):to_recall() -- doesn't count
 	wc3.final_boss = wesnoth.dofile(ROOT .. "wc3/final_boss.lua")
 	wc3.final_boss.init(wc3.config)
 	put("Orcish Warrior", 2, 12, 12, true)
@@ -115,9 +125,35 @@ local function check_landing()
 	local boss = wesnoth.units.get(wml.variables.wc3_boss_id or "none")
 	if not t.check(boss, name .. "the boss has landed") then return end
 	t.check(not wml.variables.wc3_boss_pending, name .. "no longer pending")
-	local expected = 1 + 13 + 10 + (r.kind == "lich" and 3 or 0) + (r.kind == "usurper" and 3 or 0)
+	local saved = wc3.boss_scaling.saved()
+	local expected = 1 + saved.army + (r.kind == "lich" and 3 or 0) + (r.kind == "usurper" and 3 or 0)
 	local host = wesnoth.units.find_on_map { side = 2 }
 	t.check(#host == expected, name .. "whole host on the map: " .. #host .. " of " .. expected)
+	t.check((saved.stranded or 0) == 0, name .. saved.stranded .. " units found no room")
+	-- what the army is worth, against its budget
+	local units, gold, items, types, levels, n_types, worn_by_boss = 0, 0, 0, {}, {}, 0, #wc3.items.equipped(boss)
+	for _, u in ipairs(host) do
+		for _, e in ipairs(wc3.items.equipped(u)) do
+			items = items + 1
+			gold = gold + wc3.item_drops.price(wc3.items.get(e.id))
+		end
+		local ut = wesnoth.unit_types[u.type]
+		if u.id ~= boss.id and not u.variables.wc3_lieutenant and u.type ~= "WC3 Phylactery" then
+			units, gold = units + 1, gold + ut.cost
+			levels[ut.level] = (levels[ut.level] or 0) + 1
+			if not types[u.type] then types[u.type] = true n_types = n_types + 1 end
+		end
+		if u.hitpoints ~= u.max_hitpoints then t.check(false, name .. u.type .. " starts wounded") end
+	end
+	local pct = wc3.config.boss_difficulty.NORMAL.army_pct
+	t.note(string.format("%svalue %d, budget %d, spent %d: %d units (L2 %d, L3 %d, L4 %d; %d types), %d items, %d on the boss", name, saved.value,
+		saved.budget, gold, units, levels[2] or 0, levels[3] or 0, levels[4] or 0, n_types, items, worn_by_boss))
+	t.check(saved.budget == saved.value * pct // 100, name .. "budget")
+	t.check(gold <= saved.budget and gold >= saved.budget * 0.8, name .. "spends the budget")
+	t.check(units == saved.army and units <= wc3.config.boss_army_max, name .. "army size")
+	t.check(items == saved.items and worn_by_boss >= 1, name .. "items, the boss has some")
+	t.check(n_types >= units * 0.5, name .. "a mixed army")
+	if r.roster == 100 then t.check(units == wc3.config.boss_army_max, name .. "at the cap") end
 	t.check(dist_to_players(boss) >= (r.old and 1 or 12), name .. "boss away from the players")
 	local far, stuck = 0, 0
 	for _, u in ipairs(host) do
@@ -145,7 +181,20 @@ local function check_moved()
 	for _, u in ipairs(wesnoth.units.find_on_map { side = 2 }) do
 		if landed and landed[u.id] and landed[u.id] ~= u.x .. "," .. u.y then moved = moved + 1 end
 	end
-	t.check(moved >= 5, "round " .. round .. ": the host moves on the turn it lands, moved " .. moved)
+	local army = wc3.boss_scaling.saved().army
+	t.check(moved >= math.min(5, army // 2), "round " .. round .. ": the host moves on the turn it lands, moved " .. moved)
+	if ROUNDS[round].kind ~= "lich" then return end
+	-- slain while its phylacteries stand, the Lich rises again with its items
+	local function worn(u)
+		local ids = {}
+		for _, e in ipairs(wc3.items.equipped(u)) do ids[#ids + 1] = e.id end
+		return table.concat(ids, ",")
+	end
+	local old = wml.variables.wc3_boss_id
+	local items = worn(wesnoth.units.get(old))
+	wesnoth.wml_actions.kill { id = old, animate = false, fire_event = true }
+	local new = wesnoth.units.get(wml.variables.wc3_boss_id)
+	t.check(new and new.id ~= old and items ~= "" and worn(new) == items, "the risen Lich keeps its items: " .. items)
 end
 
 local function guard(fn)
@@ -164,10 +213,15 @@ wesnoth.sides[1].team_name = "wc2_player"
 wesnoth.wml_actions.modify_side { side = 2, wml.tag.ai { aggression = 1.0, caution = 0.0, village_value = 0,
 	villages_per_scout = 0, leader_aggression = 0.8, grouping = "offensive", passive_leader = false } }
 rawset(_G, "wc2_heroes", {})
-rawset(_G, "wc3", { config = wesnoth.dofile(ROOT .. "wc3/config.lua") })
-wc3.poi = wesnoth.dofile(ROOT .. "wc3/poi.lua")
-wc3.boss_scaling = wesnoth.dofile(ROOT .. "wc3/boss_scaling.lua")
-wc3.boss_roster = wesnoth.dofile(ROOT .. "wc3/boss_roster.lua")
+wesnoth.dofile(ROOT .. "wc3/item_effects.lua")
+rawset(_G, "wc3", {})
+rawset(_G, "loti", false)
+rawset(_G, "wc2_scenario", { scenario_num = function() return 5 end, is_human_side = function(s) return s == 1 end })
+rawset(_G, "wc2_utils", { menu_item = function() end })
+for _, name in ipairs { "config", "items", "unit_pool", "item_drops", "target_value", "boss_scaling", "boss_roster" } do
+	wc3[name] = wesnoth.dofile(ROOT .. "wc3/" .. name .. ".lua")
+end
+wc3.item_drops.init(wc3.items, wc3.config)
 wc3.boss_landing = landing
 guard(site_checks)
 

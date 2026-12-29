@@ -301,11 +301,6 @@ function actions.boss_force(data)
 	return "Final boss: " .. (data.kind ~= "" and data.kind or "random")
 end
 
-function actions.boss_kills(data)
-	wml.variables.wc3_campaign_kills = math.max(0, wc3.boss_scaling.kills() + data.amount)
-	return "Campaign kills: " .. wc3.boss_scaling.kills()
-end
-
 function actions.boss_skip()
 	-- the victory event runs gacha/shop and advances wc2_scenario to 5
 	wml.variables.wc2_scenario = 4

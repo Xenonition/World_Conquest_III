@@ -218,6 +218,15 @@ function default_generate_map(data)
 	data.road_cost = flatten1(data.road_cost or {})
 	data.convert = flatten1(data.convert or {})
 
+	-- WC3: two ways the engine's generator crashed the game on map 5, about 1 time in 6.
+	-- River search is recursive, one call per hex, and overflowed the stack on big maps. river_frequency is
+	-- how far uphill a river may run, so with a high one the search wandered over all the land. At -1 it must
+	-- go down on every hex, which bounds it. Those maps get about half the inland water they had.
+	if data.map_width > 60 then data.river_frequency = -1 end
+	-- No room for a castle this far from the others: it throws, which on Windows also gets past the pcall
+	-- below. It takes the farthest spot there is, so a lower limit only matters where it would have thrown.
+	data.castle.min_distance = math.min(data.castle.min_distance, 8)
+
 	local cfg = wc2_convert.lon_to_wml(data, "mg_main")
 
 	local w, h = cfg.map_width, cfg.map_height

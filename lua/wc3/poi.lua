@@ -376,7 +376,7 @@ end
 
 -- A buff is wasted on a unit if it already carries the trait, already has the ability id (the
 -- engine drops the duplicate), has an ability the buff conflicts with, or has no attack of the
--- range the buff changes. Shrines and boss escorts skip such buffs so no roll is wasted.
+-- range the buff changes. Shrines skip such buffs so no roll is wasted.
 function poi.buff_is_redundant(unit, buff)
 	if buff.conflicts and unit:matches { ability = buff.conflicts } then return true end
 	local effects = {}

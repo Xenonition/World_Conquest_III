@@ -36,6 +36,27 @@ local function new(test_id)
 		if rawget(_G, name) == nil then rawset(_G, name, value) end
 		return rawget(_G, name)
 	end
+	-- A Lua error in an event handler: the engine reports it and carries on, so a test never noticed (a
+	-- "moveto" handler failed on every move from 0.30 to 0.32). Every handler added after this counts.
+	local events, seen = wesnoth.game_events, {}
+	local function watched(name, fn)
+		if type(fn) ~= "function" then return fn end
+		return function(...)
+			local ok, err = pcall(fn, ...)
+			if ok then return end
+			err = tostring(err)
+			if not seen[err] then
+				seen[err] = true
+				t.check(false, "Lua error in a \"" .. tostring(name) .. "\" handler: " .. err)
+			end
+		end
+	end
+	local add, add_repeating = events.add, events.add_repeating
+	events.add = function(cfg)
+		cfg.action = watched(cfg.name or cfg.id, cfg.action)
+		return add(cfg)
+	end
+	events.add_repeating = function(name, fn, ...) return add_repeating(name, watched(name, fn), ...) end
 	return t
 end
 return new

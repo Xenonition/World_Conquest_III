@@ -347,8 +347,8 @@ map 4 it held 29 of the 97 level 2 types, and the rest were never offered.
 
 ### Buff pool (shrines and gacha)
 
-One weighted pool in `config.shrine_buffs` (77 entries, 70 of them rollable, total weight 96) feeds shrines,
-gacha rolls and the final boss's escort buffs. New entries are appended only: gacha buffs
+One weighted pool in `config.shrine_buffs` (77 entries, 70 of them rollable, total weight 96) feeds shrines
+and gacha rolls. New entries are appended only: gacha buffs
 that aren't traits are stored on units by their index in this list.
 
 - **Stat buffs** (common): HP (+8 to +32), melee/ranged damage (+1 to +4) and strikes,
@@ -377,12 +377,12 @@ that aren't traits are stored on units by their index in this list.
 
 The WC2 abilities reuse WC2's ids, so WC2's handlers in `ability_events.lua` (corruption,
 disengage) and its aura halo effect work for them unchanged. Petrify is deliberately left
-out: escorts draw from this pool, and it would remove player heroes for good.
+out: it would remove player heroes for good.
 
 `poi.buff_is_redundant` decides which buffs a unit would waste: a trait it already has, an
 ability id it already has, a conflicting ability (`conflicts`), or an attack buff for a range
-it has no attack in (a ranged buff on a melee-only unit). Shrines, boss escorts and gacha all
-skip those. When several buffs are rolled at once (gacha, escorts), each pick is applied
+it has no attack in (a ranged buff on a melee-only unit). Shrines and gacha both
+skip those. When several buffs are rolled at once (gacha), each pick is applied
 before the next check, so one roll can't hold two buffs that cancel out (regenerates +8 and
 +4). Gacha checks against an unplaced copy of the hero (`gacha.create_hero`): hero traits
 don't depend on random rolls, so the copy matches the hero that is placed.
@@ -443,14 +443,13 @@ sequence does not run after scenario 5.
 
 **Landing** (`lua/wc3/boss_landing.lua`). One random site, rolled from every hex that
 - players can walk to (so nobody lands on an islet), with a radius-1 camp free of villages,
-  items, units and castles, and 40+ walkable hexes within 5;
+  items, units and castles, and 40–70 walkable hexes within 5, by the size of the host;
 - is at the map edge: on foot, 1–2 hexes in from the edge row; by ship, a shore up to 10 hexes in
   that is within 3 hexes of deep water linked to the edge (a galleon image marks the ship);
 - is 12+ hexes from every player unit, or else the farthest there is.
 
 If none fits, it drops the room rule, then the edge rule. The camp (keep + castle ring) is built
-on landing; the escort lands around the boss and the outriders around the escort, each on the
-nearest free hex it can stand on. On the five map-5 maps in the playtest saves every site was
+on landing; the army lands around the boss, each unit on the nearest free hex it can stand on. On the five map-5 maps in the playtest saves every site was
 by ship, since those maps are ringed by sea. `wc3_arena_x/y` hold the camp's keep.
 
 History: until 0.26.0 the boss had an arena closed by a chasm near the map centre, visible from
@@ -459,25 +458,29 @@ the turn after it appeared; its 20 edge units, spread around the whole map 30 he
 arrived. A save made on map 5 before that keeps its arena: the boss lands there, and the
 ring opens.
 
-**Adaptive army** (`lua/wc3/boss_scaling.lua`). Players arrive at scenario 5 with very
-different strength, so the army is measured from them at the moment the boss spawns:
+**Adaptive army** (`lua/wc3/boss_scaling.lua`). One number, measured when the host lands: the **gold
+value of every player unit on the map**: type cost + shop price of items and books + 8 per shrine or
+gacha buff (`target_value.worth`: what the enemy AI sees, without its caps and leader bonus). The recall list,
+stash items and unspent gold don't count.
 
-| Measure | From | Effect |
-|---|---|---|
-| Roster value | recruit cost of every player unit, map + recall list, all players | escort 13 + 1 per 300 gold above 1500 (max 18); outriders 10 + 1 per 150 gold above 1500 (max 20) |
-| Key-unit score | each player's top 5 key units (heroic, carrying a WC2 or LotI item, level 2+, or the leader), pooled and averaged | shrine-pool buffs on every escort unit: 0 below 4, then +1 per 2 points (max 4); XP buffs and abilities the unit already has are skipped. Boss max HP +10% per point above 4 (max +60%); the revived Lich keeps it |
-| Campaign kills | enemy units killed by player units, counted in `wc3_campaign_kills` across all scenarios | quoted in a narrator line after the boss's intro, nothing else. It used to add boss HP (+5% per 50 kills), but a party that steamrolls kills fewer enemies, so it measured time spent rather than strength |
-| Difficulty | `wesnoth.scenario.difficulty`, table `config.boss_difficulty` | boss HP / damage: Peasant −20/−10%, Sergeant −10/0%, Lieutenant 0/0 (baseline), General +15/+10%, Grand Marshal +30/+15%, Nightmare +50/+25%, as one object (`wc3_boss_difficulty`) that multiplies with the strength HP bonus; escort buffs −1 on Peasant, +1 on Grand Marshal and Nightmare, kept within 0–4. Quoted in the same narrator line; the revived Lich keeps it. Keyed by difficulty rather than `enemy_power` because Lieutenant and General share power 8 |
+- **Budget** = that value x `army_pct` of the difficulty (`config.boss_difficulty`): Peasant 55%, Sergeant
+  65, Lieutenant 75, General 85, Grand Marshal 95, Nightmare 110.
+- **Units**, 67% of it: random types from every faction (`unit_pool`, levels 2/3/4 at 2:6:2,
+  `config.boss_army_levels`) that move well on land (no merfolk or nagas), until nothing more is affordable or there are 45
+  (`config.boss_army_max`). A coalition of the lands the players conquered, whichever boss leads it. The types
+  are rolled on one machine and sent to the others.
+- **Items**, 33% (`config.boss_army_item_pct`) plus what the units left: random items at shop price, rolled
+  like enemy items. The boss fills its 4 slots first, then the army in random order, one each per round.
+  They can drop like any enemy item. The revived Lich keeps its own.
+- **Difficulty** also changes the boss's HP / damage: Peasant −20/−10%, Sergeant −10/0%, Lieutenant 0/0, General
+  +15/+10%, Grand Marshal +30/+15%, Nightmare +50/+25%, as one object (`wc3_boss_difficulty`).
 
-A unit's score is how far it sits above a fresh, trait-less unit of its own type, so it
-doesn't matter whether a bonus came from traits, shrines, gacha or a LotI item: +1 per +20%
-max HP, +1 per +25% best attack (damage × strikes), +1 per new named weapon special, attack
-or ability (stealth abilities and unnamed hidden tiers don't count), +1 per +10% average
-resistance, +0.5 per extra move. Measured on the playtest saves: about 3 for a party's
-carries at scenario 3, 8–9 for a strong 2-player party late in scenario 4; roster value about
-1600 at scenario 3 and 2900 late in scenario 4. Only key units count because plain recruits
-all carry the same faction training, which said nothing about who is stronger. The numbers
-used are stored in `wc3_boss_scaling`; the debug panel shows them live.
+The lieutenants, phylacteries and phase summons come on top. The landing site must have room for the
+host (up to `ROOM_MAX` hexes); units that still find none are counted in the debug panel. The numbers used are
+stored in `wc3_boss_scaling`; the debug panel shows them live.
+
+History: until 0.33 two scores drove four formulas: roster cost set 23–38 units from the boss's own faction,
+and the best heroes' stats set 0–4 shrine buffs per unit and up to +60% boss HP. Both hit their caps on map 4.
 
 **Design rule:** each boss has one signature mechanic and one phase change at 50% HP. The
 default AI controls the boss and doesn't understand gimmicks, so every mechanic is either
@@ -490,8 +493,6 @@ passive or driven by our Lua — never something the AI must choose to do.
 | Abilities | regenerates, skirmisher, chill of the grave (adjacent enemies deal 15% less damage) | regenerates | regenerates, skirmisher, steadfast, tyrant's command (adjacent allies of any level +25% damage) |
 | Signature | **Phylacteries:** 3 immobile phylacteries spawn hidden in the fog, 10+ hexes from the camp and 5+ from player units. While any survives, the slain Lich rises at the camp's keep with half HP and no actions left that turn | **Scorching aura:** player units adjacent to the Wyrm at the start of their turn take 8 fire damage after healing is applied, so villages and healers can't cancel it (resistance applies; can't kill) | **Royal shield:** 3 lieutenants (General, Arch Mage, Master Bowman) spawn 5–7 hexes from the camp; each living one gives the Usurper +25% resistance to everything |
 | Phase at 50% HP | **Grave Tide:** 5 undead rise around the Lich | **Wrath:** +1 strike on all attacks, +2 moves | **The Crown's Guard:** 4 Royal Guards appear, and the AI is told to leave the keep and fight (`leader_ignores_keep`, `leader_aggression=1`) |
-| Army (escort) | Draug, Banebow, Lich, Death Knight, Ghast | Drake Flameheart, Drake Enforcer, Drake Warden, Drake Blademaster | Royal Guard, Halberdier, Iron Mauler, Master Bowman, Silver Mage |
-| Army (outriders) | Spectre, Nightgaunt (fast, ignore terrain) | Hurricane Drake, Inferno Drake (fast, ignore terrain) | Cavalier, Grand Knight (normal movement) |
 
 Every boss also gets the heroic trait and a random title. The boss unit types
 (`units/wc3_bosses.cfg`) are standalone — no `[base_unit]` — so mainline rebalances can't
@@ -990,7 +991,8 @@ warnings: `ICON_THREE`, `ICON_FOUR`, `IMAGE_ONE`, `WC2_CAMPAIGN_NEW`, `WC2_SCENA
 - Deferred bug, likely base WC2 or the engine: a player keep with a short castle. A 2p
   scenario 1 map (0.23.0) gave player 2 two castle hexes instead of four; the engine's
   generator places castle_size − 1 (4) around every keep, so a later step overwrote two with
-  Hh^Fmw. WC3's map generation is base WC2's apart from resource ids, side setup and
-  scenario 5's ending, so the cause is upstream; not found. A guarantee was written and
+  Hh^Fmw. WC3's map generation is base WC2's apart from resource ids, side setup,
+  scenario 5's ending and two limits that stop map 5 crashing (`default_generate_map` in
+  `lua/map/generator/utilities.lua`, 0.33), so the cause is upstream; not found. A guarantee was written and
   dropped: fix it at the cause. (The bonus-point artifact report is closed: those items go
   straight to the stash since 0.21.0.)

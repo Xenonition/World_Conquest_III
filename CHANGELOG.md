@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.33.0 — 2026-12-29
+
+- The final boss leads a coalition: a random army from every faction, where it used to be only undead, drakes or
+  loyalists.
+- That army is bought with a share of what your units on the map are worth (cost, items and buffs):
+  75% on Lieutenant. Two thirds buys units, up to 45, and one third random items for the boss and its
+  army, which can drop. This replaces the fixed army sizes, the free buffs on every unit and the boss's bonus HP.
+- Fixed a Lua error on screen after every unit move, in 0.30.0 to 0.32.0. It also stopped enemy leaders and
+  commanders that had just walked back from holding their position in that same turn.
+- Fixed the game crashing about 1 time in 6 while it made map 5. Those maps now have about half the rivers and
+  lakes they had, except the classic type, which stays about the same.
+- Fixed enemies with a themed castle never getting their pet, an error inherited from World Conquest II.
+
 ## 0.32.0 — 2026-12-29
 
 - Enemies now go for your valuable units. The AI used to see a hero in full gear as worth the same as a

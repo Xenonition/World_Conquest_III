@@ -34,9 +34,9 @@ and buffs, and a final boss. 1–4 players, five random maps.
 - **Cursed items** with real downsides, like the Bloodprice Blade (drains 100% of damage,
   but it bleeds you every turn) or the Gambler's Die (every strike is a coin flip).
 - **A final boss** on map five: one of three — a Lich you must hunt phylacteries to kill, a
-  dragon whose aura burns everyone beside it, or a Usurper shielded by his lieutenants. It lands with its army at a random map edge. Its
-  army grows with your roster, and it and its escorts get stronger to match your best units
-  and the difficulty.
+  dragon whose aura burns everyone beside it, or a Usurper shielded by his lieutenants. It lands at a random map edge with
+  a coalition army from every faction. The more your units on the map, their items and buffs are worth, the bigger that
+  army is and the more items it carries.
 - **The Outriders:** a mobile faction of riders, flyers and skirmishers.
 - **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
   special, training, shrine buff and legacy, with clickable related entries; max-level units

@@ -60,10 +60,15 @@ local function spawn_boss()
 	boss_side_num = boss_side_num or wml.variables["wc3_boss_side"]
 	if not boss_side_num then return end
 
+	-- measured before anything lands: the players' own strength pays for the army
+	local scaling = wc3.boss_scaling
+	local scale = scaling.measure()
+	local types, change = scaling.buy_units(scale.unit_gold)
+
 	local landing = wc3.boss_landing
 	local site = old_arena()
 	if not site then
-		site = landing.pick(player_units())
+		site = landing.pick(player_units(), #types)
 		if not site then return end -- no walkable hex free: try again next turn
 		landing.make_camp(site)
 		-- the Lich revives here, and phylacteries and lieutenants are placed around it (names kept
@@ -81,10 +86,6 @@ local function spawn_boss()
 		local bx, by = wesnoth.paths.find_vacant_hex(cx, cy, blocker)
 		if bx then blocker:to_map(bx, by) end
 	end
-
-	-- measured before anything spawns: army size, escort buffs and boss HP scale with the players
-	local scale = wc3.boss_scaling.measure()
-	wc3.boss_scaling.save(scale)
 
 	local kind = wc3.boss_roster.pick()
 	local def = wc3.boss_roster.get(kind)
@@ -110,8 +111,7 @@ local function spawn_boss()
 		local base_name = tostring(boss_unit.name)
 		if base_name == "" then base_name = def.fallback_name end
 		boss_unit.name = base_name .. " " .. tostring(title)
-		wc3.boss_scaling.apply_boss_hp(boss_unit, scale.hp_pct)
-		wc3.boss_scaling.apply_boss_difficulty(boss_unit, scale)
+		scaling.apply_boss_difficulty(boss_unit, scale)
 		boss_unit.hitpoints = boss_unit.max_hitpoints
 		boss_unit_id = boss_unit.id
 		wml.variables["wc3_boss_id"] = boss_unit.id
@@ -120,39 +120,14 @@ local function spawn_boss()
 
 	wesnoth.sides[boss_side_num].hidden = false
 
-	local function land(types, count, swift)
-		for _i = 1, count do
-			local u = wesnoth.units.create {
-				type = types[mathx.random(#types)],
-				side = boss_side_num,
-				generate_name = true,
-				random_traits = true,
-			}
-			if swift then
-				u:add_modification("object", {
-					id = "wc3_boss_flyer_swift",
-					wml.tag.effect {
-						apply_to = "movement_costs",
-						replace = true,
-						wml.tag.movement_costs {
-							flat = 1, castle = 1, village = 1, forest = 1,
-							hills = 1, mountains = 1, swamp = 1, sand = 1,
-							cave = 1, shallow_water = 1, deep_water = 1,
-							reef = 1, frozen = 1, fungus = 1, unwalkable = 1,
-						},
-					},
-					wml.tag.effect {
-						apply_to = "movement",
-						increase = 3,
-					},
-				})
-				u.moves = u.max_moves
-			end
-			if landing.place(u, site, swift) then wc3.boss_scaling.buff_escort(u, scale.bonuses) end
-		end
+	local army = {}
+	for _i, id in ipairs(types) do
+		local u = wesnoth.units.create { type = id, side = boss_side_num, generate_name = true, random_traits = true }
+		if landing.place(u, site) then army[#army + 1] = u.id end
 	end
-	land(def.army, scale.arena)
-	land(def.edge, scale.edge, def.edge_swift) -- the fast outriders, around the escort
+	scale.army, scale.stranded = #army, #types - #army
+	scale.items = scaling.equip(boss_unit_id, army, scale.item_gold + change)
+	scaling.save(scale)
 
 	wesnoth.wml_actions.music {
 		name = "the_king_is_dead.ogg",
@@ -164,8 +139,8 @@ local function spawn_boss()
 	if not site.old then
 		wesnoth.wml_actions.message {
 			speaker = "narrator",
-			message = site.ship and _ "Sails on the horizon! A host comes ashore."
-				or _ "A host marches in from beyond the edge of the map.",
+			message = site.ship and _ "Sails on the horizon! A coalition of every land you conquered comes ashore."
+				or _ "A coalition of every land you conquered marches in from beyond the edge of the map.",
 		}
 	end
 
@@ -174,10 +149,7 @@ local function spawn_boss()
 		canrecruit = true,
 		message = def.intro,
 	}
-	local intro = wc3.boss_scaling.intro_line(scale)
-	if intro then
-		wesnoth.wml_actions.message { speaker = "narrator", message = intro }
-	end
+	wesnoth.wml_actions.message { speaker = "narrator", message = scaling.intro_line(scale) }
 	if def.on_spawn then def.on_spawn(boss.context()) end
 
 	wesnoth.wml_actions.music {

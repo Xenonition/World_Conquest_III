@@ -226,8 +226,7 @@ t.run(function()
 	t.check(wesnoth.current.turn == 3, "turn 3, got " .. wesnoth.current.turn)
 	panel._apply { action = "turn_limit", amount = 4 }
 	panel._apply { action = "dawnbreakers" }
-	press("boss", "kills", 1, amount("kills", 40))
-	t.check(wc3.boss_scaling.kills() == 40, "40 kills")
+	t.check(wc3.boss_scaling.readout():find("army budget"), "the boss army readout")
 	t.expect("debug", function(_, ctx) ctx.go("boss") ctx.select("which") return 11 end)
 	t.expect("pick", function(_, ctx) ctx.select(2) return -1 end)
 	panel._apply(panel._collect(6, 6))

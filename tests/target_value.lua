@@ -43,7 +43,7 @@ local function numbers()
 	is(wesnoth.units.get(11, 5), cost * cap, "cap")
 
 	-- refresh changes the cost and nothing else; the boss's roster value stays
-	local gold = wc3.boss_scaling.measure().gold
+	local gold = wc3.boss_scaling.measure().value
 	local before = {}
 	for _, v in ipairs(wesnoth.units.find_on_map { side = 1 }) do before[v.id] = wml.tostring(v.__cfg):gsub("\n%s*cost=[^\n]*", "") end
 	tv.refresh()
@@ -55,7 +55,8 @@ local function numbers()
 		if v.cost ~= cost then changed = changed + 1 end
 	end
 	t.check(changed == 4, "four units worth more, got " .. changed)
-	t.check(wc3.boss_scaling.measure().gold == gold, "the boss scales on type costs")
+	t.check(gold > cost * 5, "items and buffs count for the boss army")
+	t.check(wc3.boss_scaling.measure().value == gold, "the AI value doesn't change it")
 end
 
 -- 2. Real AI turns: who does the AI attack first? The two targets swap places every turn.

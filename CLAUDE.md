@@ -39,6 +39,9 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
   showing a window; `--save FILE.gz` does the same for a save (tests/README.md, *Looking at a
   dialog, or at a save*). After changing a dialog's layout, take a shot and look at it. Without
   `--shot` a window opens for William to try: only when William asks.
+- `python tools/play_test.py --map 5 --boss-now --check` plays a later map from the newest save, hidden, and
+  fails on Lua errors and crashes; `--runs N` repeats it. Run it after changing map generation, scenario
+  events or the boss. Without `--check` it opens a window to play in: only when William asks.
 
 ## Multiplayer rules (most past bugs were these)
 

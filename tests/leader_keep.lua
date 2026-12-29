@@ -30,6 +30,12 @@ local function setup_commander(x, y, px, py)
 	u.role = "commander"
 	u:to_map(x, y)
 end
+-- set by an attack on the bait: whether it dies is up to the dice (three misses in a row, 1 in 15)
+local commander_attacked = false
+wesnoth.game_events.add_repeating("attack", function()
+	local ec = wesnoth.current.event_context
+	if wesnoth.units.get(ec.x1, ec.y1).id == "commander" then commander_attacked = true end
+end)
 local function orders() return wesnoth.sides[2].variables.wc3_dir_commander or "" end
 local function commander_distance()
 	local u = wesnoth.units.find_on_map { id = "commander" }[1]
@@ -59,8 +65,8 @@ local cases = {
 		function() setup_commander(keep.x - 1, keep.y + 1, keep.x, keep.y + 4) end,
 		function() return bait() and commander_distance() <= 2 end },
 	{ "it attacks an enemy 2 hexes from the keep and stays close",
-		function() setup_commander(keep.x - 1, keep.y, keep.x, keep.y + 2) end,
-		function() return not bait() and commander_distance() <= 3 and orders():find("stationed_guardian") end },
+		function() commander_attacked = false setup_commander(keep.x - 1, keep.y, keep.x, keep.y + 2) end,
+		function() return commander_attacked and commander_distance() <= 3 and orders():find("stationed_guardian") end },
 	{ "a commander far away walks back",
 		function() setup_commander(keep.x - 5, keep.y + 2, keep.x - 5, keep.y + 5) end,
 		function() return bait() and orders():find("goto") and commander_distance() <= 2 end },

@@ -4,6 +4,7 @@ A Windows session can hold several desktops, and only one is on screen. A progra
 another one draws as usual but is never seen, takes no focus and gets no mouse or keyboard input.
 """
 import ctypes as c
+import itertools
 import os
 import struct
 import subprocess
@@ -74,9 +75,11 @@ def write_png(path, width, height, bgrx):
 class HiddenProcess:
     """with HiddenProcess([exe, arg, ...]) as p: p.screenshot("x.png"). Leaving the block kills it."""
 
+    counter = itertools.count()  # one desktop each: a program can run several
+
     def __init__(self, command):
         user.SetProcessDPIAware()
-        name = "wc3_hidden_%d" % os.getpid()
+        name = "wc3_hidden_%d_%d" % (os.getpid(), next(self.counter))
         self.desktop = user.CreateDesktopW(name, None, None, 0, GENERIC_ALL, None)
         if not self.desktop:
             raise c.WinError(c.get_last_error())

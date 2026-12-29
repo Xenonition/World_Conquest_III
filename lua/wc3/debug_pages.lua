@@ -311,9 +311,7 @@ local function boss_rows()
 	for i, k in ipairs(kinds) do list[i] = { name = k, icon = BLANK } end
 	local function readout() return wc3.boss_scaling.readout() end
 	return {
-		{ key = "army", name = "Army size", icon = BLANK, sub = nil, detail = readout, buttons = {} },
-		{ key = "kills", name = "Campaign kills", sub = tostring(wc3.boss_scaling.kills()), icon = BLANK, amount = 50, amount_label = "kills",
-			detail = readout, buttons = plus_minus({ action = "boss_kills" }) },
+		{ key = "army", name = "Army", icon = BLANK, sub = nil, detail = readout, buttons = {} },
 		{ key = "which", name = "Which boss", sub = forced, icon = BLANK, detail = "The boss that comes on the last map.",
 			buttons = { { label = "Choose...", run = function()
 				local k = ui.pick("Which boss?", "Choose", list)
