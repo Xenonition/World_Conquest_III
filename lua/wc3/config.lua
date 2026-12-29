@@ -183,6 +183,7 @@ config.ai_personality_ranges = {
 }
 
 -- Leader guard (AI director): units every AI side keeps stationed around its leader
+config.commander_keep_distance = 2    -- an enemy commander stays this close to the keep, to take over when the leader dies
 config.leader_guard_count = 2
 config.leader_holds_keep = true        -- a leader on a keep stays there: it recruits and fights what comes next to it
 config.leader_guard_distance = 5       -- leash: guards attack within this many hexes of the leader

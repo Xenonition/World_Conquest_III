@@ -142,16 +142,21 @@ save/load — the Micro AIs themselves are saved with the side's AI config, so t
 slots must be too, or a reload would leave orphaned Micro AIs running.
 
 **Leader safety.** Early heroes (often carrying LotI items) were assassinating enemy leaders
-that had walked out alone. Three fixes:
+that had walked out alone. Four fixes:
 - **Leaders hold their keep** (`hold_keep` in the AI director, `config.leader_holds_keep`): a leader on
   a keep gets 0 moves at "turn refresh" and when it arrives there, so it recruits and attacks only what is next
-  to it. Away from a keep it has its moves and walks back. Not the final boss. The two fixes below were not enough: the
+  to it. Away from a keep it has its moves and walks back. Not the final boss. The aggression range and the guard below were not enough: the
   engine's attack rating multiplies expected losses by `leader_aggression` but adds the chance to kill in full, so
   even at -5 a likely kill drew the leader out as far as it could walk. Out there it can't recruit, and
   the engine won't walk it back through hexes players can reach unless it gets to the keep in one turn.
 - `leader_aggression` (how readily the leader joins attacks; 0 = like any unit, engine
   default -4) is rolled from -5 to -1, was -5 to 1, so no leader fights as freely as a
   regular unit (`config.ai_personality_ranges`).
+- **The commander waits near the keep** (`maintain_commander`), since it becomes the leader when the
+  leader dies (`promote_commander.lua`): no tactic, no guard duty. Decided at each side turn and stored in
+  `wc3_dir_commander`: an enemy within `config.commander_keep_distance` (2) hexes of the keep, it attacks it
+  (`stationed_guardian`); none, it has no moves; further away, it walks back (`goto`). The keep is the
+  leader's, or the side's starting one while the leader is off its keep.
 - **Leader guard**, outside the tactic slots (`maintain_guard`): every side turn, before the
   tactics are reassessed, the side keeps `config.leader_guard_count` (2) units as
   `stationed_guardian` Micro AIs around its leader, attacking within

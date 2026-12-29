@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0 — 2026-12-29
+
+- Enemy commanders stay within 2 hexes of the keep, ready to take over when the leader dies. They only
+  attack enemies that come that close, and walk back if they are further away.
+
 ## 0.30.0 — 2026-12-29
 
 - Fixed: heroes in the gacha, shop, invest and at bonus points, and mercenaries, came from a small part

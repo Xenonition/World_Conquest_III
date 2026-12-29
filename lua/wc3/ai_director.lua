@@ -50,6 +50,7 @@ local function persist_slot(side_num, slot_name)
 end
 
 local GUARD_KEY = "wc3_dir_guard"
+local COMMANDER_KEY = "wc3_dir_commander" -- "<ca_id>,<ai_type>" of the commander's micro AI
 
 local function persist_guard(side_num)
 	local g = guards[side_num]
@@ -103,6 +104,7 @@ local function reset_state()
 	guards = {}
 	for side_num = 1, #wesnoth.sides do
 		wesnoth.sides[side_num].variables[GUARD_KEY] = nil
+		wesnoth.sides[side_num].variables[COMMANDER_KEY] = nil
 		for i, slot_name in ipairs(SLOT_NAMES) do
 			wesnoth.sides[side_num].variables["wc3_dir_" .. slot_name] = nil
 		end
@@ -195,6 +197,70 @@ local function slot_ready_to_reassess(side_num, slot_name, sit)
 end
 
 ---------------------------------------------------------------------------
+-- The commander takes over when the leader dies (promote_commander.lua), so it waits near the
+-- keep: no tactic and no guard duty. An enemy within config.commander_keep_distance of the keep: it
+-- attacks it. None: it stays (hold_position), or walks back if it is further away.
+---------------------------------------------------------------------------
+local function find_commander(side_num)
+	return wesnoth.units.find_on_map({ side = side_num, role = "commander", canrecruit = false })[1]
+end
+
+local function is_keep(loc) return loc and wesnoth.terrain_types[wesnoth.current.map[loc]].keep end
+
+-- the keep to wait at: the leader's, or the side's own while the leader is away from one
+local function home_of(side_num)
+	local leader = wesnoth.units.find_on_map({ side = side_num, canrecruit = true })[1]
+	local start = wesnoth.sides[side_num].starting_location
+	if leader and not is_keep(leader.loc) and is_keep(start) then return start end
+	return leader and leader.loc
+end
+
+local function add_guard_mai(side_num, unit_id, x, y, distance)
+	local ca_id = next_ca_id()
+	wesnoth.wml_actions.micro_ai {
+		side = side_num,
+		ai_type = "stationed_guardian",
+		action = "add",
+		ca_id = ca_id,
+		id = unit_id,
+		station_x = x, station_y = y,
+		distance = distance or director.config.leader_guard_distance or 5,
+		guard_x = x, guard_y = y,
+	}
+	return ca_id
+end
+
+local function keep_threatened(side_num, home)
+	return #wesnoth.units.find_on_map {
+		wml.tag.filter_side { wml.tag.enemy_of { side = side_num } },
+		wml.tag.filter_location { x = home[1], y = home[2], radius = director.config.commander_keep_distance },
+	} > 0
+end
+
+local function maintain_commander(side_num)
+	local vars = wesnoth.sides[side_num].variables
+	local old_id, old_type = (vars[COMMANDER_KEY] or ""):match("^(.-),(.+)$")
+	if old_id then delete_mai(side_num, old_type, old_id) end
+	vars[COMMANDER_KEY] = nil
+
+	local u, home = find_commander(side_num), home_of(side_num)
+	if not (u and home) then return end
+	local reach = director.config.commander_keep_distance
+	if wesnoth.map.distance_between(u.x, u.y, home[1], home[2]) > reach + 1 or not keep_threatened(side_num, home) then
+		if wesnoth.map.distance_between(u.x, u.y, home[1], home[2]) <= reach then return end
+		local ca_id = next_ca_id()
+		wesnoth.wml_actions.micro_ai {
+			side = side_num, ai_type = "goto", action = "add", ca_id = ca_id, remove_movement = true,
+			wml.tag.filter { id = u.id },
+			wml.tag.filter_location { x = home[1], y = home[2], radius = reach },
+		}
+		vars[COMMANDER_KEY] = ca_id .. ",goto"
+	else
+		vars[COMMANDER_KEY] = add_guard_mai(side_num, u.id, home[1], home[2], reach) .. ",stationed_guardian"
+	end
+end
+
+---------------------------------------------------------------------------
 -- Leader guard: not a tactic. Every turn the side keeps config.leader_guard_count
 -- units stationed around its leader; dead guards are replaced and the station
 -- follows the leader. Guards are never handed to a tactic, and vice versa.
@@ -209,21 +275,6 @@ local function release_guard(side_num)
 	persist_guard(side_num)
 end
 
-local function add_guard_mai(side_num, unit_id, x, y)
-	local ca_id = next_ca_id()
-	wesnoth.wml_actions.micro_ai {
-		side = side_num,
-		ai_type = "stationed_guardian",
-		action = "add",
-		ca_id = ca_id,
-		id = unit_id,
-		station_x = x, station_y = y,
-		distance = director.config.leader_guard_distance or 5,
-		guard_x = x, guard_y = y,
-	}
-	return ca_id
-end
-
 local function maintain_guard(side_num)
 	local leader = wesnoth.units.find_on_map({ side = side_num, canrecruit = true })[1]
 	if not leader then
@@ -233,9 +284,10 @@ local function maintain_guard(side_num)
 	local g = guards[side_num] or { unit_ids = {}, ca_ids = {}, x = leader.x, y = leader.y }
 	guards[side_num] = g
 
-	-- Drop dead guards
+	-- Drop dead guards, and a commander picked before it had its own orders (0.30)
+	local commander = find_commander(side_num)
 	for i = #g.unit_ids, 1, -1 do
-		if not unit_alive(g.unit_ids[i], side_num) then
+		if not unit_alive(g.unit_ids[i], side_num) or commander and commander.id == g.unit_ids[i] then
 			delete_mai(side_num, "stationed_guardian", g.ca_ids[i])
 			table.remove(g.unit_ids, i)
 			table.remove(g.ca_ids, i)
@@ -265,7 +317,7 @@ local function maintain_guard(side_num)
 		end
 		local candidates = {}
 		for _, u in ipairs(wesnoth.units.find_on_map({ side = side_num, canrecruit = false })) do
-			if not taken[u.id] then table.insert(candidates, u) end
+			if not taken[u.id] and u.role ~= "commander" then table.insert(candidates, u) end
 		end
 		-- Tie-break on the id compared byte by byte: Lua's string < follows the player's locale,
 		-- which could order units differently on each client. (Was underlying_id, which 1.18's
@@ -406,7 +458,7 @@ end
 local function available_units(sit)
 	local out = {}
 	for _, u in ipairs(sit.units) do
-		if not sit.assigned_ids[u.id] then
+		if not sit.assigned_ids[u.id] and u.role ~= "commander" then
 			table.insert(out, u)
 		end
 	end
@@ -1098,10 +1150,17 @@ end
 -- A leader on a keep has no moves left: it recruits, attacks what stands next to it and holds the
 -- keep. The engine's leader_aggression can't do this: however low, a likely kill still draws the
 -- leader out as far as it can walk, and away from its keep it can't recruit.
-local function hold_keep(u)
-	if director.config.leader_holds_keep and u and u.valid and u.canrecruit and is_managed(u.side)
-		and wesnoth.terrain_types[wesnoth.current.map[u.loc]].keep then
-		u.moves = 0
+-- The commander likewise, near the keep, while no enemy is close to it (maintain_commander).
+local function hold_position(u)
+	if not (u and u.valid and is_managed(u.side)) then return end
+	if u.canrecruit then
+		if director.config.leader_holds_keep and is_keep(u.loc) then u.moves = 0 end
+	elseif u.role == "commander" then
+		local home = home_of(u.side)
+		if home and wesnoth.map.distance_between(u.x, u.y, home[1], home[2]) <= director.config.commander_keep_distance
+			and not keep_threatened(u.side, home) then
+			u.moves = 0
+		end
 	end
 end
 
@@ -1118,16 +1177,18 @@ function director.init(config)
 		if not is_managed(side_num) then return end
 
 		cleanup_dead(side_num)
+		maintain_commander(side_num)
 		maintain_guard(side_num)
 		reassess(side_num)
 	end)
 
 	-- "turn refresh": the engine gives moves back between "side turn" and this
 	on_event("turn refresh", function()
-		for _, u in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side, canrecruit = true }) do hold_keep(u) end
+		for _, u in ipairs(wesnoth.units.find_on_map { side = wesnoth.current.side, canrecruit = true }) do hold_position(u) end
+		hold_position(find_commander(wesnoth.current.side))
 	end)
 	-- a leader that was away and got back
-	on_event("moveto", function(ec) hold_keep(wesnoth.units.get(ec.x1, ec.y1)) end)
+	on_event("moveto", function(ec) hold_position(wesnoth.units.get(ec.x1, ec.y1)) end)
 
 	director.register_debug_commands()
 end

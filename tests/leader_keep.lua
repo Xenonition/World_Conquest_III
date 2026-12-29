@@ -7,6 +7,7 @@ wml.variables.wc2_player_count = 1
 local config = wesnoth.dofile(ROOT .. "config.lua")
 local director = wesnoth.dofile(ROOT .. "ai_director.lua")
 director.init(config)
+wesnoth.dofile("~add-ons/World_Conquest_III/lua/game_mechanics/promote_commander.lua")
 
 local keep
 local function leader() return wesnoth.units.find_on_map { side = 2, canrecruit = true }[1] end
@@ -21,6 +22,18 @@ local function setup(x, y, px, py)
 	p.hitpoints = 1
 	wesnoth.sides[2].gold = 0
 	wesnoth.wml_actions.modify_side { side = 2, wml.tag.ai { leader_aggression = -5 } }
+end
+-- a commander of side 2 on x,y; a Warlord's bait on px,py
+local function setup_commander(x, y, px, py)
+	setup(keep.x, keep.y, px, py)
+	local u = wesnoth.units.create { type = "Orcish Warrior", side = 2, id = "commander", random_traits = false }
+	u.role = "commander"
+	u:to_map(x, y)
+end
+local function orders() return wesnoth.sides[2].variables.wc3_dir_commander or "" end
+local function commander_distance()
+	local u = wesnoth.units.find_on_map { id = "commander" }[1]
+	return u and wesnoth.map.distance_between(u.x, u.y, keep.x, keep.y) or 99
 end
 local function bait() return #wesnoth.units.find_on_map { id = "bait" } == 1 end
 local function on_keep() local l = leader() return l and l.x == keep.x and l.y == keep.y end
@@ -42,6 +55,21 @@ local cases = {
 	{ "away from its keep it walks back and stays",
 		function() setup(keep.x + 2, keep.y + 1, keep.x, keep.y + 4) end,
 		function() return on_keep() and bait() end },
+	{ "the commander doesn't chase a bait 4 hexes from the keep",
+		function() setup_commander(keep.x - 1, keep.y + 1, keep.x, keep.y + 4) end,
+		function() return bait() and commander_distance() <= 2 end },
+	{ "it attacks an enemy 2 hexes from the keep and stays close",
+		function() setup_commander(keep.x - 1, keep.y, keep.x, keep.y + 2) end,
+		function() return not bait() and commander_distance() <= 3 and orders():find("stationed_guardian") end },
+	{ "a commander far away walks back",
+		function() setup_commander(keep.x - 5, keep.y + 2, keep.x - 5, keep.y + 5) end,
+		function() return bait() and orders():find("goto") and commander_distance() <= 2 end },
+	{ "when the leader dies it takes over and goes to the keep",
+		function()
+			setup_commander(keep.x - 1, keep.y + 1, keep.x, keep.y + 5)
+			wesnoth.wml_actions.kill { side = 2, canrecruit = true, fire_event = true, animate = false }
+		end,
+		function() return on_keep() and leader().type == "Orcish Warrior" end },
 }
 
 local n = 0
