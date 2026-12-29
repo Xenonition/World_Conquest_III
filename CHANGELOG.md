@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.27.0 — 2026-12-29
 
 - Mercenary camp: the three units are a list on the left, and the selected one is explained on the
   right: stats, attacks, and what each ability and weapon special does (it showed only attack
