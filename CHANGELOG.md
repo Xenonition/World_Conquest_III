@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.28.0 — 2026-12-29
 
 - Shop: rebuilt, with 6 items, 6 heroes and 3 trainings on offer (was 5, 2 and 2). Heroes show
   their stats, attacks and abilities; trainings show each chance now and after; the discount says
