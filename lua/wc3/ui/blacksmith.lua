@@ -40,57 +40,60 @@ function M.meltable(item)
 end
 
 -- Local: shows the dialog, returns { item = id } to melt or {} to close.
--- last: id of the item forged by the previous melt, shown in the result box.
+-- last: id of the item forged by the previous melt, shown on the right until another is selected.
 function M.choose(side_num, last)
-	local stash = items.stash(side_num)
 	local left = wesnoth.sides[side_num].variables.wc3_melts_left or 0
-	local rows = {}
-	for _i, id in ipairs(stash) do
+	local rows, refused = {}, {}
+	for _i, id in ipairs(items.stash(side_num)) do
 		local it = items.get(id)
-		if it then rows[#rows + 1] = { id = id, item = it, ok = M.meltable(it) } end
+		if it and M.meltable(it) then rows[#rows + 1] = { id = id, item = it }
+		elseif it then refused[#refused + 1] = tostring(it.name) end
 	end
-	local ctx = { rows = rows }
+	local forged = last and items.get(last)
+	local ctx = { rows = rows, refused = refused }
 
 	local function preshow(dialog)
 		dialog.title.label = _ "Blacksmith"
-		dialog.intro.label = ui.color(ui.MUTED, _ "Melt an item down and forge a random new one from it. Melting lowers the quality: the new item is a little weaker.")
-		dialog.uses.label = string.format(tostring(_ "Melts left this map: %d"), left)
+		dialog.uses.label = ui.color(left > 0 and ui.GOLD or ui.RED, ui.bold(string.format(
+			tostring(_ "%d of %d melts left on this map"), left, config.blacksmith_melts_per_map)))
+		dialog.stash_header.label = ui.color(ui.GOLD, ui.bold(_ "Your stash"))
+		dialog.melt_header.label = ui.color(ui.GOLD, ui.bold(_ "You destroy"))
+		dialog.unmeltable.label = #refused > 0 and ui.small(ui.color(ui.MUTED,
+			string.format(tostring(_ "Can't be melted (too weak, or used once): %s"), table.concat(refused, ", ")))) or ""
 
-		local function update()
+		local function item_pane(name, item)
+			dialog[name .. "_icon"].label = item and (item.image or "items/chest.png") or ""
+			dialog[name .. "_name"].label = item and (ui.bold(item.name) .. "\n" .. ui.color(ui.MUTED, items.kind_label(item))) or ""
+			dialog[name .. "_card"].label = item and items.card(item, nil, true) or ""
+		end
+
+		local function update(show_forged)
 			local r = rows[dialog.melt_list.selected_index or 0]
-			if not r then
-				dialog.melt_card.label = ui.color(ui.MUTED, _ "Your stash is empty.")
-				dialog.melt_btn.enabled = false
-				ctx.can_melt = false
-				return
-			end
-			dialog.melt_card.label = items.card(r.item, not r.ok and _ "This item is too low quality to melt." or nil)
-			ctx.can_melt = r.ok and left > 0
+			item_pane("melt", r and r.item)
+			if not r then dialog.melt_card.label = ui.color(ui.MUTED, _ "Nothing in your stash can be melted.") end
+			ctx.can_melt = r ~= nil and left > 0
 			dialog.melt_btn.enabled = ctx.can_melt
-			dialog.forge_text.label = r.ok and string.format(tostring(
-				_ "Melting %s destroys it and forges one random new item of lower quality."), ui.bold(r.item.name))
-				or ui.color(ui.RED, _ "This item is too low quality to melt.")
+			dialog.melt_btn.label = r and string.format(tostring(_ "Melt %s"), tostring(r.item.name)) or _ "Melt"
+			ctx.shows_forged = show_forged and forged ~= nil
+			if ctx.shows_forged then
+				dialog.get_header.label = ui.color(ui.GREEN, ui.bold(_ "You got this, it is in your stash"))
+				item_pane("get", forged)
+			else
+				dialog.get_header.label = ui.color(ui.GOLD, ui.bold(_ "You get"))
+				item_pane("get", nil)
+				dialog.get_name.label = r and ui.bold(_ "One random weaker item") or ""
+				dialog.get_card.label = r and tostring(_ "A weapon or gear, never a potion or book. It goes to your stash.") or ""
+			end
 		end
 
 		ui.fill_list(dialog.melt_list, rows, function(row, r)
-			row.melt_icon.label = r.item.image or "items/chest.png"
-			row.melt_text.label = (r.ok and ui.bold(r.item.name) or ui.color("gray", r.item.name)) .. "\n"
-				.. ui.small(r.ok and ui.color(ui.MUTED, items.kind_label(r.item)) or ui.color(ui.RED, _ "Too low quality to melt"))
+			row.melt_icon.label = ui.icon(r.item.image)
+			row.melt_text.label = ui.bold(r.item.name) .. "\n" .. ui.small(ui.color(ui.MUTED, items.kind_label(r.item)))
 		end)
-		dialog.melt_list.on_modified = update
-
-		local forged = last and items.get(last)
-		if forged then
-			dialog.result_icon.label = forged.image or "items/chest.png"
-			dialog.result_text.label = ui.color(ui.GREEN, ui.bold(_ "Forged, and sent to your stash:")) .. "\n" .. ui.bold(forged.name)
-		else
-			dialog.result_icon.label = "misc/blank-hex.png"
-			dialog.result_text.label = ""
-		end
-
 		if #rows > 0 then dialog.melt_list.selected_index = 1 end
-		update()
-		ctx.select = function(i) dialog.melt_list.selected_index = i; update() end
+		dialog.melt_list.on_modified = function() update(false) end
+		update(true)
+		ctx.select = function(i) dialog.melt_list.selected_index = i; update(false) end
 	end
 
 	local picked

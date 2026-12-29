@@ -44,11 +44,29 @@ end
 local TAB_OF = { wc3 = "items", training = "training",
 	hero = "heroes", upgrade = "upgrades" }
 local TABS = { "items", "training", "heroes", "upgrades" }
-local TABS_LABEL = { items = _ "Items", training = _ "Training", heroes = _ "Heroes", upgrades = _ "Upgrades" }
+local TAB_LABELS = { items = _ "Items", training = _ "Training", heroes = _ "Heroes", upgrades = _ "Upgrades" }
+
+-- What training @a i gives at level + 1 against now: "10% → 20%  +10% hitpoints"
+function shop.training_text(i, level)
+	local lines = { ui.color(ui.GOLD, level == 0 and _ "Chance for each new recruit" or _ "Chance for each new recruit, now → after") }
+	for _i, c in ipairs(wc2_training.compare_levels(i, level, level + 1)) do
+		local line
+		if level == 0 then
+			line = string.format("%s  %s", ui.bold(c.after .. "%"), c.desc)
+		elseif c.now == nil then
+			line = ui.color(ui.GREEN, string.format(tostring(_ "new: %d%%"), c.after)) .. "  " .. c.desc
+		else
+			line = string.format("%d%% → %s  %s", c.now, ui.bold(c.after .. "%"), c.desc)
+			if c.was then line = line .. "  " .. ui.color(ui.MUTED, string.format(tostring(_ "(was %s)"), c.was)) end
+		end
+		lines[#lines + 1] = line
+	end
+	return table.concat(lines, "\n")
+end
 
 function shop.build_consumable_list(side_num)
 	local consumables = {}
-	local slots = shop.config.shop_slots_per_category
+	local owned = wc3.items and wc3.items.owned_by(side_num)
 	local scenario_num = wc2_scenario.scenario_num()
 
 	for _i, id in ipairs(roll_wc3_items(shop.config.wc3_shop_item_slots or 0)) do
@@ -57,7 +75,8 @@ function shop.build_consumable_list(side_num)
 			category = "wc3", id = id,
 			name = item.name, description = wc3.items.kind_label(item),
 			icon = item.image or "items/chest.png",
-			card = wc3.items.card(item),
+			detail = wc3.items.card(item, nil, true, owned),
+			after = _ "Goes to your stash. Equip it from a unit's Items menu.",
 			price = wc3.item_drops.price(item),
 		})
 	end
@@ -65,17 +84,18 @@ function shop.build_consumable_list(side_num)
 	if wc2_training then
 		local available = wc2_training.list_available(side_num)
 		mathx.shuffle(available)
-		for i = 1, math.min(slots, #available) do
+		for i = 1, math.min(shop.config.shop_training_slots, #available) do
 			local trainer_idx = available[i]
 			local trainer = wc2_training.get_trainer(trainer_idx)
 			local cur_level = wc2_training.get_level(side_num, trainer_idx)
 			local max_level = #trainer.grade - 1
-			local desc = wc2_training.describe_training_level(trainer.name, cur_level, max_level)
-				.. " → " .. wc2_training.describe_training_level(trainer.name, cur_level + 1, max_level)
 			table.insert(consumables, {
 				category = "training", id = trainer_idx,
 				name = tostring(trainer.name) .. " " .. tostring(_ "Training"),
-				description = desc,
+				description = string.format(tostring(cur_level == 0 and _ "Not trained, next: level %d of %d"
+					or _ "Next: level %d of %d"), cur_level + 1, max_level),
+				detail = shop.training_text(trainer_idx, cur_level),
+				after = _ "For units you recruit from now on. Units you already have don't change.",
 				icon = trainer.image or "units/unknown-unit.png",
 				price = 40 + (scenario_num * 8),
 			})
@@ -84,13 +104,14 @@ function shop.build_consumable_list(side_num)
 
 	if wc3.unit_pool then
 		local min_lv, max_lv = wc3.unit_pool.level_range_for_scenario(scenario_num)
-		local hero_ids = wc3.unit_pool.synced_sample(min_lv, max_lv, slots)
+		local hero_ids = wc3.unit_pool.synced_sample(min_lv, max_lv, shop.config.shop_hero_slots)
 		for i = 1, #hero_ids do
 			local utype = wesnoth.unit_types[hero_ids[i]]
 			table.insert(consumables, {
 				category = "hero", id = hero_ids[i],
 				name = utype.name,
-				description = string.format(tostring(_ "Recruit a level %d hero unit"), utype.level),
+				description = string.format(tostring(_ "Level %d hero"), utype.level),
+				after = _ "Arrives next to your leader.",
 				icon = utype.image or "units/unknown-unit.png",
 				price = 50 + (scenario_num * 12),
 			})
@@ -136,168 +157,164 @@ function shop.build_upgrade_list(side_num)
 	return items
 end
 
-function shop.build_detail_text(item, price, can_afford, discount)
-	local du = wc3.dialog_utils
-	local lines = {}
+-- The right-hand text of an offer
+function shop.detail_text(item)
+	if item.category == "hero" then
+		-- only when looked at: it builds the unit
+		item.detail = item.detail or wesnoth.dofile("./ui/explain.lua").unit_type(item.id, true)
+		return item.detail
+	elseif item.category == "upgrade" then
+		local lines = { tostring(item.detail), "" }
+		lines[#lines + 1] = item.max and string.format(tostring(_ "You have %d of %d"), item.owned, item.max)
+			or string.format(tostring(_ "You have %d"), item.owned)
+		if not item.max or item.max > 1 then
+			lines[#lines + 1] = ui.color(ui.MUTED, string.format(tostring(_ "Each one you buy makes the next cost %d%% more."),
+				math.floor((shop.config.upgrade_price_escalation - 1) * 100 + 0.5)))
+		end
+		return table.concat(lines, "\n")
+	end
+	return tostring(item.detail)
+end
 
-	if item.card then
-		table.insert(lines, item.card)
-	else
-		table.insert(lines, du.big(du.bold(tostring(item.name))))
-		table.insert(lines, "")
-		table.insert(lines, tostring(item.description))
+-- Local: shows the shop to its player and returns the purchases, oldest first: { item =, price = }.
+-- Nothing is applied until it closes, so Undo only has to forget the last one.
+function shop.choose(side_num, all_items, discount)
+	local start_gold = wesnoth.sides[side_num].gold
+	local bought = {}
+	local tab, shown = 1, {}
+	local ctx = { bought = bought }
+
+	local function gold()
+		local g = start_gold
+		for _i, b in ipairs(bought) do g = g - b.price end
+		return g
+	end
+	local function price_of(item) return shop.discounted_price(item.price, discount) end
+
+	local function preshow(dialog)
+		local list = dialog.shop_list
+		dialog.title.label = _ "Shop"
+		dialog.when_label.label = ui.color(ui.MUTED, string.format(tostring(_ "Before map %d of 5"), wc2_scenario.scenario_num() + 1))
+		dialog.discount_label.label = discount > 0 and ui.color(ui.GREEN, string.format(
+			tostring(_ "%d%% off everything: you won with %d turns left"), discount,
+			math.max(wesnoth.scenario.turns - wesnoth.current.turn, 0))) or ""
+
+		local function update_detail()
+			local item = shown[list.selected_index or 0]
+			dialog.buy_btn.visible = item and "visible" or "hidden"
+			if not item then
+				dialog.detail_icon.label = ""
+				dialog.detail_name.label = ui.color(ui.MUTED, _ "Nothing on offer here this time.")
+				dialog.detail_text.label = ""
+				dialog.after_label.label = ""
+				return
+			end
+			local price, left = price_of(item), gold()
+			dialog.detail_icon.label = item.icon
+			dialog.detail_name.label = "<big>" .. ui.bold(item.name) .. "</big>\n" .. ui.color(ui.MUTED, item.description)
+			dialog.detail_text.label = shop.detail_text(item)
+			dialog.buy_btn.enabled = not item.sold and left >= price
+			dialog.buy_btn.label = item.sold and _ "Bought" or string.format(tostring(_ "Buy for %d gold"), price)
+			local after = item.after and ui.color(ui.MUTED, item.after) .. "\n" or ""
+			if item.sold then
+				dialog.after_label.label = after .. ui.color(ui.GREEN, _ "Bought")
+			elseif left >= price then
+				dialog.after_label.label = after .. string.format(tostring(_ "Leaves you %d gold"), left - price)
+			else
+				dialog.after_label.label = after .. ui.color(ui.RED, string.format(tostring(_ "You need %d more gold"), price - left))
+			end
+		end
+
+		-- keep: the row to select afterwards
+		local function fill(keep)
+			local left = gold()
+			shown = {}
+			for _i, item in ipairs(all_items) do
+				if TAB_OF[item.category] == TABS[tab] then shown[#shown + 1] = item end
+			end
+			ui.fill_list(list, shown, function(row, item)
+				local price = price_of(item)
+				local ok = not item.sold and left >= price
+				row.item_icon.label = ui.icon(item.icon)
+				row.item_name.label = (ok and ui.bold(item.name) or ui.color("gray", item.name)) .. "\n" .. ui.small(ui.color(ui.MUTED,
+					item.category == "upgrade" and string.format(tostring(_ "You have %d"), item.owned) or item.description))
+				row.item_price.label = item.sold and ui.color(ui.GREEN, _ "Bought")
+					or ui.color(left >= price and ui.GOLD or "gray", string.format(tostring(_ "%d gold"), price))
+			end)
+			if #shown > 0 then list.selected_index = math.min(keep or 1, #shown) end
+			dialog.gold_label.label = ui.bold(string.format(tostring(_ "%d gold"), left))
+			local names = {}
+			for i = #bought, math.max(1, #bought - 2), -1 do
+				names[#names + 1] = string.format("%s (%d)", tostring(bought[i].item.name), bought[i].price)
+			end
+			if #bought > 3 then names[#names + 1] = string.format(tostring(_ "%d more"), #bought - 3) end
+			dialog.cart_label.label = ui.color(ui.GOLD, _ "Buying:") .. " "
+				.. (#bought > 0 and table.concat(names, ", ") or tostring(_ "nothing yet")) .. "\n" .. ui.small(ui.color(ui.MUTED,
+				_ "The shop closes until you win the next map. 15% of leftover gold carries over, split between players."))
+			dialog.undo_btn.enabled = #bought > 0
+			ctx.shown = shown
+			update_detail()
+		end
+
+		local function buy()
+			local i = list.selected_index
+			local item = shown[i or 0]
+			if not item or item.sold or gold() < price_of(item) then return end
+			bought[#bought + 1] = { item = item, price = price_of(item), base = item.price }
+			if item.category == "upgrade" then
+				item.owned = item.owned + 1
+				item.price = math.ceil(item.price * shop.config.upgrade_price_escalation)
+				item.sold = item.max ~= nil and item.owned >= item.max
+			else
+				item.sold = true
+			end
+			fill(i)
+		end
+
+		local function undo()
+			local last = table.remove(bought)
+			if not last then return end
+			last.item.price, last.item.sold = last.base, nil
+			if last.item.category == "upgrade" then last.item.owned = last.item.owned - 1 end
+			fill(list.selected_index)
+		end
+
+		ui.fill_list(dialog.tab_list, TABS, function(row, t2) row.tab_text.label = ui.bold(TAB_LABELS[t2]) end)
+		dialog.tab_list.selected_index = tab
+		dialog.tab_list.on_modified = function() tab = dialog.tab_list.selected_index or 1; fill() end
+		list.on_modified = update_detail
+		dialog.buy_btn.on_button_click = buy
+		dialog.undo_btn.on_button_click = undo
+		fill()
+
+		ctx.buy, ctx.undo, ctx.gold = buy, undo, gold
+		ctx.select = function(i) list.selected_index = i; update_detail() end
+		ctx.tab = function(id)
+			for i, t2 in ipairs(TABS) do if t2 == id then tab = i end end
+			dialog.tab_list.selected_index = tab
+			fill()
+		end
 	end
 
-	if item.card then
-		table.insert(lines, "")
-		table.insert(lines, du.gray(tostring(_ "Goes to your stash. Equip it from a unit's Items menu.")))
-	elseif item.detail then
-		table.insert(lines, "")
-		table.insert(lines, tostring(item.detail))
-	elseif item.info and item.info ~= "" then
-		table.insert(lines, "")
-		table.insert(lines, tostring(item.info))
-	end
-
-	table.insert(lines, "")
-	table.insert(lines, du.bold(tostring(_ "Price:")) .. " " .. du.price_label(item.price, price, discount))
-
-	if item.owned and item.owned > 0 then
-		table.insert(lines, string.format("%s %d", du.bold(tostring(_ "Owned:")), item.owned))
-	end
-
-	if not can_afford then
-		table.insert(lines, "")
-		table.insert(lines, du.colored(tostring(_ "Not enough gold!"), "#cc3333"))
-	end
-
-	return table.concat(lines, "\n")
+	ui.show("shop", ui.layout("shop_dialog.cfg"), preshow, nil, ctx)
+	return bought
 end
 
 function shop.show_for_side(side_num)
 	local side = wesnoth.sides[side_num]
 	local discount = shop.get_discount(side_num)
-	local du = wc3.dialog_utils
 
-	local consumables = shop.build_consumable_list(side_num)
-	local all_items = {}
-	for _, item in ipairs(consumables) do table.insert(all_items, item) end
+	local all_items = shop.build_consumable_list(side_num)
 	for _, item in ipairs(shop.build_upgrade_list(side_num)) do table.insert(all_items, item) end
 
 	if #all_items == 0 then return end
 
 	local res = wesnoth.sync.evaluate_single(_ "WC3 Shop", function()
-		local gold_remaining = side.gold
-		local purchase_strings = {}
-
-		local function format_item(item)
-			local price = shop.discounted_price(item.price, discount)
-			local can_afford = gold_remaining >= price
-			local name_str = tostring(item.name)
-			if item.sold then
-				return { icon = item.icon, name = du.gray(name_str .. " — SOLD"), subtitle = "" }
-			end
-			if item.owned and item.owned > 0 then
-				name_str = name_str .. du.colored(string.format(" [x%d]", item.owned), "#aaaaff")
-			end
-			if not can_afford then name_str = du.gray(name_str) end
-			local price_str = can_afford
-				and du.colored(string.format("%d gold", price), "yellow")
-				or du.gray(string.format("%d gold", price))
-			return { icon = item.icon or "items/chest.png", name = name_str, subtitle = price_str }
+		local out = {}
+		for i, b in ipairs(shop.choose(side_num, all_items, discount)) do
+			out[i] = b.item.category .. ":" .. tostring(b.item.id) .. ":" .. b.price
 		end
-
-		local tab = "items"
-		local shown = {}
-		local ctx = {}
-
-		local function preshow(dialog)
-			dialog.gold_label.label = du.gold_header(gold_remaining)
-			if discount > 0 then
-				dialog.discount_label.label = du.colored(string.format(tostring(_ "Discount: %d%%"), discount), "green")
-			else
-				dialog.discount_label.label = ""
-			end
-
-			local list = dialog.shop_list
-			local function update_detail()
-				local idx = list.selected_index
-				local item = idx and shown[idx]
-				if not item then
-					dialog.detail_text.label = du.build_upgrades_summary(side_num)
-					dialog.buy_btn.enabled = false
-					return
-				end
-				local price = shop.discounted_price(item.price, discount)
-				dialog.buy_btn.enabled = not item.sold and gold_remaining >= price
-				if item.sold then
-					dialog.detail_text.label = du.gray(tostring(_ "Already purchased."))
-				else
-					dialog.detail_text.label = shop.build_detail_text(item, price, gold_remaining >= price, discount)
-				end
-			end
-
-			local function fill()
-				shown = {}
-				for _i, item in ipairs(all_items) do
-					if TAB_OF[item.category] == tab then shown[#shown + 1] = item end
-				end
-				ui.fill_list(list, shown, function(row, item)
-					local f = format_item(item)
-					row.item_icon.label = f.icon
-					row.item_name.label = f.name
-					row.item_price.label = f.subtitle
-				end)
-				for _i, t2 in ipairs(TABS) do
-					local w = dialog["tab_" .. t2]
-					-- button labels take no markup: the open tab is bracketed
-					w.label = t2 == tab and ("[ " .. tostring(TABS_LABEL[t2]) .. " ]") or TABS_LABEL[t2]
-				end
-				if #shown > 0 then list.selected_index = 1 end
-				update_detail()
-				ctx.shown = shown
-			end
-			list.on_modified = update_detail
-
-			local function buy()
-				local idx = list.selected_index
-				local item = idx and shown[idx]
-				if not item or item.sold then return end
-				local price = shop.discounted_price(item.price, discount)
-				if gold_remaining < price then return end
-
-				gold_remaining = gold_remaining - price
-				table.insert(purchase_strings, item.category .. ":" .. tostring(item.id) .. ":" .. price)
-
-				if item.category == "upgrade" then
-					item.owned = (item.owned or 0) + 1
-					item.price = math.ceil(item.price * shop.config.upgrade_price_escalation)
-					if item.max and item.owned >= item.max then item.sold = true end
-				else
-					item.sold = true
-				end
-
-				dialog.gold_label.label = du.gold_header(gold_remaining)
-				local keep = idx
-				fill()
-				list.selected_index = math.min(keep, #shown)
-				update_detail()
-			end
-			dialog.buy_btn.on_button_click = buy
-			for _i, t2 in ipairs(TABS) do
-				dialog["tab_" .. t2].on_button_click = function() tab = t2; fill() end
-			end
-			fill()
-
-			ctx.buy = buy
-			ctx.select = function(i) list.selected_index = i; update_detail() end
-			ctx.tab = function(t2) tab = t2; fill() end
-			ctx.gold = function() return gold_remaining end
-		end
-
-		ui.show("shop", ui.layout("shop_dialog.cfg"), preshow, nil, ctx)
-
-		return { purchases = table.concat(purchase_strings, ";") }
+		return { purchases = table.concat(out, ";") }
 	end, function() return { purchases = "" } end, side_num)
 
 	local purchases_str = res.purchases or ""

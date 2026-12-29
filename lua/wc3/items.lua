@@ -101,6 +101,18 @@ function items.slots(u)
 	return math.max(0, math.min(u.level, items.MAX_SLOTS))
 end
 
+-- The set of item ids a side has: its stash and what its units wear, recall list included
+function items.owned_by(side_num)
+	local set = {}
+	for _i, id in ipairs(items.stash(side_num)) do set[id] = true end
+	for _i, list in ipairs({ wesnoth.units.find_on_map { side = side_num }, wesnoth.units.find_on_recall { side = side_num } }) do
+		for _j, u in ipairs(list) do
+			for _k, e in ipairs(items.equipped(u)) do set[e.id] = true end
+		end
+	end
+	return set
+end
+
 -- { { slot = n, id = item id, attack = the chosen attack of a weapon equipped before 0.25 }, ... }
 -- by slot
 function items.equipped(u)
@@ -278,10 +290,24 @@ end
 -- 0.25 save repair: weapons equipped before carry a chosen attack (wc3_attack) and reach only
 -- the attack of that name. Rebuilds their objects the 0.25 way, in slot order (on-equip
 -- effects such as books' advancements are not run again). Returns true if anything changed.
-function items.drop_attack_choice(u)
+-- 0.28: the same for Jester's Bells worn since before they lost their resistance penalty.
+local function is_stale(u, e)
+	if e.attack then return true end
+	if e.id ~= "jesters_bells" then return false end
+	for obj in wml.child_range(wml.get_child(u.__cfg, "modifications") or {}, "object") do
+		if obj.wc3_slot == e.slot then
+			for eff in wml.child_range(obj, "effect") do
+				if eff.apply_to == "resistance" then return true end
+			end
+		end
+	end
+	return false
+end
+
+function items.repair_worn(u)
 	local list, changed = items.equipped(u), false
 	for _i, e in ipairs(list) do
-		local item = e.attack and items.get(e.id)
+		local item = is_stale(u, e) and items.get(e.id)
 		if item then
 			u:remove_modifications({ wc3_slot = e.slot }, "object")
 			u:add_modification("object", item_object(item, e.slot))
@@ -464,7 +490,12 @@ function items.describe_effects(container, item)
 		elseif a == "wc3_resistance" or (a == "resistance" and wml.get_child(eff, "resistance")) then
 			local r = wml.get_child(eff, "resistance") or {}
 			local sign = a == "resistance" and -1 or 1 -- the engine's own values are damage taken
+			local all = not (a == "resistance" and eff.replace == true) and tonumber(r.blade)
 			for _i, t in ipairs(DTYPE_ORDER) do
+				if tonumber(r[t]) ~= all then all = nil end
+			end
+			if all then add(all * sign >= 0, _ "%s%% all resistances", signed(all * sign)) end
+			for _i, t in ipairs(all and {} or DTYPE_ORDER) do
 				local n = tonumber(r[t])
 				if n and a == "resistance" and eff.replace == true then
 					add(true, _ "%s resistance set to %d%%", dname(t), 100 - n)
@@ -621,20 +652,22 @@ end
 function items.describe_sets(item)
 	local out = {}
 	for bonus in wml.child_range(item, "set_bonus") do
-		local names = {}
+		local names, ids = {}, {}
 		for id in tostring(bonus.needs or ""):gmatch("[^,]+") do
+			ids[#ids + 1] = id
 			local other = items.get(id)
 			names[#names + 1] = other and tostring(other.name) or id
 		end
-		out[#out + 1] = { with = table.concat(names, ", "), lines = items.describe_effects(bonus, item) }
+		out[#out + 1] = { with = table.concat(names, ", "), ids = ids, lines = items.describe_effects(bonus, item) }
 	end
 	return out
 end
 
 -- The item card shown in every dialog: name, kind, effect lines, set bonuses, why it can't be
 -- used, flavour. body_only leaves the name and kind out (the items dialog shows them by the picture).
+-- owned: set of item ids the player has; set bonuses they complete are marked (the shop).
 local card_ui -- loaded once: card() runs for every item when the Wocopedia is built
-function items.card(item, reason, body_only)
+function items.card(item, reason, body_only, owned)
 	card_ui = card_ui or wesnoth.dofile("./ui/common.lua")
 	local ui = card_ui
 	local out = body_only and {} or { ui.bold(item.name), ui.color(ui.GOLD, items.kind_label(item)), "" }
@@ -643,9 +676,13 @@ function items.card(item, reason, body_only)
 		else out[#out + 1] = l.good and l.text or ui.color(ui.RED, l.text) end
 	end
 	for _i, s in ipairs(items.describe_sets(item)) do
-		out[#out + 1] = ui.color(ui.BLUE, string.format(tostring(_ "Set bonus, worn with %s:"), s.with))
+		local have = owned ~= nil
+		for _j, id in ipairs(s.ids) do have = have and owned[id] end
+		local color = have and ui.GREEN or ui.BLUE
+		out[#out + 1] = ui.color(color, string.format(tostring(have and _ "Set bonus, worn with %s (yours):"
+			or _ "Set bonus, worn with %s:"), s.with))
 		for _j, l in ipairs(s.lines) do
-			out[#out + 1] = ui.color(ui.BLUE, "  " .. l.text)
+			out[#out + 1] = ui.color(color, "  " .. l.text)
 		end
 	end
 	if reason then out[#out + 1] = "\n" .. ui.color(ui.RED, ui.bold(reason)) end

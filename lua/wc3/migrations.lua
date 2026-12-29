@@ -72,11 +72,11 @@ local function strip_retired_artifacts()
 	end
 end
 
--- 0.25: weapons no longer sit on one chosen attack (items.drop_attack_choice)
-local function drop_attack_choice()
+-- worn items whose effects changed since they were equipped (items.repair_worn)
+local function repair_worn_items()
 	local items = wc3.items
-	if not (items and items.drop_attack_choice) then return end
-	for _i, u in ipairs(all_units()) do items.drop_attack_choice(u) end
+	if not (items and items.repair_worn) then return end
+	for _i, u in ipairs(all_units()) do items.repair_worn(u) end
 end
 
 -- 0.25: a unit killed by a knockback attack could be knocked away before the engine removed
@@ -92,7 +92,7 @@ function migrations.init()
 		repair_backstab()
 		convert_scout_network()
 		strip_retired_artifacts()
-		drop_attack_choice()
+		repair_worn_items()
 		remove_undead_by_knockback()
 	end)
 end

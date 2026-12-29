@@ -66,8 +66,8 @@ artifacts 12, all equipment 22.5.
 
 ### Weakest
 
-Six items score 0 or less even on their best profile: Jester's Bells −14 (a WC2 trade-off
-item: diversion for −20% to all resistances), The Unraveller −7, The Touch of God −6 (two
+Five items score 0 or less even on their best profile (Jester's Bells was the sixth at −14; 0.28.0
+dropped its −20% resistances and added skirmisher, now 10 + 10 = 20): The Unraveller −7, The Touch of God −6 (two
 copies), Jawbreaker 0, the Humongously Enormous Megaspear 0. They stay (decision 18) and get
 low drop weights.
 

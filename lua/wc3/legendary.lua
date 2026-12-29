@@ -137,27 +137,6 @@ local function make_all()
 	}
 end
 
--- objectives note, or nil when this map has no legendary leaders
-function legendary.status_text()
-	local lines = {}
-	for _i, legend in ipairs(wml.array_access.get("wc3_legends")) do
-		if legend.slain then
-			table.insert(lines, string.format(tostring(_ "Legendary leader %s: slain."), tostring(legend.name)))
-		else
-			table.insert(lines, string.format(tostring(_ "Legendary leader %s (%s)."),
-				tostring(legend.name), legend.desc))
-		end
-	end
-	-- a map started before 0.19.0 has one legend, stored as a single record
-	local old = wml.variables.wc3_legendary
-	if old and old.name then
-		table.insert(lines, old.slain and string.format(tostring(_ "Legendary leader %s: slain."), tostring(old.name))
-			or string.format(tostring(_ "Legendary leader %s (%s)."), tostring(old.name), old.desc))
-	end
-	if #lines == 0 then return nil end
-	return table.concat(lines, "\n")
-end
-
 function legendary.init()
 	-- the variable outlives the map; clear it before this map's leaders are made
 	on_event("prestart", function()

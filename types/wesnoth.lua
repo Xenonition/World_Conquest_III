@@ -127,6 +127,7 @@ function _units.chance_to_be_hit(u, terrain) end
 ---@field type string
 ---@field name string
 ---@field canrecruit boolean
+---@field level integer
 ---@field experience integer
 ---@field max_experience integer
 ---@field hitpoints integer

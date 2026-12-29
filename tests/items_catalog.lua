@@ -236,9 +236,20 @@ t.run(function()
 		old:add_modification("object", { wc3_item = melee_item.id, wc3_slot = 1, wc3_attack = "spear",
 			wml.tag.effect { apply_to = "attack", name = "spear", increase_damage = 1 } })
 		old = wesnoth.units.get("t_old")
-		t.check(items.drop_attack_choice(old), "the save repair rebuilds a weapon tied to one attack")
+		t.check(items.repair_worn(old), "the save repair rebuilds a weapon tied to one attack")
 		old = wesnoth.units.get("t_old")
-		t.check(items.equipped(old)[1].attack == nil and not items.drop_attack_choice(old), "and does nothing the second time")
+		t.check(items.equipped(old)[1].attack == nil and not items.repair_worn(old), "and does nothing the second time")
+		-- 0.28: Jester's Bells worn since before they lost their resistance penalty
+		local jester = wesnoth.units.create({ type = "Spearman", side = 1, id = "jester" })
+		items.equip(jester, "jesters_bells")
+		t.check(not items.repair_worn(jester), "new bells need no repair")
+		local blade = jester:resistance_against("blade")
+		jester:remove_modifications({ wc3_slot = 1 }, "object")
+		jester:add_modification("object", { wc3_item = "jesters_bells", wc3_slot = 1, wml.tag.effect { apply_to = "resistance",
+			replace = false, wml.tag.resistance { blade = 20 } } })
+		t.check(jester:resistance_against("blade") ~= blade, "old bells weaken")
+		t.check(items.repair_worn(jester) and jester:resistance_against("blade") == blade and jester:ability("skirmisher"),
+			"the save repair removes the penalty and adds skirmisher")
 		old:erase()
 	end
 

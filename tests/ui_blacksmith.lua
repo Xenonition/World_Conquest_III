@@ -30,9 +30,8 @@ t.run(function()
 	items.give(1, cheapest)
 	items.give(1, "deathwhirl")
 	t.expect("blacksmith", function(_, ctx)
+		t.check(#ctx.rows == 1 and #ctx.refused == 1, "the cheapest item is named apart, not offered")
 		ctx.select(1)
-		t.check(not ctx.can_melt, "Melt is off for the cheapest item")
-		ctx.select(2)
 		t.check(ctx.can_melt, "Melt is on for Deathwhirl")
 		return 1
 	end)
@@ -45,7 +44,12 @@ t.run(function()
 	t.check(not stash:find("deathwhirl") and stash:find(forged), "stash: Deathwhirl gone, forged item in, got " .. stash)
 
 	t.expect("blacksmith", function(_, ctx)
-		t.check(#ctx.rows == 2, "the reopened dialog lists the new stash")
+		t.check(#ctx.rows + #ctx.refused == 2, "the reopened dialog lists the new stash")
+		t.check(ctx.shows_forged, "and shows what was forged")
+		if #ctx.rows > 0 then
+			ctx.select(1)
+			t.check(not ctx.shows_forged, "until another item is selected")
+		end
 		return -2
 	end)
 	t.check(smith.choose(1, forged).item == nil, "closing returns nothing to melt")

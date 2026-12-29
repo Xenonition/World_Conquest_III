@@ -70,6 +70,11 @@ t.run(function()
 	t.check(#no_short == 0, "no short line: " .. table.concat(no_short, ", "))
 	t.check(d.by_key["ability:regenerates"].short == "Heals 8 HP a turn, cures poison",
 		"regenerates' line is built from its value: " .. tostring(d.by_key["ability:regenerates"].short))
+	-- one id, several strengths: each has its own page, and a troll links to its own
+	local weak
+	for _i, e in ipairs(d.entries.abilities) do if e.name == "regenerates +4" then weak = e end end
+	t.check(d.by_key["ability:regenerates"].name == "regenerates" and weak and weak.short:find("4 HP", 1, true),
+		"regenerates and regenerates +4 are separate entries")
 	local whelp = d.by_key["unit:Troll Whelp"]
 	local regen = d.by_key["ability:regenerates"]
 	t.check(whelp and regen, "troll whelp and regenerates are listed")
@@ -162,7 +167,27 @@ t.run(function()
 		ctx.change()
 		t.check(flags.pickup == false, "Change switches the setting")
 		ctx.category("units")
-		t.check(#ctx.shown <= 150, "at most 150 rows, got " .. #ctx.shown)
+		t.check(#ctx.shown <= 100 and ctx.pages > 1, "units come in pages of 100, got " .. #ctx.shown .. " on 1 of " .. ctx.pages)
+		local seen, n = {}, 0
+		for i = 1, ctx.pages do
+			for _, e in ipairs(ctx.shown) do if not seen[e.key] then seen[e.key] = true; n = n + 1 end end
+			if i < ctx.pages then ctx.turn(1) end
+		end
+		t.check(n == #d.entries.units, "the pages hold every unit once: " .. n .. " of " .. #d.entries.units)
+		-- item kinds: the five kinds add up to all items
+		ctx.category("items")
+		local all, sum = ctx.total, 0
+		for i = 2, 6 do ctx.kind(i); sum = sum + ctx.total end
+		t.check(all == #d.entries.items and sum == all, "item kinds add up: " .. sum .. " of " .. all)
+		ctx.kind(1)
+		-- an entry with many links: the menu narrows them
+		ctx.search("regenerates")
+		ctx.category("abilities")
+		t.note(ctx.current .. " links: " .. #ctx.related)
+		ctx.links(3)
+		for _, r in ipairs(ctx.related) do t.check(r.cat == "items", "the Items filter shows only items, got " .. r.key) end
+		ctx.search("")
+		ctx.category("units")
 		ctx.search("troll whelp")
 		return 3 -- Open in Wesnoth help
 	end)

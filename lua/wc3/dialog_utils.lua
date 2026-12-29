@@ -10,15 +10,6 @@ function du.bold(text) return "<b>" .. tostring(text) .. "</b>" end
 function du.big(text) return "<big>" .. tostring(text) .. "</big>" end
 function du.strike(text) return "<span strikethrough='true'>" .. tostring(text) .. "</span>" end
 
-function du.price_label(base_price, final_price, discount_pct)
-	if discount_pct and discount_pct > 0 then
-		return string.format("%s → %s gold (%s)",
-			du.strike(base_price), du.bold(final_price),
-			du.colored("-" .. discount_pct .. "%", "green"))
-	end
-	return string.format("%d gold", final_price)
-end
-
 function du.gold_header(gold)
 	return string.format("<b>" .. tostring(_ "Gold: %d") .. "</b>", gold)
 end
@@ -64,46 +55,6 @@ function du.refresh_rows(rows, items, format_fn)
 			end
 		end
 	end
-end
-
-function du.build_upgrades_summary(side_num)
-	local lines = {}
-	table.insert(lines, du.big(du.bold(tostring(_ "Your Upgrades"))))
-	table.insert(lines, "")
-
-	local upgrades = wc3 and wc3.upgrades
-	if not upgrades then
-		table.insert(lines, du.gray(tostring(_ "No upgrade data available.")))
-		return table.concat(lines, "\n")
-	end
-
-	local any = false
-	local defs = {
-		{ id = "castle_hex", name = _ "Castle Hexes", fmt = function(n) return string.format("+%d starting castle hexes", n) end },
-		{ id = "supply_village", name = _ "Supply Villages", fmt = function(n) return string.format("%d (heal + income)", n) end },
-		{ id = "recall_discount", name = _ "Recall Discount", fmt = function(n) return string.format("-%d gold on recalls", n * 3) end },
-		{ id = "starting_gold", name = _ "Starting Gold", fmt = function(n) return string.format("+%d gold per map", n * 15) end },
-		{ id = "quartermaster", name = _ "Quartermaster", fmt = function(n) return string.format("-%d gold on recalls", n * wc3.config.quartermaster_recall_discount) end },
-		{ id = "reinforcements", name = _ "Reinforcements", fmt = function(n) return string.format("+%d free units at map start", n) end },
-		{ id = "barracks", name = _ "Barracks", fmt = function(n) return string.format("%d (auto-spawn every %d turns)", n, wc3.config.barracks_spawn_interval) end },
-		{ id = "training_ground", name = _ "Training Grounds", fmt = function(n) return string.format("%d (+%d XP/turn each)", n, wc3.config.training_ground_xp_per_turn) end },
-	}
-
-	for _, def in ipairs(defs) do
-		local count = upgrades.get_count(side_num, def.id)
-		if count > 0 then
-			any = true
-			table.insert(lines, string.format("  %s  %s", du.bold(tostring(def.name) .. ":"), def.fmt(count)))
-		end
-	end
-
-	if not any then
-		table.insert(lines, du.gray(tostring(_ "No upgrades purchased yet.")))
-		table.insert(lines, "")
-		table.insert(lines, tostring(_ "Browse the items on the left and click Buy to spend your gold on permanent upgrades or artifacts."))
-	end
-
-	return table.concat(lines, "\n")
 end
 
 function du.build_invest_summary(side_num)

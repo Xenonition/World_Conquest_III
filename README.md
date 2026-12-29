@@ -44,7 +44,8 @@ and buffs, and a final boss. 1–4 players, five random maps.
 - **The Wildcard:** a faction whose recruits and leader are rolled at campaign start: one slot
   per role (healer, flier, cavalry, mage, specialist, archer, tank, fighter), most a swapping
   pair, three a single unit.
-- **Unit Finder** (right-click): find which of your units has a given trait or ability.
+- **Unit Finder** (right-click): all your units with HP and XP bars; search by name, type,
+  ability, trait or item.
 
 Includes LotI (Legend of the Invincibles units, after-max-level advancements, titles, items
 and crafting), forked from the LotI Era add-on into `loti/`. Switch off the LotI Modification

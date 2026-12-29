@@ -31,6 +31,22 @@ end
 function ui.bold(text) return "<b>" .. tostring(text) .. "</b>" end
 function ui.small(text) return "<small>" .. tostring(text) .. "</small>" end
 
+-- A bar as an image: pct (0-100) of width filled with color "r,g,b". Built from the engine's image
+-- functions, because its own progress bar has one fixed colour.
+function ui.bar(pct, color, width)
+	width = width or 100
+	local full = math.max(0, math.min(width, width * pct // 100))
+	local img = string.format("misc/blank-hex.png~SCALE(%d,7)~BG(38,48,62)", width)
+	if full < 1 then return img end
+	return string.format("%s~BLIT(misc/blank-hex.png~SCALE(%d,7)~BG(%s),0,0)", img, full, color)
+end
+
+-- An icon scaled down to a list row; keeps its proportions
+function ui.icon(path, size)
+	size = size or 48
+	return string.format("%s~SCALE_INTO_SHARP(%d,%d)", path or "items/chest.png", size, size)
+end
+
 local layouts = {}
 -- The [resolution] of gui/<file>.
 function ui.layout(file)

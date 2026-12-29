@@ -66,10 +66,11 @@ config.enemy_village_safe_radius = 4
 -- flat for narrow wins, steep in the middle, never reaching the ceiling
 config.shop_discount_ceiling = 90
 config.shop_discount_half_turns = 12  -- 12 turns left = half the ceiling
-config.shop_slots_per_category = 2
+config.shop_training_slots = 3
+config.shop_hero_slots = 6
 -- LotI items in the shop (only when LotI is loaded): rolled from this LotI drop group by its weights
 -- WC3 items in the shop (ADR 0002): how many are offered, and price = base + points x per_point
-config.wc3_shop_item_slots = 5 -- 0.23: one list (was 3 + 2 artifact rows)
+config.wc3_shop_item_slots = 6
 -- invest: items offered each scenario (rolled like shop items; was WC2's 9 artifacts + 1 a map)
 config.invest_item_offers = 5
 -- campaign start: random items (scaled to scenario 1) put in every player's stash

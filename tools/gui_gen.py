@@ -50,9 +50,10 @@ def detail_pane(i, width=600, height=380, share=2):
                 row(cell("[spacer]\n[/spacer]", size=0), cell(w, size=0)))
 
 
-def size_lock(content, width, height):
-    """The content at exactly this size (formulas), whatever text it holds."""
-    return (f'[size_lock]\ndefinition = "default"\nwidth = "({width})"\nheight = "({height})"\n'
+def size_lock(content, width, height, i=None):
+    """The content at exactly this size (formulas), whatever text it holds. i: an id, to hide it."""
+    ident = f'id = "{i}"\n' if i else ""
+    return (f'[size_lock]\n{ident}definition = "default"\nwidth = "({width})"\nheight = "({height})"\n'
             f'[widget]\n{content}\n[/widget]\n[/size_lock]')
 
 

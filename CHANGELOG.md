@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+- Shop: rebuilt, with 6 items, 6 heroes and 3 trainings on offer (was 5, 2 and 2). Heroes show
+  their stats, attacks and abilities; trainings show each chance now and after; the discount says
+  why you got it; "Undo last" takes back a purchase until you close the shop.
+- Unit finder: lists all your units with HP and XP bars. One search box covers names, types,
+  abilities, traits and items; click HP, XP or Moves to sort.
+- Blacksmith: what you destroy and what you get are side by side, and a melt shows the new item's
+  full card, not just its name.
+- WoCopedia: every entry can be reached (lists used to stop at 150) in pages of 100, items can be
+  filtered by kind, and long lists of links by type. Fixed: abilities that come in several
+  strengths shared one page, so regenerates could show an item's +4 instead of 8 HP, and an entry's
+  only link couldn't be clicked.
+- Objectives: "Map 3 of 5" instead of an internal name, the last turn, each enemy's army and
+  leader, and hints about Dawnbreakers, falling item drops, winning early and training. New
+  save files are named "WC3-2-Map 3 of 5" and so on.
+- Item pickup says where the item goes and where to turn the question back on. "Send to player" shows the
+  player's name and leader.
+- Item cards say "+3% all resistances" instead of listing six equal ones.
+- Jester's Bells: no longer lowers resistances, and gives skirmisher as well as diversion. Worth 20
+  points (was -14), so 60 gold in the shop. Bells already worn are updated when a save loads.
+
 ## 0.27.0 — 2026-12-29
 
 - Mercenary camp: the three units are a list on the left, and the selected one is explained on the

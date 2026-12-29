@@ -43,8 +43,8 @@ local function section(title, list)
 	return table.concat(lines, "\n")
 end
 
--- Stats, attacks, then every ability and special explained
-function M.unit(u)
+-- Stats, attacks, then every ability and special explained; body_only leaves the name out
+function M.unit(u, body_only)
 	local ut = wesnoth.unit_types[u.type]
 	local out = { "<big>" .. ui.bold(str(ut and ut.name or u.type)) .. "</big>",
 		ui.color(ui.MUTED, string.format(tostring(_ "Level %d   HP %d   MP %d   XP %d   %s"), u.level, u.max_hitpoints,
@@ -61,14 +61,15 @@ function M.unit(u)
 	local a, s = section(_ "Abilities", abilities), section(_ "Weapon specials", specials)
 	if a then out[#out + 1] = "\n" .. a end
 	if s then out[#out + 1] = "\n" .. s end
+	if body_only then table.remove(out, 1) end
 	return table.concat(out, "\n")
 end
 
 -- The same for a unit type (a throwaway unit without random traits)
-function M.unit_type(type_id)
+function M.unit_type(type_id, body_only)
 	local ok, u = pcall(wesnoth.units.create, { type = type_id, random_traits = false, generate_name = false })
 	if not ok or not u then return str(type_id) end
-	return M.unit(u)
+	return M.unit(u, body_only)
 end
 
 -- One shrine/gacha buff: what it changes, then any ability or special it gives, explained

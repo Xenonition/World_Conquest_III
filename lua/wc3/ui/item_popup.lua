@@ -1,6 +1,6 @@
 -- Item popups (0.21 UI revamp): the item card on its own.
---   pickup(item, finder) -> true to pick up: "Pick up item?" with Leave it / Pick up and a
---     "Don't ask again" box (per computer, wc2_utils.global_vars.skip_pickup_dialog: the same
+--   pickup(item, finder) -> true to pick up: the item with Leave it here / Pick up and an
+--     "Always pick up without asking" box (per computer, wc2_utils.global_vars.skip_pickup_dialog: the same
 --     Wocopedia setting as WC2's pickup question);
 --   remind(item): "What does this item do?", OK only.
 -- Local; callers run them inside evaluate_single. Used by lua/wc3/item_drops.lua.
@@ -21,15 +21,15 @@ local function global_vars()
 	return u and u.global_vars
 end
 
-local function show(item, title, intro, ask)
+local function show(item, intro, ask)
 	local ctx = {}
 	local dont_ask = false
 	local ret = ui.show("item_popup", ui.layout("item_popup_dialog.cfg"), function(dialog)
-		dialog.title.label = title
-		dialog.intro.label = ui.color(ui.MUTED, intro)
+		dialog.title.label = item.name
+		dialog.intro.label = ui.color(ui.MUTED, tostring(items.kind_label(item)) .. ". " .. intro)
 		dialog.item_image.label = (item.image or "items/chest.png") .. "~SCALE(72,72)"
-		dialog.item_card.label = items.card(item) .. (ask and ("\n\n" .. ui.color(ui.MUTED,
-			_ "Picked-up items go to your stash. Equip them from a unit's Items menu.")) or "")
+		dialog.item_card.label = items.card(item, nil, true)
+		dialog.note.label = ask and tostring(_ "It goes to your stash. To wear it, right-click a unit and choose Items.") or ""
 		dialog.dont_ask.visible = ask and "visible" or "hidden"
 		dialog.cancel.visible = ask and "visible" or "hidden"
 		dialog.ok.label = ask and _ "Pick up" or _ "OK"
@@ -42,14 +42,14 @@ end
 function M.pickup(item, finder_name)
 	local g = global_vars()
 	if g and g.skip_pickup_dialog then return true end
-	local ret, dont_ask = show(item, _ "Pick up item?",
-		string.format(tostring(_ "%s found this."), tostring(finder_name or "")), true)
+	local ret, dont_ask = show(item,
+		string.format(tostring(_ "Found by %s."), tostring(finder_name or "")), true)
 	if ret == ui.OK and dont_ask and g then g.skip_pickup_dialog = true end
 	return ret == ui.OK
 end
 
 function M.remind(item)
-	show(item, _ "What does this item do?", _ "Lying on the ground. Step on it to pick it up.", false)
+	show(item, tostring(_ "Lying on the ground. Step on it to pick it up."), false)
 end
 
 return M

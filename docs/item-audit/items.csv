@@ -508,7 +508,7 @@ wc2,Plague Banner,Plague Banner,artifact,other,6.0,fighter,,ability:wc3_plague_b
 wc2,Hive Crown,Hive Crown,artifact,other,13.0,fighter,,attack increase_attacks 2; special:swarm,,,,,,
 wc2,Thunder Maul,Thunder Maul,artifact,other,10.0,fighter,,special:stun; zoc,,,,,,"retired,enemy,player"
 wc2,Aegis of the Stubborn,Aegis of the Stubborn,artifact,other,2.0,fighter,,special:absorb; special:deflect; movement -2,,,,,,
-wc2,Jester’s Bells,Jester’s Bells,artifact,other,-14.0,fighter,,ability:diversion; resistance blade=20; resistance pierce=20; resistance impact=20; resistance fire=20; resistance cold=20; resistance arcane=20,,,,,,
+wc2,Jester’s Bells,Jester’s Bells,artifact,other,20.0,fighter,,ability:diversion; ability:skirmisher,,,,,,
 wc2,Parrying Dagger,Parrying Dagger,artifact,other,10.0,fighter,,special:wc3_parry,,,,,,
 wc2,Marshal’s Baton,Marshal’s Baton,artifact,other,12.0,support,,ability:wc3_marshal; attack increase_damage -50%,,,,,,
 wc2,Mender’s Ankh,Mender’s Ankh,artifact,other,10.0,fighter,,ability:wc3_lone_mender,,,,,,

@@ -89,9 +89,8 @@ Enemy strength also scales by scenario:
   neutral, Dawnbreaker or boss sides) loses WC2's heroic trait and gets the "legendary" trait
   instead (+25% HP, +25% damage on all attacks, +2 moves, laurel overlay) and affixes (1 in
   S2–3, 2 in S4–5). No drop. Made on "start", after prestart's `[wc2_enemy]` made the leaders;
-  one narrator message lists them all, and the objectives note has a line per legend (WML
-  array `wc3_legends`: id, name, desc, slain). A map saved before 0.19.0 keeps its single
-  legend in the old `wc3_legendary` record, which the note still reads. It gets
+  one narrator message lists them all, and the objectives name them (WML array
+  `wc3_legends`: id, name, desc, slain; see *Objectives*). It gets
   no title of its own: LotI already gives every AI leader one when it is placed
   (`check_unit_title`), and stacking ours on top read as two titles.
 
@@ -223,10 +222,10 @@ For each surviving player, in side order:
    each description shows once. A bonus giving an ability or special the hero already has
    (`explain.overlap`, by name) says so on its row and card: they don't stack (the engine
    uses the best value per id, `wc3_tidy_specials` keeps the strongest special).
-2. **Shop.** Skipped at 0 gold. Two random offers per consumable category plus all
-   permanent upgrades, on four tabs: Items, Training, Heroes, Upgrades. The Items tab also
-   offers `config.wc3_shop_item_slots` (3) WC3 items, priced `wc3_item_price_base` (20) +
-   points × `wc3_item_price_per_point` (2); they go straight to the buyer's stash.
+2. **Shop.** Skipped at 0 gold. Four tabs: Items, Training, Heroes, Upgrades. Offers on the left,
+   the selected one explained on the right (item card, a training's chances now and after,
+   a hero's stats and abilities). Purchases are applied when it closes, so "Undo last" only drops
+   the last entry of the list `shop.choose` returns.
 
 Both apply the **early-finish discount**: `90 × t² // (t² + 12²)` %, t = turns left
 (`config.shop_discount_ceiling`, `shop_discount_half_turns`). Squaring t makes it an
@@ -277,12 +276,13 @@ appears: the killer's player for death drops, the finder for bonus points, ruins
 the buyer for invest and shop items. Items with no owner, or whose owner has been defeated, go to
 the player whose leader is nearest. LotI items are not affected.
 
-**Shop consumables** (random each visit): `config.wc3_shop_item_slots` (5) items, all
+**Shop consumables** (random each visit): `config.wc3_shop_item_slots` (6) items, all
 different, rolled like enemy items and quest rewards (`item_drops.roll`, scaled to the
 scenario) from every item: WC2 artifacts are items like any other since 0.23 (they had two
 rows of their own, and LotI's storage had rows before 0.21). Priced by `item_drops.price`:
 `wc3_item_price_base` (20) + points × `wc3_item_price_per_point` (2), at least 5; bought into
-the stash. Also training (40 + 8/scenario) and heroes from the unit pool (50 + 12/scenario).
+the stash. Also 3 trainings (`shop_training_slots`; 40 + 8/scenario) and 6 heroes from the unit pool
+(`shop_hero_slots`; 50 + 12/scenario).
 
 **Permanent upgrades** (always available; price ×1.6 per purchase):
 
@@ -380,7 +380,7 @@ removed once picked up, so the downside is the decision of *who* carries it.
 | Hive Crown | Melee +2 strikes | Melee gains swarm (strikes shrink with HP) |
 | Thunder Maul (retired 0.17.0) | Melee stun | Bearer has no zone of control |
 | Aegis of the Stubborn | Melee absorb (×0.75 incoming) and deflect | −2 moves |
-| Jester's Bells | Diversion | −20% all resistances |
+| Jester's Bells | Diversion, skirmisher (0.28.0; was diversion for −20% all resistances) | None |
 | Parrying Dagger | Melee parry: −20% enemy chance to hit when defending | None |
 | Marshal's Baton | Adjacent allies +15% chance to hit | Bearer deals half damage |
 | Mender's Ankh | Start of turn: heals one wounded adjacent ally 16 HP (twice heals +8, stacks with healers) | The target is random |
@@ -529,11 +529,18 @@ faction's `wc3_leaders` (every faction's random leaders), full HP and moves. Her
 - **Retrain** (right-click menu): on a unit recruited this turn, re-roll its training for 50%
   of its recruit cost (`retrain_cost_pct`), as often as the player can pay. It replaces the
   recruit-and-dismiss loop players used to fish for good training; veterans can't be re-rolled.
-- **Unit Finder** (right-click, "Find a unit..."; `lua/wc3/unit_finder.lua`): one dialog.
-  Search your units on the map by ability, trait or equipped item (with a name filter), pick
-  one from the list on the left, and the matching units show on the right with position, XP,
-  HP and MP. Sort by XP (closest to levelling first), HP (most wounded first) or MP (most moves
-  left first). "Go to" scrolls to the unit and selects it.
+- **Unit Finder** (right-click, "Find a unit..."; `lua/wc3/unit_finder.lua`): lists all your
+  units on the map with HP and XP bars. One search box looks through names, types, abilities,
+  traits and items (every word must match); up to five quick-pick buttons hold the abilities and
+  items most of your units share. The headings sort by HP (most wounded first), XP (closest to
+  levelling first) or moves left; again reverses. "Go to unit" scrolls to it and selects it. The
+  bars are images built from the engine's image functions (`ui.bar`): its own progress bar
+  widget has one fixed colour.
+- **Objectives** (`lua/campaign/objectives.lua`, `[wc2_objectives]`): last turn, a line per
+  enemy side (army from `wc2_enemy_army.group[wc3_enemy_group].id`, leader, legendary affixes,
+  "leader slain"), then hints about what nothing else announces: Dawnbreakers' first turn, falling
+  item drops, the early-win bonus, training. The title is the scenario name (`lua/map/main.lua`),
+  which also starts the save file names. Rebuilt when an enemy leader dies.
 - **Debug panel** (hidden): enabled from WoCopedia → Settings → "Enable detailed logging" → Change.
   One dialog (`gui/debug_dialog.cfg`): sections on the left (Economy, Items, Unit when you
   right-clicked one, AI director, Final boss, Toggles), their actions on the right, Run, an
@@ -568,7 +575,7 @@ So far:
     non-magic attacks), the same filter as `nonmagic_melee`/`_ranged`/`nonmagic`. No attack
     is chosen on equipping. Before, the effect sat on one attack picked by name, which broke
     silently when a level-up renamed it (Thug `club` → Bandit `mace-spiked`) or the item
-    that added it was gone. `items.drop_attack_choice` (save repair in `migrations.lua`)
+    that added it was gone. `items.repair_worn` (save repair in `migrations.lua`)
     rebuilds pre-0.25 weapon objects (`wc3_attack` set) without the choice. A weapon still
     needs one non-magic attack of its range to be equipped (`attune_targets`). Other items'
     attack bonuses use `wc3_target=nonmagic` (`_melee`/`_ranged`) or `magic`; `items.lua`
@@ -669,12 +676,13 @@ So far:
 - **Blacksmith** (`lua/wc3/ui/blacksmith.lua`, ADR 0002 decision 21): right-click your
   blacksmith hex, "Blacksmith...". Melting destroys a stash item and forges a random item
   worth at most its points − `config.blacksmith_point_loss` (5), rolled in synced code from
-  the catalogue sorted by id; books never melt or come out. An item with nothing cheaper to
-  forge shows "too low quality to melt"; the dialog says melting lowers quality, never by how much. `config.blacksmith_melts_per_map` (4) melts per player per
+  the catalogue sorted by id; books never melt or come out. Items that
+  can't be melted are named under the list. After a melt the right side shows the new item's full card
+  until another item is selected; the dialog says the new item is weaker, never by how much. `config.blacksmith_melts_per_map` (4) melts per player per
   map, counted in side variable `wc3_melts_left` (reset when the castle hexes are placed). The
   hex position is kept in `wc3_forts_blacksmith` for save/load.
-- **Item popups** (`lua/wc3/ui/item_popup.lua`): "Pick up item?" (item card, Leave it /
-  Pick up, "Don't ask again" kept per computer in `wc2_utils.global_vars.skip_pickup_dialog`, the Wocopedia setting WC2's pickup question already uses) and
+- **Item popups** (`lua/wc3/ui/item_popup.lua`): the item with Leave it here /
+  Pick up and "Always pick up without asking" (kept per computer in `wc2_utils.global_vars.skip_pickup_dialog`, the Wocopedia setting WC2's pickup question already uses), and
   "What does this item do?". Built and tested; wired in when drops and ground items land.
 - **Alter advancement** (LotI's right-click entry): the "change your last advancement?"
   question is a dialog (`lua/wc3/ui/respec.lua`, `ui.confirm`) instead of the narrator. The
@@ -686,7 +694,7 @@ So far:
   (`items.card`), Units (every type in an advancement tree, as `unit_pool`, plus faction
   recruits; LotI's hidden `Advancing<type>` skipped), Abilities and Weapon specials
   (collected from those units, their after-max-level advancements, items and shrine buffs;
-  keyed by id), Legacies, Trainings ("Your training" first), Shrine buffs, Factions, Settings. The data
+  keyed by id, plus the name for a second strength of the same id, e.g. regenerates +4), Legacies, Trainings ("Your training" first), Shrine buffs, Factions, Settings. The data
   is built once per map and entry texts are kept, except `live` entries (trainings) and settings,
   which are built on every view.
   - **AMLAs and legacies** (0.24): a unit type with no `advances_to` gets an "After its last
@@ -697,6 +705,9 @@ So far:
     e.g. `BoMS`) is left out, as is LotI's `backup_amla` workaround. Types without LotI's
     `LotI_era_has_predefined AMLAs` dummy also list the generic armour/dodge/movement AMLAs
     LotI adds at runtime (`loti/_main.cfg`, `catalogue.GENERIC_AMLAS`: keep in step).
+  - **Lists:** 100 entries a page; items can be filtered by kind. An entry's links ("Read more")
+    show their category and a count, at most 100 at once, and from 7 links on a menu narrows them
+    to units, items, abilities or weapon specials.
   - **Search:** one box; every word must appear in the entry's name or text. Categories show
     their match counts and the view moves to the first with matches. At most 150 rows a
     category (type to narrow); an entry reached by a link is always shown.
@@ -848,7 +859,7 @@ and the Micro AI id counter (`ai_director.lua`), the assassin id counter
   `pairs()` order). The Wildcard's roll is broadcast like the unit pool
   (`wildcard.synced_roll`).
 - GUI2: never refill a listbox from inside its own `on_modified` (the engine crashes with no
-  Lua error; 1.18 has no GUI timer to defer it). The WoCopedia's Related lists take turns
+  Lua error; 1.18 has no GUI timer to defer it). The WoCopedia's link lists take turns
   instead.
 
 ### Neutral POI side

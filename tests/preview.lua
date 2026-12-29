@@ -72,8 +72,8 @@ function previews.items_full()
 	wesnoth.dofile(ROOT .. "wc3/ui/unit_items.lua").bind(wc3.items).choose(wesnoth.units.get("hero"), 1)
 end
 
--- the WoCopedia on "Your training", with the real trainers
-function previews.trainings()
+-- the game's own trainers, with two trainings taken
+local function load_training()
 	for _, name in ipairs { "utils", "color", "training" } do
 		if name == "utils" then rawset(_G, "wc2_convert", wesnoth.dofile(ROOT .. "shared_utils/wml_converter.lua")) end
 		rawset(_G, "wc2_" .. name, wesnoth.dofile(ROOT .. "game_mechanics/" .. name .. ".lua"))
@@ -85,11 +85,120 @@ function previews.trainings()
 	end
 	wc2_training.set_level(1, 3, 2)
 	wc2_training.set_level(1, 6, 1)
+end
+
+-- the WoCopedia on "Your training"
+function previews.trainings()
+	load_training()
 	wesnoth.dofile(ROOT .. "wc3/ui/catalogue.lua").show("training:0")
 end
 
--- closing the dialog closes the game
+local ui = wesnoth.dofile(ROOT .. "wc3/ui/common.lua")
+
+-- Runs open() and calls drive(ctx) once the dialog has filled itself, to show another tab or row.
+local function with_ctx(open, drive)
+	local show = ui.show
+	ui.show = function(name, layout, preshow, postshow, ctx)
+		return show(name, layout, function(dialog) preshow(dialog); drive(ctx) end, postshow, ctx)
+	end
+	open()
+	ui.show = show
+end
+
+-- the real shop on map 3 with the real upgrades, 180 gold
+local function shop(tab)
+	load_training()
+	rawset(_G, "wc2_scenario", { scenario_num = function() return 3 end, is_human_side = function(s) return s <= 2 end })
+	wc3.item_drops = wesnoth.dofile(ROOT .. "wc3/item_drops.lua")
+	wc3.item_drops.init(wc3.items, wc3.config)
+	wc3.unit_pool = { level_range_for_scenario = function() return 2, 2 end,
+		synced_sample = function() return { "White Mage", "Elvish Captain", "Troll", "Dune Captain", "Drake Warrior", "Swordsman" } end }
+	local owned = { castle_hex = 1, base_income = 2 }
+	local shop_mod = wesnoth.dofile(ROOT .. "wc3/shop.lua")
+	shop_mod.init(wc3.config, { get_price = function() return 60 end, purchase = function() end,
+		get_count = function(_, id) return owned[id] or 0 end })
+	wesnoth.sides[1].gold = 180
+	with_ctx(function() shop_mod.show_for_side(1) end, function(ctx) ctx.tab(tab) end)
+end
+function previews.shop() shop("items") end
+function previews.shop_training() shop("training") end
+function previews.shop_heroes() shop("heroes") end
+function previews.shop_upgrades() shop("upgrades") end
+
+-- just after a melt
+function previews.blacksmith()
+	for _, id in ipairs { "deathwhirl", "leather_armour", "lucky_farmers_amulet", "axe_of_perun" } do wc3.items.give(1, id) end
+	wesnoth.sides[1].variables.wc3_melts_left = 2
+	wesnoth.dofile(ROOT .. "wc3/ui/blacksmith.lua").bind(wc3.items, wc3.config).choose(1, "leather_armour")
+end
+
+function previews.unit_finder()
+	wesnoth.dofile(ROOT .. "wc3/item_effects.lua")
+	for i, t in ipairs { "Elvish Captain", "Troll", "White Mage", "Elvish Shaman", "Spearman", "Troll Whelp", "Mage of Light" } do
+		wesnoth.units.create({ type = t, side = 1, hitpoints = 8 + 4 * i, experience = 7 * i, moves = i % 5 }):to_map(2 + i, 5)
+	end
+	wesnoth.dofile(ROOT .. "wc3/unit_finder.lua").show(1)
+end
+
+function previews.item_popup()
+	wesnoth.dofile(ROOT .. "wc3/ui/item_popup.lua").bind(wc3.items).pickup(wc3.items.get("deathwhirl"), "Sample")
+end
+
+-- "Send to player..." in the items dialog: goes straight to its second question
+function previews.send_to()
+	rawset(_G, "wc2_scenario", { is_human_side = function(s) return s <= 2 end })
+	wesnoth.units.create({ type = "Elvish Captain", side = 1, id = "hero", name = "Sample" }):to_map(5, 5)
+	wc3.items.give(1, "deathwhirl")
+	local show = ui.show
+	ui.show = function(name, layout, preshow, postshow, ctx)
+		if name ~= "unit_items" then return show(name, layout, preshow, postshow, ctx) end
+		ui.test_hook = function() return 3 end
+		local ret = show(name, layout, preshow, postshow, ctx)
+		ui.test_hook = nil
+		return ret
+	end
+	wesnoth.dofile(ROOT .. "wc3/ui/unit_items.lua").bind(wc3.items).choose(wesnoth.units.get("hero"), 1)
+end
+
+function previews.respec()
+	wesnoth.dofile(ROOT .. "wc3/ui/respec.lua").ask("better with sword", "attacks/sword-human.png")
+end
+
+function previews.wocopedia()
+	load_training()
+	wesnoth.dofile(ROOT .. "wc3/ui/catalogue.lua").show()
+end
+
+function previews.wocopedia_item()
+	load_training()
+	wesnoth.dofile(ROOT .. "wc3/ui/catalogue.lua").show("item:deathwhirl")
+end
+
+-- an ability with a long list of links
+function previews.wocopedia_links()
+	load_training()
+	wc3.unit_pool = wesnoth.dofile(ROOT .. "wc3/unit_pool.lua")
+	wesnoth.dofile(ROOT .. "wc3/ui/catalogue.lua").show("ability:regenerates")
+end
+
+-- map 3 against an undead side with a legendary leader
+function previews.objectives()
+	load_training()
+	wesnoth.dofile("~add-ons/World_Conquest_III/tests/objectives_setup.lua")()
+	wesnoth.wml_actions.wc2_objectives {} -- the game opens them itself when the turn starts
+	return "stay"
+end
+
+function previews.debug()
+	wesnoth.dofile(ROOT .. "wc3/item_effects.lua")
+	wc3.upgrades = { get_count = function() return 0 end, purchase = function() end }
+	rawset(_G, "wc3_debug_enabled", true)
+	wesnoth.units.create({ type = "Spearman", side = 1 }):to_map(6, 6)
+	wesnoth.dofile(ROOT .. "wc3/debug_panel.lua")._collect(6, 6)
+end
+
+-- closing the dialog closes the game, unless the preview returns "stay"
 return function(name)
-	previews[name]()
+	if previews[name]() == "stay" then return end
 	wesnoth.wml_actions.endlevel { test_result = "pass", linger_mode = false }
 end

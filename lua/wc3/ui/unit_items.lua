@@ -239,8 +239,11 @@ function M.choose(u, side_num)
 	if res.action == "send" and item then
 		local rows = {}
 		for _i, s in ipairs(send_targets(side_num)) do
-			rows[#rows + 1] = { to = s.side, icon = "items/chest-plain-closed.png",
-				name = string.format(tostring(_ "Side %d"), s.side), sub = tostring(s.name or "") }
+			local leader = wesnoth.units.find_on_map({ side = s.side, canrecruit = true })[1]
+			local name = tostring(s.side_name or "") -- the player's name
+			if name == "" then name = string.format(tostring(_ "Player %d"), s.side) end
+			rows[#rows + 1] = { to = s.side, name = name, icon = leader and leader.__cfg.image or "units/unknown-unit.png",
+				sub = leader and string.format(tostring(_ "Leader: %s, level %d"), tostring(leader.__cfg.language_name), leader.level) or "" }
 		end
 		local k = ui.pick(string.format(tostring(_ "Send %s to which player?"), tostring(item.name)), _ "Send", rows)
 		if not k then return { action = "again", retal = res.retal } end

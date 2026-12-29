@@ -8,39 +8,92 @@ from gui_gen import (button, cell, detail_pane, dialog, fill, grid, hbox, image,
                      row, scroll, size_lock, textbox, title_row, toggle)
 
 
+def spacer(width=1, height=1):
+    return f'[spacer]\nwidth = "({width})"\nheight = "({height})"\n[/spacer]'
+
+
+def at_least(content, width):
+    """The content, never narrower than this (for texts that change after the dialog is laid out)."""
+    return grid(row(fill(content, size=0)), row(cell(spacer(width), size=0)))
+
+
+SHOP_H = "min(430, screen_height - 300)"
+
+
+def shop():
+    tabs = listbox("tab_list", "tab_panel", cell(label("tab_text"), size=8), horizontal=True)
+    rows = listbox("shop_list", "shop_panel", cell(image("item_icon", "s_icon")),
+                   cell(label("item_name", wrap=26), grow=1), cell(label("item_price"), align="right"))
+    icon = grid(row(cell(image("detail_icon"), size=0), cell(spacer(1, 72), size=0)))
+    detail = panel(grid(
+        row(cell(grid(row(cell(icon), fill(at_least(label("detail_name", wrap=50), "min(500, screen_width / 3)")))))),
+        row(cell(size_lock(scroll("detail_text"), "min(640, screen_width - 560)", f"{SHOP_H} - 140"))),
+        row(fill(grid(row(cell(grid(row(cell(spacer(1, 84), size=0), cell(label("after_label", wrap=46), size=0))), grow=1), cell(at_least(button("buy_btn", "Buy"), "210"), align="right"))))),
+    ))
+    body = grid(
+        row(fill(grid(row(cell(label("title", "title"), grow=1), cell(label("gold_label", "gold"), align="right")),
+                      row(cell(label("when_label"), grow=1), cell(label("discount_label"), align="right"))))),
+        row(cell(tabs)),
+        row(cell(grid(row(cell(size_lock(rows, "min(440, screen_width / 3)", SHOP_H), top=True), cell(detail, top=True))))),
+        row(fill(grid(row(fill(at_least(label("cart_label", wrap=90), "min(680, screen_width / 2)")),
+                          cell(button("undo_btn", "Undo last"), align="right"),
+                          cell(button("ok", "Done shopping"), align="right"))))),
+    )
+    return "shop_dialog.cfg", dialog(
+        "Between-map shop (lua/wc3/shop.lua): tabs, the offers on the left, the selected one explained on the "
+        "right, what you are buying at the bottom.", body, linked_groups=("s_icon",), width=1240, height=720)
+
+
 def unit_finder():
-    tag_list = listbox("tag_list", "tag_panel", cell(label("tag_text"), grow=1))
-    unit_cols = [cell(image("unit_icon", "u_icon")), cell(label("unit_name"), grow=1)]
-    for c in ("where", "xp", "hp", "mp"):
-        unit_cols.append(cell(label("unit_" + c)))
-    unit_list = listbox("unit_list", "unit_panel", *unit_cols)
+    def bar(c):
+        return grid(row(cell(label("unit_" + c), size=0)), row(cell(image(c + "_bar"), size=0)))
+
+    quick = [cell(button(f"quick_{i}", "Quick pick")) for i in range(1, 6)]
+    head = grid(row(cell(spacer(54)), fill(label("head_name"), grow=1), cell(at_least(button("sort_hp", "HP"), 110)),
+                    cell(at_least(button("sort_xp", "XP"), 110)), cell(at_least(button("sort_mp", "Moves"), 90))))
+    unit_list = listbox("unit_list", "unit_panel", cell(image("unit_icon", "u_icon")),
+                        cell(at_least(label("unit_name", wrap=26), 210)),
+                        cell(at_least(label("unit_what", wrap=52), 400), grow=1),
+                        cell(at_least(bar("hp"), 110)), cell(at_least(bar("xp"), 110)), cell(at_least(label("unit_mp"), 70)))
     body = grid(
         title_row(),
-        row(hbox(label("mode_label"), menu("mode", ["Abilities", "Traits", "Items"]),
-                 label("search_label"), textbox("search"),
-                 label("sort_label"), menu("sort", ["XP", "HP", "MP"]))),
-        row(fill(grid(row(fill(tag_list, grow=1), fill(unit_list, grow=3)))), grow=1),
-        row(hbox(label("status"), button("goto_btn", "Go to", 1), button("cancel", "Close"), align="right")),
+        row(fill(grid(row(cell(label("search_label")), fill(textbox("search")), cell(button("clear_btn", "Clear")))))),
+        row(cell(grid(row(cell(label("quick_label")), *quick)))),
+        row(fill(head)),
+        row(cell(size_lock(unit_list, "min(1060, screen_width - 120)", "min(380, screen_height - 330)"))),
+        row(fill(grid(row(fill(label("status")), cell(button("goto_btn", "Go to unit", 1), align="right"),
+                          cell(button("cancel", "Close"), align="right"))))),
     )
     return "unit_finder_dialog.cfg", dialog(
-        "Unit finder (lua/wc3/unit_finder.lua): search your units by ability, trait or item; sort by XP, HP, MP.",
-        body, linked_groups=("u_icon",))
+        "Unit finder (lua/wc3/unit_finder.lua): all your units; one search over names, abilities, traits and items; "
+        "click a heading to sort.", body, linked_groups=("u_icon",))
 
 
 def blacksmith():
-    stash = listbox("melt_list", "melt_panel", cell(image("melt_icon", "m_icon")), cell(label("melt_text"), grow=1))
+    stash = listbox("melt_list", "melt_panel", cell(image("melt_icon", "m_icon")), cell(label("melt_text", wrap=24), grow=1))
+    height = "min(400, screen_height - 280)"
+    width = "min(360, (screen_width - 420) / 2)"
+
+    def pane(name, *below):
+        return panel(grid(
+            row(cell(label(name + "_header"))),
+            row(cell(grid(row(cell(grid(row(cell(image(name + "_icon"), size=0), cell(spacer(1, 72), size=0)))),
+                              fill(at_least(label(name + "_name", wrap=24), "min(230, screen_width / 6)")))))),
+            row(cell(size_lock(scroll(name + "_card"), width, height + (" - 170" if below else " - 138")))), *below))
+
     body = grid(
-        title_row(),
-        row(cell(label("intro"))),
-        row(fill(grid(row(fill(stash, grow=1), fill(scroll("melt_card"), grow=1),
-                          fill(grid(row(fill(scroll("forge_text"))),
-                                    row(cell(image("result_icon"))),
-                                    row(cell(label("result_text")))), grow=1)))), grow=1),
-        row(hbox(label("uses"), button("melt_btn", "Melt and forge", 1), button("cancel", "Close"), align="right")),
+        row(fill(grid(row(cell(label("title", "title"), grow=1), cell(label("uses"), align="right"))))),
+        row(cell(grid(row(
+            cell(grid(row(cell(label("stash_header"))),
+                      row(cell(size_lock(stash, "min(300, screen_width / 4)", height + " - 70"))),
+                      row(cell(label("unmeltable", wrap=38)))), top=True),
+            cell(pane("melt"), top=True),
+            cell(pane("get", row(fill(button("melt_btn", "Melt", 1)))), top=True))))),
+        row(cell(button("cancel", "Close"), align="right")),
     )
     return "blacksmith_dialog.cfg", dialog(
-        "Blacksmith (lua/wc3/ui/blacksmith.lua): melt a stash item, forge a random weaker one.",
-        body, linked_groups=("m_icon",))
+        "Blacksmith (lua/wc3/ui/blacksmith.lua): the stash, the item you destroy, what you get for it.",
+        body, linked_groups=("m_icon",), width=1240, height=720)
 
 
 def offers_with_detail(ok_label):
@@ -100,16 +153,17 @@ def trading_post():
 
 
 def item_popup():
-    toggle = '[toggle_button]\nid = "dont_ask"\ndefinition = "default"\nlabel = _ "Don\'t ask again"\n[/toggle_button]'
+    toggle_box = '[toggle_button]\nid = "dont_ask"\ndefinition = "default"\nlabel = _ "Always pick up without asking (change it in WoCopedia, Settings)"\n[/toggle_button]'
     body = grid(
-        title_row(),
-        row(cell(label("intro"))),
-        row(fill(grid(row(cell(image("item_image")), fill(scroll("item_card"))))), grow=1),
-        row(hbox(toggle, button("cancel", "Leave it"), button("ok", "Pick up"), align="right")),
+        row(cell(grid(row(cell(image("item_image")), cell(grid(row(cell(label("title", "title"))), row(cell(label("intro"))))))))),
+        row(cell(size_lock(scroll("item_card"), "min(600, screen_width - 80)", "min(260, screen_height - 320)"))),
+        row(cell(label("note", wrap=80))),
+        row(cell(toggle_box)),
+        row(hbox(button("cancel", "Leave it here"), button("ok", "Pick up"), align="right")),
     )
     return "item_popup_dialog.cfg", dialog(
         "Item popup (lua/wc3/ui/item_popup.lua): pick up an item, or remind what one does.",
-        body, width=640, height=520)
+        body, width=680, height=560)
 
 
 def confirm():
@@ -173,28 +227,39 @@ def unit_items():
 
 def catalogue():
     cats = listbox("cat_list", "cat_panel", cell(label("cat_text"), grow=1))
-    entries = listbox("entry_list", "entry_panel", cell(image("entry_icon", "e_icon")), cell(label("entry_text"), grow=1))
-    # two Related lists that take turns (lua/wc3/ui/catalogue.lua): a list can't be refilled from
-    # inside its own click handler (the engine crashes), so a click fills the other one
-    related_a = listbox("related_a", "related_panel", cell(label("related_text"), grow=1))
-    related_b = listbox("related_b", "related_panel", cell(label("related_text"), grow=1))
-    detail = grid(row(fill(scroll("detail")), grow=3),
-                  row(cell(label("related_label"))),
-                  row(fill(related_a), grow=2),
-                  row(fill(related_b), grow=2))
+    entries = listbox("entry_list", "entry_panel", cell(image("entry_icon", "e_icon")), cell(label("entry_text", wrap=30), grow=1),
+                      cell(label("entry_sub", wrap=18), align="right"))
+    # two link lists that take turns (lua/wc3/ui/catalogue.lua): a list can't be refilled from
+    # inside its own click handler (the engine crashes), so a click fills the other one.
+    # has_minimum: no row starts selected, so a single link can be clicked too.
+    links = [listbox(f"related_{x}", "related_panel", cell(label("related_text", wrap=44), grow=1),
+                     cell(label("related_kind"), align="right"), extra="has_minimum = false\n") for x in "ab"]
+    left = "min(420, screen_width / 3)"
+    right = "min(560, screen_width - 260 - screen_width / 3)"
+    entries_side = grid(
+        row(cell(menu("kind", ["All kinds", "Melee weapons", "Ranged weapons", "Weapons for all attacks", "Gear", "Used once"]))),
+        row(cell(size_lock(entries, left, "min(500, screen_height - 260)"))),
+        row(cell(grid(row(cell(button("prev_btn", "Previous")), cell(at_least(label("page_label"), 130)), cell(button("next_btn", "Next")))))))
+    detail = grid(
+        # an entry without links gets the whole height: detail_full takes turns with the rest
+        row(cell(size_lock(scroll("detail_full"), right, "min(500, screen_height - 260) + 40", "full_box"))),
+        row(cell(size_lock(scroll("detail"), right, "min(500, screen_height - 260) * 6 / 10", "detail_box"))),
+        row(fill(grid(row(fill(at_least(label("related_label"), 260)),
+                          cell(menu("links", ["All links", "Units", "Items", "Abilities", "Weapon specials", "Other"]), align="right"))))),
+        row(cell(size_lock(grid(*[row(fill(x, size=0), grow=1) for x in links]), right, "min(500, screen_height - 260) * 4 / 10", "links_box"))))
     body = grid(
-        title_row(),
-        row(hbox(label("search_label"), textbox("search"), label("status"))),
-        row(fill(grid(row(fill(cats, grow=1), fill(entries, grow=2), fill(detail, grow=3)))), grow=1),
+        row(fill(grid(row(cell(label("title", "title")), cell(label("search_label")), fill(textbox("search")),
+                          cell(button("clear_btn", "Clear")))))),
+        row(cell(grid(row(cell(cats, top=True), cell(entries_side, top=True), cell(detail, top=True))))),
         row(hbox(button("back_btn", "Back"), button("change_btn", "Change"),
                  button("help_btn", "Open in Wesnoth help", 3), button("cancel", "Close"), align="right")),
     )
     return "catalogue_dialog.cfg", dialog(
-        "Catalogue (lua/wc3/ui/catalogue.lua, was the Wocopedia): categories, matching entries, the entry's "
+        "Catalogue (lua/wc3/ui/catalogue.lua, was the Wocopedia): categories, matching entries in pages, the entry's "
         "text and its links; one search box across everything.", body, linked_groups=("e_icon",), width=1300, height=760)
 
 
-LAYOUTS = [unit_items, unit_finder, blacksmith, merc, trading_post, gacha, invest, item_popup, confirm, debug_panel, catalogue]
+LAYOUTS = [shop, unit_items, unit_finder, blacksmith, merc, trading_post, gacha, invest, item_popup, confirm, debug_panel, catalogue]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")

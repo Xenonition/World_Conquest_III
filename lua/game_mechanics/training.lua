@@ -129,6 +129,38 @@ function training.describe_training_level2(level, max_level)
 	end
 end
 
+-- WC3: what a trainer gives at level `to` against level `from`, for the shop:
+-- { { desc =, after = %, now = % or nil when it is new, was = the old wording when its numbers changed } }
+function training.compare_levels(n_trainer, from, to)
+	local function chances(level)
+		local list = {}
+		for unused, chance in ipairs(training.get_trainer(n_trainer).grade[level + 1].chance or {}) do
+			local vchance = chance.variable_substitution ~= false and wml.tovconfig(chance) or chance
+			list[#list + 1] = { desc = tostring(wc2_utils.get_fstring(chance, "info")), value = vchance.value or 0 }
+		end
+		return list
+	end
+	local old, res = chances(from), {}
+	-- the same wording first, then the same wording with other numbers
+	local new = chances(to)
+	local function match(key)
+		for unused, n in ipairs(new) do
+			for unused2, o in ipairs(old) do
+				if not n.old and not o.taken and key(n.desc) == key(o.desc) then
+					n.old, o.taken = o, true
+				end
+			end
+		end
+	end
+	match(function(desc) return desc end)
+	match(function(desc) return (desc:gsub("%d+", "#")) end)
+	for i, n in ipairs(new) do
+		res[i] = { desc = n.desc, after = n.value, now = n.old and n.old.value,
+			was = n.old and n.old.desc ~= n.desc and n.old.desc or nil }
+	end
+	return res
+end
+
 function training.generate_message(n_trainer, n_grade)
 	local c_trainer = training.get_trainer(n_trainer)
 	local c_grade = c_trainer.grade[n_grade + 1]

@@ -63,20 +63,27 @@ function catalogue.build(src)
 	end
 
 	-- abilities and specials, from any [abilities] / [specials] WML; returns their keys
+	-- One id can come in several strengths under different names (regenerates, regenerates +4,
+	-- regenerates (16)): each gets its own entry, or a troll's page would show an item's number.
+	local function variant_key(key, cfg)
+		local first = by_key[key]
+		if first and first.name ~= str(cfg.name) then return key .. ":" .. str(cfg.name) end
+		return key
+	end
 	local function note_ability(tag, cfg)
 		if not cfg.id or cfg.id == "" or not cfg.name or str(cfg.name) == "" then return nil end
-		local key = "ability:" .. cfg.id
+		local key = variant_key("ability:" .. cfg.id, cfg)
 		local e = by_key[key] or add { key = key, cat = "abilities", name = str(cfg.name),
-			sub = tag, icon = "icons/potion_green_small.png", desc = str(cfg.description),
+			icon = "icons/potion_green_small.png", desc = str(cfg.description),
 			search = str(cfg.description), short = short.of("ability", tag, cfg) }
 		if e.desc == "" and cfg.description then e.desc = str(cfg.description) end
 		return key
 	end
 	local function note_special(tag, cfg)
 		if not cfg.id or cfg.id == "" or not cfg.name or str(cfg.name) == "" then return nil end
-		local key = "special:" .. cfg.id
+		local key = variant_key("special:" .. cfg.id, cfg)
 		local e = by_key[key] or add { key = key, cat = "specials", name = str(cfg.name),
-			sub = tag, icon = "icons/potion_red_small.png", desc = str(cfg.description),
+			icon = "icons/potion_red_small.png", desc = str(cfg.description),
 			search = str(cfg.description), short = short.of("special", tag, cfg) }
 		if e.desc == "" and cfg.description then e.desc = str(cfg.description) end
 		return key
@@ -110,15 +117,36 @@ function catalogue.build(src)
 			text = caption(p.title) .. "\n\n" .. p.text, search = strip(p.text), order = i }
 	end
 
+	local unit_ids = {}
+	if src.unit_pool then
+		for _i, id in ipairs(src.unit_pool.get_range(0, 10)) do unit_ids[#unit_ids + 1] = id end
+	end
+	for _i, f in ipairs(src.era and src.era.factions_wml or {}) do
+		for p in wml.child_range(f, "pair") do
+			for id in tostring(p.types or ""):gmatch("[^,]+") do unit_ids[#unit_ids + 1] = id end
+		end
+	end
+	-- the units' own abilities first: a plain name (regenerates) belongs to them, not to an item's
+	-- variant with the same id (regenerates +4)
+	for _i, id in ipairs(unit_ids) do
+		local cfg = wesnoth.unit_types[id] and wesnoth.unit_types[id].__cfg or {}
+		scan({ { "abilities", wml.get_child(cfg, "abilities") or {} } }, {}, {})
+		for atk in wml.child_range(cfg, "attack") do scan({ { "attack", atk } }, {}, {}) end
+	end
+
 	-- Items
 	local items = src.items
 	catalogue.items = items -- AMLA steps are worded by its card text (catalogue.adv_line)
 	if items then
-		for id, item in pairs(items.catalog()) do
+		local item_ids = {}
+		for id in pairs(items.catalog()) do item_ids[#item_ids + 1] = id end
+		table.sort(item_ids) -- the same entries every time
+		for _i, id in ipairs(item_ids) do
+			local item = items.get(id)
 			local abil, spec = {}, {}
 			scan(item, abil, spec)
 			local e = add { key = "item:" .. id, cat = "items", name = str(item.name),
-				sub = str(items.kind_label(item)), icon = item.image or "items/chest.png",
+				item = item, sub = str(items.kind_label(item)), icon = item.image or "items/chest.png",
 				text = function() return items.card(item) end, search = strip(items.card(item)) }
 			e.out = {}
 			for k in pairs(abil) do e.out[#e.out + 1] = k; link(k, e.key) end
@@ -134,15 +162,6 @@ function catalogue.build(src)
 
 	-- Units: every type in an advancement tree (what heroes, recruits and level-ups can be),
 	-- without LotI's hidden Advancing<type> helpers
-	local unit_ids = {}
-	if src.unit_pool then
-		for _i, id in ipairs(src.unit_pool.get_range(0, 10)) do unit_ids[#unit_ids + 1] = id end
-	end
-	for _i, f in ipairs(src.era and src.era.factions_wml or {}) do
-		for p in wml.child_range(f, "pair") do
-			for id in tostring(p.types or ""):gmatch("[^,]+") do unit_ids[#unit_ids + 1] = id end
-		end
-	end
 	local seen_unit = {}
 	-- legacy chains, collected from the units' advancements (catalogue.collect_legacies)
 	local legacy_steps = {}
@@ -305,11 +324,11 @@ function catalogue.build(src)
 			table.sort(list, by_name)
 		end
 	end
-	return { entries = entries, by_key = by_key }
+	return { entries = entries, by_key = by_key, items = items }
 end
 
 -- The keys an entry links to: its own (abilities, specials, set items...) first, then who has
--- or gives it; unit advancements both ways. At most 80.
+-- or gives it; unit advancements both ways.
 function catalogue.related_keys(e, own, back, by_key)
 	local out, seen = {}, { [e.key] = true }
 	local function put(k)
@@ -329,7 +348,6 @@ function catalogue.related_keys(e, own, back, by_key)
 	local back_list = sorted(back)
 	for _i, k in ipairs(back_list) do if k:find("^item:") then put(k) end end
 	for _i, k in ipairs(back_list) do if not k:find("^item:") then put(k) end end
-	while #out > 80 do table.remove(out) end
 	return out
 end
 
@@ -762,6 +780,16 @@ function catalogue.find(data, cat, query, cap)
 	end
 	return out, total
 end
+
+-- Item kinds of the WoCopedia's menu, in its order (the first shows all)
+catalogue.ITEM_KINDS = {
+	function() return true end,
+	function(items, it) return items.kind(it) == "weapon" and it.attune == "melee" end,
+	function(items, it) return items.kind(it) == "weapon" and it.attune == "ranged" end,
+	function(items, it) return items.kind(it) == "weapon" and it.attune ~= "melee" and it.attune ~= "ranged" end,
+	function(items, it) return items.kind(it) == "gear" end,
+	function(items, it) return items.kind(it) == "book" end,
+}
 
 -- An entry's text, built on first use
 function catalogue.text_of(data, e)
