@@ -36,6 +36,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
 | `wc3_leader_keep` | Real AI turns: an enemy leader stays on its keep although a kill is in reach (and leaves without the rule), attacks what is next to it, walks back when away; the commander stays near the keep, attacks what comes close, walks back, and takes over on the keep when the leader dies |
+| `wc3_target_value` | Values of items, books, buffs, leaders and the caps; setting one changes nothing else on the unit; real AI turns: a geared hero and a leader are attacked before a plain unit, an armoured one isn't; the boss still scales on type costs |
 | `wc3_free_units` | Reinforcements and Barracks units come from the recruit list and get the side's training |
 | `wc3_knockback` | A real knockback attack: a survivor is knocked one hex back, a killed unit dies where it stood and no unit is left at 0 HP or less |
 | `wc3_boss_landing` | Final boss landing: sites at the edge, away from players, varied, by ship on an island, never where players can't walk; one AI-played round per boss (warning first, whole host lands together, moves that turn); a pre-0.26 save's arena |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.0 — 2026-12-29
+
+- Enemies now go for your valuable units. The AI used to see a hero in full gear as worth the same as a
+  fresh recruit, and your leader as just another unit. Items, shrine and gacha buffs and being the leader now
+  count, as far as it has a real chance to kill. Protect exposed heroes.
+- Enemies make fewer bad trades for cheap units: their aggression is 0.1 to 0.5 (was 0.1 to 0.8). A map
+  already started keeps its old values.
+
 ## 0.31.0 — 2026-12-29
 
 - Enemy commanders stay within 2 hexes of the keep, ready to take over when the leader dies. They only

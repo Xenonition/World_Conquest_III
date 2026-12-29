@@ -174,13 +174,20 @@ config.assassin_chance_pct = 12        -- % chance per enemy recruit to become a
 
 -- AI personality — randomized per side from these ranges
 config.ai_personality_ranges = {
-	aggression        = { 0.1,  0.8  },   -- 0=passive, 1=attacks everything
+	aggression        = { 0.1,  0.5  },   -- 0=counts its own losses in full, 1=ignores them, whatever the target is worth
 	caution           = { 0.05, 0.7  },   -- higher=retreats more, plays safer
 	village_value     = { 1,    5    },   -- how much AI prioritizes villages
 	villages_per_scout = { 3,   12   },   -- lower=more scouts grabbing villages
 	leader_aggression = { -5,   -1   },   -- how readily the leader joins attacks: 0=like any unit, engine default -4
 	scout_village_targeting = { 2, 6 },   -- how far scouts travel for villages
 }
+
+-- What a player's unit is worth to the enemy AI (target_value.lua): its cost, plus the shop price of its
+-- items, plus this much per shrine or gacha buff, up to ai_value_cap x its cost. A leader: always
+-- ai_value_leader x its cost (at 2x and 3x the AI still treated it like any unit). Whole numbers.
+config.ai_value_per_buff = 8
+config.ai_value_cap = 3
+config.ai_value_leader = 4
 
 -- Leader guard (AI director): units every AI side keeps stationed around its leader
 config.commander_keep_distance = 2    -- an enemy commander stays this close to the keep, to take over when the leader dies

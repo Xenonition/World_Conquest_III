@@ -67,6 +67,9 @@ wc3.items = wesnoth.dofile("./wc3/items.lua")
 wc3.items.init()
 wc3.item_drops = wesnoth.dofile("./wc3/item_drops.lua")
 wc3.item_drops.init(wc3.items, wc3.config)
+-- makes geared heroes and leaders worth more to the enemy AI
+wc3.target_value = wesnoth.dofile("./wc3/target_value.lua")
+wc3.target_value.init()
 -- warns when players run different versions of the mod or its data
 wc3.sync_check = wesnoth.dofile("./wc3/sync_check.lua")
 wc3.sync_check.init()

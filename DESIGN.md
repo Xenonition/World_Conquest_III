@@ -50,6 +50,16 @@ Enemy strength also scales by scenario:
   hunts the nearest player leader (Micro AI `assassin`).
 - **Personality:** each AI side rolls aggression, caution, village focus, leader
   aggression and recruitment habits from ranges, so enemies behave differently per map.
+  Aggression only discounts the AI's own losses, whatever the target is worth (0.1–0.5; until 0.32 up to
+  0.8, which made it trade units for cheap ones too).
+- **Target value** (`lua/wc3/target_value.lua`): the engine rates an attack by chance to kill x the target's
+  cost (plus up to 100% for experience), so geared heroes counted like recruits. Before each enemy turn
+  every player unit's own cost becomes: type cost + shop price of its items and books + 8 per shrine or
+  gacha buff, at most 3x; leaders are always 4x (`config.ai_value_*`). Units on an AI director
+  tactic or guarding pick targets by their Micro AI, not by value. Only the AI uses it. A
+  unit's cost can only be set by creating it, so the unit is put back from its own data when its value
+  changed. A target the AI can't kill gains nothing from being worth more, so tanks aren't swarmed.
+  Everything of ours that wants a price reads the unit type's cost.
 - **Dawnbreakers** (`lua/wc3/dawnbreakers.lua`): from 70% of the turn limit on map 1 and
   60% on later maps (rounded up, `config.dawnbreakers_start_pct_first` / `_start_pct`; turn 18
   of 25 on a 2-player map 1, 18 of 30 on a 2-player map 2, 34 of 56 on a 1-player map 5), every 3 turns (on "new turn"),

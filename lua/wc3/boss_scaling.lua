@@ -125,7 +125,7 @@ function scaling.measure()
 	for _, side in ipairs(player_sides()) do
 		local keys = {}
 		for _, u in ipairs(units_of(side)) do
-			gold = gold + u.cost
+			gold = gold + wesnoth.unit_types[u.type].cost -- not u.cost: target_value.lua raises that
 			if is_key_unit(u) then
 				table.insert(keys, { score = scaling.unit_boost(u), name = tostring(u.name), type = u.type })
 			end
