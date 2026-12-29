@@ -93,6 +93,10 @@ local function start_round()
 	end
 	wml.variables.wc3_boss_force = r.kind
 	put("Lieutenant", 1, r.old and 8 or 20, r.old and 8 or 20, true)
+	-- the host sometimes reaches the leader in its first move: killing it would end the test in defeat
+	local leader = wesnoth.units.find_on_map { side = 1, canrecruit = true }[1]
+	leader.max_hitpoints = 9999
+	leader.hitpoints = 9999
 	wc3.final_boss = wesnoth.dofile(ROOT .. "wc3/final_boss.lua")
 	wc3.final_boss.init(wc3.config)
 	put("Orcish Warrior", 2, 12, 12, true)

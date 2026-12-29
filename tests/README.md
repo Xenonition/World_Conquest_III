@@ -35,6 +35,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_respec` | Alter advancement's question: Change it / Keep it reach WML |
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
+| `wc3_free_units` | Reinforcements and Barracks units come from the recruit list and get the side's training |
 | `wc3_knockback` | A real knockback attack: a survivor is knocked one hex back, a killed unit dies where it stood and no unit is left at 0 HP or less |
 | `wc3_boss_landing` | Final boss landing: sites at the edge, away from players, varied, by ship on an island, never where players can't walk; one AI-played round per boss (warning first, whole host lands together, moves that turn); a pre-0.26 save's arena |
 | `wc3_wildcard` | The Wildcard: in the era, every role has 2+ units, 20 rolls each give 8 pairs of 16 different level 0-1 recruits with a healer |
