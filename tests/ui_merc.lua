@@ -18,6 +18,12 @@ t.run(function()
 		t.check(not ctx.can_hire, "can't afford the Steelclad with 15 gold")
 		ctx.select(1)
 		t.check(ctx.can_hire, "can afford the Spearman")
+		t.check(ctx.detail:find("Attacks", 1, true) and ctx.detail:find("first strike", 1, true),
+			"its attacks and special are explained: " .. ctx.detail)
+		ctx.select(3)
+		t.check(ctx.detail:find("Abilities", 1, true) and ctx.detail:find("Weapon specials", 1, true),
+			"the White Mage's abilities and specials are explained: " .. ctx.detail)
+		ctx.select(1)
 		return -1
 	end)
 	local res = poi.merc_choose(offers, 15)
@@ -38,6 +44,7 @@ t.run(function()
 		t.check(not ctx.can_buy, "can't afford the armour with 30 gold")
 		ctx.select(2)
 		t.check(ctx.can_buy, "can afford the tome")
+		t.check(ctx.detail:find(tostring(goods[2].item.name), 1, true), "the selected item's card is shown")
 		return -1
 	end)
 	local bought = poi.trade_choose(goods, 30)

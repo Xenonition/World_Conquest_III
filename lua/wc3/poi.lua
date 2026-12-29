@@ -66,6 +66,7 @@ poi.types = {
 -- result { hire = "type:cost" } or { hire = "" } when the player leaves.
 function poi.merc_choose(offers, gold_now)
 	local ui = wesnoth.dofile("./ui/common.lua")
+	local explain = wesnoth.dofile("./ui/explain.lua")
 	local du = wc3.dialog_utils
 	local hire_target
 	local ctx = { offers = offers }
@@ -77,20 +78,17 @@ function poi.merc_choose(offers, gold_now)
 		local list = dialog.offer_list
 		ui.fill_list(list, offers, function(row, o)
 			local ut = o.utype
-			row.offer_image.label = (ut.image or "units/unknown-unit.png") .. "~SCALE(120,120)"
-			row.offer_name.label = ui.bold(ut.name)
-			local atk = {}
-			for _i, a in ipairs(ut.attacks) do
-				atk[#atk + 1] = string.format("%s %d-%d %s", tostring(a.description), a.damage, a.number, tostring(a.type))
-			end
-			row.offer_stats.label = ui.color(ui.MUTED, string.format(tostring(_ "Level %d, %d HP, %d moves"),
-				ut.level, ut.max_hitpoints, ut.max_moves)) .. "\n" .. table.concat(atk, "\n")
+			row.offer_icon.label = ut.image or "units/unknown-unit.png"
+			row.offer_text.label = ui.bold(ut.name) .. "\n" .. ui.small(ui.color(ui.MUTED,
+				string.format(tostring(_ "Level %d, %d HP, %d moves"), ut.level, ut.max_hitpoints, ut.max_moves)))
 			local price = ui.bold(string.format(tostring(_ "%d gold"), o.cost))
 			if o.cost < ut.cost then price = du.strike(ut.cost) .. " " .. price end
 			row.offer_price.label = gold_now >= o.cost and ui.color(ui.GOLD, price) or du.gray(price)
 		end)
 		local function update()
 			hire_target = offers[list.selected_index or 0]
+			ctx.detail = hire_target and explain.unit_type(hire_target.type_id) or ""
+			dialog.detail.label = ctx.detail
 			dialog.ok.enabled = hire_target ~= nil and gold_now >= hire_target.cost
 			ctx.can_hire = hire_target ~= nil and gold_now >= hire_target.cost
 		end
@@ -127,7 +125,8 @@ function poi.trade_choose(offers, gold_now)
 		end)
 		local function update()
 			pick = offers[list.selected_index or 0]
-			dialog.detail.label = pick and wc3.items.card(pick.item) or ""
+			ctx.detail = pick and wc3.items.card(pick.item) or ""
+			dialog.detail.label = ctx.detail
 			dialog.ok.enabled = pick ~= nil and gold_now >= pick.cost
 			ctx.can_buy = pick ~= nil and gold_now >= pick.cost
 		end

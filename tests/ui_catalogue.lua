@@ -10,10 +10,11 @@ t.run(function()
 	local M = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/catalogue.lua")
 	local flags = { pickup = true, debug = false }
 	local function flag(name) return { get = function() return flags[name] end, set = function(v) flags[name] = v end } end
+	local my_level = 1
 	local training = {
 		get_list = function() return { { name = "Melee", image = "x.png", grade = { {}, {}, {} } } } end,
 		get_trainer = function() return { name = "Melee", grade = { {}, {}, {} } } end,
-		get_level = function() return 1 end,
+		get_level = function() return my_level end,
 		generate_message = function(_i, g) return { caption = "Melee level " .. g, message = "+1 melee damage" } end,
 	}
 	local era = { factions_wml = { { name = "Test faction", heroes = "Elvish Captain",
@@ -21,7 +22,7 @@ t.run(function()
 		expand_hero_types = function(s) return stringx.split(s) end }
 	local clock = os.clock()
 	local d = catalogue.build { items = items, config = config, unit_pool = unit_pool, training = training,
-		era = era, side = 1, settings = { pickup_confirm = flag("pickup"), debug = flag("debug"), difficulty = "Hard" } }
+		era = era, side = function() return 1 end, settings = { pickup_confirm = flag("pickup"), debug = flag("debug"), difficulty = "Hard" } }
 	local sizes = {}
 	for _, c in ipairs(catalogue.CATEGORIES) do
 		sizes[#sizes + 1] = c.id .. " " .. #d.entries[c.id]
@@ -120,6 +121,17 @@ t.run(function()
 	if t.check(giver, "some item gives an ability") then
 		t.check(has(d.by_key[giver[2]].related(), giver[1].key), giver[2] .. " links back to " .. giver[1].key)
 	end
+
+	-- training gained after a page was first read shows at once (regression: it was cached)
+	local melee, mine = d.by_key["training:1"], d.by_key["training:0"]
+	t.check(catalogue.text_of(d, melee):find("Level 1 of 2", 1, true), "training page: level 1")
+	my_level = 2
+	t.check(catalogue.text_of(d, melee):find("Level 2 of 2", 1, true)
+		and catalogue.text_of(d, melee):find("Melee level 2  ◄", 1, true), "training page follows the level: " .. catalogue.text_of(d, melee))
+	t.check(melee.live_sub() == "Level 2 of 2", "and so does its row, got " .. melee.live_sub())
+	t.check(catalogue.text_of(d, mine):find("+1 melee damage", 1, true), "the overview lists what the level gives")
+	my_level = 0
+	t.check(catalogue.text_of(d, mine):find("Not trained: Melee", 1, true), "the overview lists untrained ones")
 
 	-- search: every word must match, name or text
 	local found = catalogue.find(d, "abilities", "regenerat")

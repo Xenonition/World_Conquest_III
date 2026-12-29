@@ -31,19 +31,36 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_gacha` | Gacha: one row for the hero and one per bonus, the hero row explaining its own specials; a bonus the hero already has is noted; debug button opens the editor; hero type, bonus filter, add/remove, accept |
 | `wc3_ui_invest` | Invest: entries listed, a pick returns with its name for the tracker |
 | `wc3_ui_item_popup` | Pick up / leave, Don't ask again, the reminder popup |
-| `wc3_ui_merc` | Mercenary camp: three offers, affordability, hire, leave |
+| `wc3_ui_merc` | Mercenary camp: three offers, affordability, the selected unit's abilities and specials explained, hire, leave; trading post: the same with item cards |
 | `wc3_ui_respec` | Alter advancement's question: Change it / Keep it reach WML |
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
 | `wc3_knockback` | A real knockback attack: a survivor is knocked one hex back, a killed unit dies where it stood and no unit is left at 0 HP or less |
 | `wc3_boss_landing` | Final boss landing: sites at the edge, away from players, varied, by ship on an island, never where players can't walk; one AI-played round per boss (warning first, whole host lands together, moves that turn); a pre-0.26 save's arena |
 | `wc3_wildcard` | The Wildcard: in the era, every role has 2+ units, 20 rolls each give 8 pairs of 16 different level 0-1 recruits with a healer |
-| `wc3_ui_catalogue` | WoCopedia catalogue: no two different weapon specials share a name, every category filled, every entry's text builds and its links resolve, search, following a link and Back, a setting's Change, the built-in help button reopening at the entry, the 12 legacies with their steps, max-level units listing AMLAs without book-only ones, every ability and special has a short stat line |
+| `wc3_ui_catalogue` | WoCopedia catalogue: no two different weapon specials share a name, every category filled, training pages follow the current level, every entry's text builds and its links resolve, search, following a link and Back, a setting's Change, the built-in help button reopening at the entry, the 12 legacies with their steps, max-level units listing AMLAs without book-only ones, every ability and special has a short stat line |
 | `wc3_ui_unit_finder` | Unit finder: ability and item search, XP / HP / MP sort, Go to |
-| `wc3_ui_unit_items` | Unit items dialog: equip, counter-attack ticks through a rebuild, book, filter, send, replace |
+| `wc3_ui_unit_items` | Unit items dialog: the equipped card to compare with, equip, counter-attack ticks through a rebuild, book, filter, send, replace |
 
 A pass needs exit code 0 **and** "all checks passed" in the test's log: an error inside a
 dialog callback ends the game with exit code 0 before the test finishes.
 
 New tests start from `tests/lib.lua` (log, checks, a queue of expected dialogs for
 `ui.test_hook`, stubs for globals a test scenario doesn't load).
+
+## Looking at a dialog
+
+The tests close every dialog before it is drawn, so they can't tell whether it looks right. To see
+one in a real game window, without playing up to it:
+
+```
+python tools/preview_ui.py merc                 # opens it; close the dialog to quit
+python tools/preview_ui.py merc --shot out.png  # saves a picture of the window and closes it
+```
+
+Previews so far: `merc`, `trading_post`, `invest`, `gacha`, `items`, `items_full` (four slots, long texts), `trainings` (the WoCopedia page). To add one, write an entry in
+`tests/preview.lua` that calls the real dialog function with sample data, and a `{WC3_PREVIEW name}`
+line in `tests/preview.cfg`. How it works: `wesnoth -u <scenario>` jumps straight into a `[test]`
+scenario, its start event opens the dialog, and `--showgui` shows the window that test mode
+normally hides. It uses its own userdata folder, so saves and settings are not touched, and runs
+the checkout it is started from, so a worktree can be previewed before merging.

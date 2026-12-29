@@ -121,7 +121,8 @@ function du.build_invest_summary(side_num)
 			if level > 0 then
 				-- grade[1] is level 0, so the top level is #grade - 1
 				local max_level = trainer.grade and (#trainer.grade - 1) or "?"
-				table.insert(training_lines, string.format("  %s: Level %d/%s", du.bold(tostring(trainer.name)), level, tostring(max_level)))
+				table.insert(training_lines, string.format("  %s: Level %d/%s", du.bold(tostring(trainer.name)), level, tostring(max_level))
+					.. "\n" .. tostring(wc2_training.generate_message(i, level).message))
 			end
 		end
 		if #training_lines > 0 then

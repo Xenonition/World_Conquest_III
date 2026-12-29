@@ -47,8 +47,8 @@ local function run_tests()
 		check(d.slot_list.item_count == 4, "4 slot rows, got " .. d.slot_list.item_count)
 		check(d.attack_list.item_count == #u.attacks, "one row per attack")
 		check(d.stash_list.item_count == 3, "3 stash rows, got " .. d.stash_list.item_count)
-		check(not ctx.buttons.use, "Use is off for a non-book")
-		d.stash_list.selected_index = find(ctx, "deathwhirl")
+		ctx.select(find(ctx, "deathwhirl"))
+		check(ctx.action == "equip" and ctx.action_label == "Equip", "Equip into a free slot, got " .. ctx.action_label)
 		return 1 -- Equip
 	end }
 	local res = M.choose(u, 1)
@@ -81,9 +81,10 @@ local function run_tests()
 
 	-- 3. A book: Use applies it with no slot
 	local hp = u.max_hitpoints
-	hooks[#hooks + 1] = { name = "unit_items", fn = function(d, ctx)
-		d.stash_list.selected_index = find(ctx, "test_book")
-		return 2 -- Use
+	hooks[#hooks + 1] = { name = "unit_items", fn = function(_, ctx)
+		ctx.select(find(ctx, "test_book"))
+		check(ctx.action == "use", "the button uses a book")
+		return 1
 	end }
 	res = M.choose(u, 1)
 	check(res.action == "use" and res.item == "test_book", "use the book")
@@ -109,7 +110,7 @@ local function run_tests()
 	M.apply(u, 1, res)
 	check(#items.stash(1) == 0 and #items.stash(2) == 1, "amulet moved to side 2's stash")
 
-	-- 5. Full unit: equipping asks which item to replace
+	-- 5. Full unit: equipping replaces the item in the selected slot
 	items.give(1, "lucky_farmers_amulet")
 	items.give(1, "lucky_farmers_amulet")
 	hooks[#hooks + 1] = { name = "unit_items", fn = function() return 1 end }
@@ -117,16 +118,25 @@ local function run_tests()
 	u = wesnoth.units.get(5, 5)
 	check(#items.equipped(u) == 2, "two items on a level 2 unit")
 	hooks[#hooks + 1] = { name = "unit_items", fn = function(_, ctx)
-		check(ctx.buttons.equip_label:find("replace"), "Equip says replace when full")
-		return 1
-	end }
-	hooks[#hooks + 1] = { name = "pick", fn = function(_, ctx)
-		check(#ctx.rows == 2, "replace pick lists both items")
+		check(ctx.action_label:find("Replace " .. tostring(items.get("lucky_farmers_amulet").name), 1, true),
+			"the button names the item it replaces: " .. ctx.action_label)
+		-- the equipped card: the amulet (slot 2) is most like the selected amulet; clicking slot 1 wins
+		check(ctx.equipped == "lucky_farmers_amulet", "compares with the similar equipped item: " .. tostring(ctx.equipped))
+		ctx.select_slot(1)
 		ctx.select(1)
-		return ui.OK
+		check(ctx.equipped == "deathwhirl", "a clicked slot stays selected")
+		ctx.select_slot(4)
+		check(ctx.equipped == nil and ctx.action == nil, "a locked slot can't be replaced")
+		ctx.select_slot(1)
+		return 1
 	end }
 	res = M.choose(u, 1)
 	check(res.slot == 1, "replace slot 1")
+	M.apply(u, 1, res)
+	u = wesnoth.units.get(5, 5)
+	local worn = {}
+	for _, e in ipairs(items.equipped(u)) do worn[e.slot] = e.id end
+	check(worn[1] == "lucky_farmers_amulet" and worn[2] == "lucky_farmers_amulet", "slot 1 was replaced")
 
 	-- the right-click menu handler itself (regression: its loop variable once hid gettext `_`)
 	local handler

@@ -19,7 +19,7 @@ function M.sources()
 	return {
 		items = w.items, config = w.config, unit_pool = w.unit_pool,
 		training = rawget(_G, "wc2_training"), era = rawget(_G, "wc2_era"),
-		side = wesnoth.interface.get_viewing_side(),
+		side = wesnoth.interface.get_viewing_side, -- asked each time: hotseat players share this data
 		settings = {
 			pickup_confirm = utils and utils.global_vars and global_flag(
 				function() return not utils.global_vars.skip_pickup_dialog end,
@@ -95,7 +95,8 @@ local function show_once(d, state, ctx)
 			end
 			ui.fill_list(dialog.entry_list, shown, function(row, e)
 				row.entry_icon.label = e.icon or ""
-				row.entry_text.label = ui.bold(e.name) .. (e.sub and e.sub ~= "" and ("\n" .. ui.small(ui.color(ui.MUTED, e.sub))) or "")
+				local sub = e.live_sub and e.live_sub() or e.sub
+				row.entry_text.label = ui.bold(e.name) .. (sub and sub ~= "" and ("\n" .. ui.small(ui.color(ui.MUTED, sub))) or "")
 			end)
 			local pick = 1
 			for i, e in ipairs(shown) do if e.key == select_key then pick = i end end

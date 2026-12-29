@@ -6,8 +6,10 @@ Every list row is a toggle_panel: a plain panel row crashes the engine (DESIGN.m
 """
 
 
-def label(i, definition=None):
+def label(i, definition=None, wrap=None):
+    """wrap: start a new line after about this many characters."""
     d = f'definition = "{definition}"\n' if definition else ""
+    d += f"wrap = true\ncharacters_per_line = {wrap}\n" if wrap else ""
     return f'[label]\n{d}id = "{i}"\nuse_markup = true\n[/label]'
 
 
@@ -26,6 +28,11 @@ def menu(i, options):
     return f'[menu_button]\nid = "{i}"\ndefinition = "default"\n{opts}\n[/menu_button]'
 
 
+def toggle(i):
+    """A tick box without text of its own."""
+    return f'[toggle_button]\nid = "{i}"\ndefinition = "no_label"\n[/toggle_button]'
+
+
 def textbox(i):
     return f'[text_box]\nid = "{i}"\ndefinition = "default"\nlabel = ""\n[/text_box]'
 
@@ -34,8 +41,24 @@ def scroll(i):
     return f'[scroll_label]\nid = "{i}"\nlabel = ""\nuse_markup = true\n[/scroll_label]'
 
 
-def cell(content, align="left", grow=0, border="all", size=3):
-    return (f'[column]\ngrow_factor = {grow}\nhorizontal_alignment = "{align}"\n'
+def detail_pane(i, width=600, height=380, share=2):
+    """A scroll label with a minimum size (at most 1/share of the screen). Without it the pane is sized
+    for the first text shown, and a longer one selected later has to scroll in a tiny box."""
+    w = f'[spacer]\nwidth = "(min({width}, screen_width / {share}))"\nheight = 1\n[/spacer]'
+    h = f'[spacer]\nwidth = 1\nheight = "(min({height}, screen_height / {share}))"\n[/spacer]'
+    return grid(row(cell(h, size=0), fill(scroll(i), size=0), grow=1),
+                row(cell("[spacer]\n[/spacer]", size=0), cell(w, size=0)))
+
+
+def size_lock(content, width, height):
+    """The content at exactly this size (formulas), whatever text it holds."""
+    return (f'[size_lock]\ndefinition = "default"\nwidth = "({width})"\nheight = "({height})"\n'
+            f'[widget]\n{content}\n[/widget]\n[/size_lock]')
+
+
+def cell(content, align="left", grow=0, border="all", size=3, top=False):
+    v = 'vertical_alignment = "top"\n' if top else ""
+    return (f'[column]\ngrow_factor = {grow}\nhorizontal_alignment = "{align}"\n{v}'
             f'border = "{border}"\nborder_size = {size}\n{content}\n[/column]')
 
 
@@ -57,33 +80,43 @@ def hbox(*contents, align="left"):
     return cell(grid(row(*[cell(c) for c in contents])), align=align)
 
 
-def listbox(i, panel, *cols):
-    """A listbox whose rows are a toggle_panel holding the given columns."""
-    return f'''[listbox]
+def panel(content):
+    """A thin frame around the content."""
+    return f'[panel]\ndefinition = "box_display_no_blur"\n{content}\n[/panel]'
+
+
+def listbox(i, panel, *cols, horizontal=False, linked=None, extra=""):
+    """A listbox whose rows are a toggle_panel holding the given columns; horizontal: its rows
+    stand side by side. linked: a linked group for the rows; extra: more keys, each ending in a newline."""
+    lg = f'linked_group = "{linked}"\n' if linked else ""
+    tag = "horizontal_listbox" if horizontal else "listbox"
+    across, down = ("initial_auto", "never") if horizontal else ("never", "initial_auto")
+    return f'''[{tag}]
 id = "{i}"
 definition = "default"
-horizontal_scrollbar_mode = "never"
-vertical_scrollbar_mode = "initial_auto"
-[list_definition]
+horizontal_scrollbar_mode = "{across}"
+vertical_scrollbar_mode = "{down}"
+{extra}[list_definition]
 [row]
 [column]
 horizontal_grow = true
 [toggle_panel]
 id = "{panel}"
-{grid(row(*cols))}
+{lg}{grid(row(*cols))}
 [/toggle_panel]
 [/column]
 [/row]
 [/list_definition]
-[/listbox]'''
+[/{tag}]'''
 
 
 def title_row():
     return row(cell(label("title", "title")))
 
 
-def dialog(comment, body, linked_groups=(), width=1200, height=700):
-    groups = "\n".join(f'[linked_group]\nid = "{g}"\nfixed_width = true\n[/linked_group]' for g in linked_groups)
+def dialog(comment, body, linked_groups=(), width=1200, height=700, same_height=()):
+    groups = "\n".join(f'[linked_group]\nid = "{g}"\nfixed_width = true\n'
+                       + ("fixed_height = true\n" if g in same_height else "") + "[/linked_group]" for g in linked_groups)
     doc = f'''#textdomain wesnoth-wc
 
 {{gui/macros}}
@@ -113,24 +146,3 @@ id = "tooltip_large"
         if s.startswith("[") and not s.startswith("[/"):
             depth += 1
     return "\n".join(out)
-
-
-def cards(i, panel, *rows_):
-    """A horizontal_listbox: one card per offer, each card a toggle_panel of stacked rows."""
-    return f'''[horizontal_listbox]
-id = "{i}"
-definition = "default"
-horizontal_scrollbar_mode = "auto"
-vertical_scrollbar_mode = "never"
-[list_definition]
-[row]
-[column]
-vertical_grow = true
-[toggle_panel]
-id = "{panel}"
-{grid(*[row(cell(r, align="center")) for r in rows_])}
-[/toggle_panel]
-[/column]
-[/row]
-[/list_definition]
-[/horizontal_listbox]'''

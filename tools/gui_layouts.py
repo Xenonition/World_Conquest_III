@@ -4,8 +4,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from gui_gen import (button, cards, cell, dialog, fill, grid, hbox, image, label, listbox, menu, row,  # noqa: E402
-                     scroll, textbox, title_row)
+from gui_gen import (button, cell, detail_pane, dialog, fill, grid, hbox, image, label, listbox, menu, panel,  # noqa: E402
+                     row, scroll, size_lock, textbox, title_row, toggle)
 
 
 def unit_finder():
@@ -43,17 +43,22 @@ def blacksmith():
         body, linked_groups=("m_icon",))
 
 
-def merc():
-    offers = cards("offer_list", "offer_panel", image("offer_image"), label("offer_name"),
-                   label("offer_stats"), label("offer_price"))
-    body = grid(
+def offers_with_detail(ok_label):
+    """The merc camp and the trading post: offers with prices on the left, the selected one on the right."""
+    offers = listbox("offer_list", "offer_panel", cell(image("offer_icon", "o_icon")),
+                     cell(label("offer_text"), grow=1), cell(label("offer_price"), align="right"))
+    return grid(
         row(cell(grid(row(cell(label("title", "title"), grow=1), cell(label("gold_label", "gold"), align="right"))))),
         row(cell(label("intro"))),
-        row(fill(offers), grow=1),
-        row(hbox(label("note"), button("ok", "Hire"), button("cancel", "Leave"), align="right")),
+        row(fill(grid(row(fill(offers, grow=1), fill(detail_pane("detail"), grow=2), grow=1))), grow=1),
+        row(hbox(label("note"), button("ok", ok_label), button("cancel", "Leave"), align="right")),
     )
+
+
+def merc():
     return "merc_dialog.cfg", dialog(
-        "Mercenary camp (lua/wc3/poi.lua): three offers side by side; hire one or leave.", body)
+        "Mercenary camp (lua/wc3/poi.lua): three units for hire, the selected one explained on the right.",
+        offers_with_detail("Hire"), linked_groups=("o_icon",), width=1200, height=720)
 
 
 def gacha():
@@ -63,7 +68,7 @@ def gacha():
     body = grid(
         row(cell(grid(row(cell(label("title", "title"), grow=1), cell(label("gold_label", "gold"), align="right"))))),
         row(cell(label("discount_label"))),
-        row(fill(grid(row(cell(hero), fill(parts, grow=1), fill(scroll("detail"), grow=2)))), grow=1),
+        row(fill(grid(row(cell(hero), fill(parts, grow=1), fill(detail_pane("detail"), grow=2), grow=1))), grow=1),
         row(hbox(button("reroll_all_btn", "Reroll all"), button("reroll_bonuses_btn", "Reroll bonuses"),
                  button("reroll_bigger_btn", "Bigger"), button("debug_pick_btn", "Debug: edit roll", 2),
                  button("accept_btn", "Accept", 1), button("cancel", "Leave"), align="right")),
@@ -79,7 +84,7 @@ def invest():
     body = grid(
         title_row(),
         row(cell(label("intro"))),
-        row(fill(grid(row(fill(offers, grow=1), fill(scroll("detail"), grow=2)))), grow=1),
+        row(fill(grid(row(fill(offers, grow=1), fill(detail_pane("detail"), grow=2), grow=1))), grow=1),
         row(hbox(button("status_btn", "Team bonuses"), button("ok", "Take"), align="right")),
     )
     return "invest_dialog.cfg", dialog(
@@ -89,17 +94,9 @@ def invest():
 
 
 def trading_post():
-    offers = listbox("offer_list", "offer_panel", cell(image("offer_icon", "o_icon")),
-                     cell(label("offer_text"), grow=1), cell(label("offer_price"), align="right"))
-    body = grid(
-        row(cell(grid(row(cell(label("title", "title"), grow=1), cell(label("gold_label", "gold"), align="right"))))),
-        row(cell(label("intro"))),
-        row(fill(grid(row(fill(offers, grow=1), fill(scroll("detail"), grow=2)))), grow=1),
-        row(hbox(label("note"), button("ok", "Buy"), button("cancel", "Leave"), align="right")),
-    )
     return "trading_post_dialog.cfg", dialog(
         "Trading post (lua/wc3/poi.lua): three items for sale, the selected one's card on the right.",
-        body, linked_groups=("o_icon",), width=1100, height=640)
+        offers_with_detail("Buy"), linked_groups=("o_icon",), width=1200, height=720)
 
 
 def item_popup():
@@ -139,6 +136,41 @@ def debug_panel():
         "Debug panel (lua/wc3/debug_panel.lua): sections on the left, their actions on the right.", body)
 
 
+def unit_items():
+    slots = listbox("slot_list", "slot_panel", cell(image("slot_icon")),
+                    cell(label("slot_text", wrap=20), grow=1), horizontal=True, linked="slot")
+    attacks = listbox("attack_list", "attack_panel", cell(toggle("retal_toggle")), cell(label("attack_text"), grow=1),
+                      horizontal=True, extra="has_minimum = false\n")
+    stash = listbox("stash_list", "stash_panel", cell(image("stash_icon", "stash_icon")),
+                    cell(label("stash_text", wrap=26), grow=1))
+    inventory = grid(row(hbox(label("stash_header"), menu("filter", ["All", "Weapons", "Gear", "Books and potions"]))),
+                     row(fill(stash, size=0), grow=1))
+
+    def card(name, height, *below):
+        # size_lock: both cards stay the same size whatever they say. The spacers keep room for
+        # the 72 px picture and for longer names than the first one shown.
+        picture = grid(row(cell(image(name + "_icon"), size=0), cell("[spacer]\nheight = 72\n[/spacer]", size=0)))
+        name_box = grid(row(fill(label(name + "_name", wrap=26), size=0)),
+                        row(cell('[spacer]\nwidth = "(min(270, screen_width / 7))"\n[/spacer]', size=0)))
+        return panel(grid(row(cell(label(name + "_header"))),
+                          row(cell(grid(row(cell(picture), fill(name_box))))),
+                          row(cell(size_lock(scroll(name + "_card"), "min(420, (screen_width - 480) / 2)",
+                                         f"min({height}, screen_height - {810 - height})"), top=True), grow=1), *below))
+
+    body = grid(
+        row(fill(grid(row(cell(image("unit_image")), cell(label("unit_info")), fill(slots))))),
+        row(fill(grid(row(fill(inventory, grow=1), fill(card("equipped", 400), grow=2),
+                          fill(card("item", 340, row(fill(label("action_note", wrap=50))),
+                                    row(fill(button("action_btn", "Equip", 1)))), grow=2), grow=1))), grow=1),
+        row(cell(grid(row(cell(label("attacks_header")), fill(attacks))))),
+        row(hbox(button("send_btn", "Send to player...", 3), button("ok", "Close"), align="right")),
+    )
+    return "unit_items_dialog.cfg", dialog(
+        "Unit items (lua/wc3/ui/unit_items.lua): the unit and its slots across the top, the player's stash on "
+        "the left, the equipped and the selected item side by side, the counter-attack ticks at the bottom.",
+        body, linked_groups=("stash_icon", "slot"), same_height=("slot",), width=1300, height=800)
+
+
 def catalogue():
     cats = listbox("cat_list", "cat_panel", cell(label("cat_text"), grow=1))
     entries = listbox("entry_list", "entry_panel", cell(image("entry_icon", "e_icon")), cell(label("entry_text"), grow=1))
@@ -162,7 +194,7 @@ def catalogue():
         "text and its links; one search box across everything.", body, linked_groups=("e_icon",), width=1300, height=760)
 
 
-LAYOUTS = [unit_finder, blacksmith, merc, trading_post, gacha, invest, item_popup, confirm, debug_panel, catalogue]
+LAYOUTS = [unit_items, unit_finder, blacksmith, merc, trading_post, gacha, invest, item_popup, confirm, debug_panel, catalogue]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")

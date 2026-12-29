@@ -168,9 +168,9 @@ visit, so they were removed.)
 | POI | Guards | Reward |
 |---|---|---|
 | Guarded Hoard (id `ruins`) | One guardian (type by scenario, `config.ruin_guardian_types`) stands on the hoard's hex from the start, neutral side, `ai_special=guardian` | Paid when the guardian dies: gold (40–80 + 10–20 per scenario), or 50% chance of an item for the stash, scaled to the scenario (`item_drops.reward`). The killing player gets it; if no player landed the kill (e.g. burning), the player with the nearest unit. The chest image (`[item]` named `wc3_hoard`) and label are cleared then. If the guardian can't stand on the hex, the hoard is unguarded and pays whoever steps on it |
-| Mercenary Camp | None | Hire one of 3 off-faction units from the shared unit pool at their normal cost (`config.merc_cost_multiplier`, 1; half price before 0.23). Offers are rolled on the first visit and fixed for that camp, shared by all players; higher levels appear in later scenarios. Since 0.23 a merc is a hero, made by `gacha_hero.create_hero` like invest and gacha heroes (heroic and hero traits, hero XP penalty, overlay), without gacha bonuses; boxed in, it goes to the nearest free hex |
+| Mercenary Camp | None | Hire one of 3 off-faction units from the shared unit pool at their normal cost (`config.merc_cost_multiplier`, 1; half price before 0.23). Offers are rolled on the first visit and fixed for that camp, shared by all players; higher levels appear in later scenarios. Since 0.23 a merc is a hero, made by `gacha_hero.create_hero` like invest and gacha heroes (heroic and hero traits, hero XP penalty, overlay), without gacha bonuses; boxed in, it goes to the nearest free hex. Dialog `gui/merc_dialog.cfg` (0.27): offers on the left, the selected unit explained on the right (`ui/explain.lua`) |
 | Ancient Shrine | None | One random permanent buff from the buff pool for the capturing unit |
-| Trading Post (id `trading_post`, 0.23) | None | Buy one of 3 items (rolled like shop items, scaled to the scenario, at shop price × `config.trade_price_multiplier`, 1) into your stash. Goods are rolled on the first visit and kept for that post (`wc3_trade_offers_s<n>_<x>_<y>`), shared by all players; buying one packs the post up, Leave keeps it. Dialog `gui/trading_post_dialog.cfg` |
+| Trading Post (id `trading_post`, 0.23) | None | Buy one of 3 items (rolled like shop items, scaled to the scenario, at shop price × `config.trade_price_multiplier`, 1) into your stash. Goods are rolled on the first visit and kept for that post (`wc3_trade_offers_s<n>_<x>_<y>`), shared by all players; buying one packs the post up, Leave keeps it. Dialog `gui/trading_post_dialog.cfg`, the same layout with the item's card. Both detail panes have a minimum size (`detail_pane` in `tools/gui_gen.py`), or a short first offer would leave a tiny pane for the rest |
 | Trade Caravan | None; the caravan (a Ruffian with 4 moves and +10 HP) is yours to move and can be killed | Move it onto any castle or keep hex: gold (40 + 15/scenario), an item for the stash, scaled to the scenario, or training |
 
 Hoard guardians live on a dedicated neutral side (see *Neutral POI side*). History: until
@@ -641,13 +641,19 @@ So far:
   replaces (destroys) the chosen item.
 - **Stash:** side variable `wc3_stash`, comma-separated item ids (`lua/wc3/items.lua`).
 - **Unit items dialog** (`lua/wc3/ui/unit_items.lua`, `gui/unit_items_dialog.cfg`):
-  right-click one of your units, "Items...". One unit's 4 slots (locked past its level), its
-  attacks with counter-attack ticks, the stash (filter: weapons / gear / books and potions)
-  and the item card. Each button (Equip, Use on unit, Send to player) ends the dialog with
-  one action; follow-up questions (which item to replace, which player) use
-  the pick dialog. The handler applies the action in synced code and reopens the dialog, so
-  it always shows the real state; every result also carries the counter-attack ticks.
-  Results are flat (`retal` = allowed attack names, comma-separated).
+  right-click one of your units, "Items...". The unit and its 4 slots (locked past its level) run
+  across the top; below, the stash (filter: weapons / gear / books and potions) and two cards side by
+  side to compare: the item in the selected slot and the selected stash item. Until a slot is clicked,
+  the slot follows the stash selection to the most similar item (same kind and attacks, else same
+  kind, else the first). The counter-attack ticks are at the bottom. One button under the stash
+  item acts on it (`plan`): "Equip" into a free slot, "Replace <item>" for the selected slot when all
+  are full, with a warning that the old item is destroyed, or "Use on this unit". "Send to player"
+  asks which player with the pick dialog. Each button ends the dialog with one action; the handler
+  applies it in synced code and reopens the dialog, so it always shows the real state; every result
+  also carries the counter-attack ticks. Results are flat (`retal` = allowed attack names,
+  comma-separated; `slot` = the slot to replace). Layout: the slots and ticks are
+  `[horizontal_listbox]`es, and the card texts sit in a `[size_lock]`. A linked group on the cards
+  instead makes them too wide to fit, because linked widgets don't shrink.
 - **Item card:** effect lines are generated from the `[effect]`s (`items.describe`).
   Points are a hidden balancing number and never shown.
 - **Consumables** (`kind=book`, "Used once, takes no slot"): LotI's books and potions, and
@@ -680,7 +686,9 @@ So far:
   (`items.card`), Units (every type in an advancement tree, as `unit_pool`, plus faction
   recruits; LotI's hidden `Advancing<type>` skipped), Abilities and Weapon specials
   (collected from those units, their after-max-level advancements, items and shrine buffs;
-  keyed by id), Legacies, Trainings, Shrine buffs, Factions, Settings.
+  keyed by id), Legacies, Trainings ("Your training" first), Shrine buffs, Factions, Settings. The data
+  is built once per map and entry texts are kept, except `live` entries (trainings) and settings,
+  which are built on every view.
   - **AMLAs and legacies** (0.24): a unit type with no `advances_to` gets an "After its last
     level" section from its and its `Advancing<type>`'s `[advancement]`s. `classify` follows
     `require_amla`: a step needing a legacy (LotI's `{LEGACY_DISCOVERY X}` adds an

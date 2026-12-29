@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- Mercenary camp: the three units are a list on the left, and the selected one is explained on the
+  right: stats, attacks, and what each ability and weapon special does (it showed only attack
+  numbers). The trading post, already laid out this way, gets the same larger detail pane,
+  and so do invest and the hero gacha.
+- Items screen: new layout. The unit and its slots are across the top, your stash is on the left, and the
+  equipped item and the selected stash item are side by side, so you can compare them. It picks
+  the most similar equipped item by itself until you click a slot. When all slots are full, the
+  button names the item it replaces and warns that it will be destroyed; the separate "replace
+  which item?" question is gone.
+- Fixed: the WoCopedia's training pages kept showing the level you had when you first opened them on
+  a map (Melee level 1 after reaching level 2). Only the display was wrong; recruits got the
+  right training.
+- Training pages: a new "Your training" page lists everything your recruits get now, each
+  training shows its level in the list ("Level 2 of 3"), and your level is marked on its page.
+  "Team bonuses" in invest also says what each training level gives.
+
 ## 0.26.0 — 2026-12-28
 
 - The final boss no longer waits in an arena at the map centre. When the last enemy leader falls

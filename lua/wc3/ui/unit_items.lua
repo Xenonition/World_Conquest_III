@@ -1,9 +1,13 @@
 -- Unit items dialog (0.21 UI revamp): right-click one of your units, "Items...".
 --
--- Shows that unit's slots and attacks and the player's stash. Each button ends the dialog with
--- one action (equip, use, send); the menu handler applies it in synced code and opens the
--- dialog again, so what the player sees is always the real state. The counter-attack ticks
--- travel with every result and are applied each round.
+-- The unit and its slots run across the top, the player's stash is on the left, and next to it
+-- the selected equipped item and the selected stash item side by side. Until the player clicks a
+-- slot, the equipped card follows the stash selection to the most similar equipped item. The
+-- button under the stash item equips it (when every slot is full: in place of the item in the
+-- selected slot, which it names) or uses it. Each button ends the dialog with one action; the
+-- menu handler applies it in synced code and opens the dialog again, so what the player sees is
+-- always the real state. The counter-attack ticks travel with every result and are applied each
+-- round.
 --
 -- Results are flat tables (CLAUDE.md, multiplayer rules):
 --   { action = "close"|"equip"|"use"|"send", item = id, attack = name, slot = n, to = side,
@@ -15,14 +19,13 @@ local ui = wesnoth.dofile("./common.lua")
 local M = {}
 local items -- set by register
 
+local BLANK = "misc/blank-hex.png"
 local FILTERS = { "all", "weapon", "gear", "book" }
 
 local function unit_name(u)
 	local n = tostring(u.name)
 	return n ~= "" and n or tostring(wesnoth.unit_types[u.type].name)
 end
-
-function M.card(item, reason) return items.card(item, reason) end
 
 local function attack_line(a)
 	local s = string.format("%s  %d-%d %s", tostring(a.description), a.damage, a.number, a.type)
@@ -54,24 +57,85 @@ function M.choose(u, side_num)
 		return i and shown[i]
 	end
 
+	local by_slot = {}
+	for _i, e in ipairs(equipped) do by_slot[e.slot] = e end
+	local slot_clicked = false
+
+	-- What the button under the stash item does: { action (nil: button off), label, note, slot it replaces }
+	local function plan(dialog)
+		local r = selected_row(dialog)
+		if not r then return { label = _ "Equip", note = "" } end
+		local book = items.kind(r.item) == "book"
+		if r.reason then return { label = book and _ "Use on this unit" or _ "Equip", note = "" } end
+		if book then
+			return { action = "use", label = _ "Use on this unit", note = _ "Used up at once. Your equipped items stay." }
+		end
+		if #equipped < nslots then return { action = "equip", label = _ "Equip", note = _ "Goes into a free slot." } end
+		local e = by_slot[dialog.slot_list.selected_index]
+		if not e then return { label = _ "Replace", note = _ "All slots are full. Click the item to replace." } end
+		local old = items.get(e.id)
+		local name = tostring(old and old.name or e.id)
+		return { action = "equip", slot = e.slot, label = string.format(tostring(_ "Replace %s"), name),
+			note = string.format(tostring(_ "%s will be destroyed."), name) }
+	end
+
+	local function show_card(dialog, prefix, item, reason)
+		dialog[prefix .. "_icon"].label = item.image or "items/chest.png"
+		dialog[prefix .. "_name"].label = ui.bold(item.name) .. "\n" .. ui.small(ui.color(ui.MUTED, items.kind_label(item)))
+		dialog[prefix .. "_card"].label = items.card(item, reason, true)
+	end
+
+	local function show_empty(dialog, prefix, text)
+		dialog[prefix .. "_icon"].label = BLANK
+		dialog[prefix .. "_name"].label = ""
+		dialog[prefix .. "_card"].label = ui.color(ui.MUTED, text)
+	end
+
+	-- the equipped card and the button, which both depend on the selected slot
+	local function refresh_slot(dialog)
+		local s = dialog.slot_list.selected_index or 1
+		local it = by_slot[s] and items.get(by_slot[s].id)
+		if it then
+			show_card(dialog, "equipped", it)
+		else
+			show_empty(dialog, "equipped", s > nslots
+				and string.format(tostring(_ "Locked: opens at level %d"), s) or _ "Empty slot")
+		end
+		local todo = plan(dialog)
+		dialog.action_btn.label = todo.label
+		dialog.action_btn.enabled = todo.action ~= nil
+		dialog.action_note.label = ui.color(ui.MUTED, todo.note)
+		-- GUI2 widgets can't be read back from Lua; tests look here
+		ctx.equipped, ctx.action, ctx.action_label = it and it.id, todo.action, tostring(todo.label)
+	end
+
+	-- the slot whose item is most like `item`: the same kind and attacks, else the same kind,
+	-- else the first item, else slot 1
+	local function similar_slot(item)
+		local best, best_score = 1, 0
+		for s = 1, nslots do
+			local it = by_slot[s] and items.get(by_slot[s].id)
+			if it then
+				local score = tostring(items.kind_label(it)) == tostring(items.kind_label(item)) and 3
+					or items.kind(it) == items.kind(item) and 2 or 1
+				if score > best_score then best, best_score = s, score end
+			end
+		end
+		return best
+	end
+
 	local function refresh_card(dialog)
 		local r = selected_row(dialog)
-		if not r then
-			dialog.item_card.label = ui.color(ui.MUTED, _ "Your stash is empty. Items you buy, find or are sent arrive here.")
-			dialog.equip_btn.enabled, dialog.use_btn.enabled, dialog.send_btn.enabled = false, false, false
-			ctx.buttons = { equip = false, use = false, send = false }
-			return
+		if r then
+			if not slot_clicked then dialog.slot_list.selected_index = similar_slot(r.item) end
+			show_card(dialog, "item", r.item, r.reason)
+		else
+			show_empty(dialog, "item", #stash == 0
+				and _ "Your stash is empty. Items you buy, find or are sent arrive here."
+				or _ "Nothing of this kind in your stash.")
 		end
-		dialog.item_card.label = M.card(r.item, r.reason)
-		local kind = items.kind(r.item)
-		dialog.equip_btn.enabled = kind ~= "book" and not r.reason
-		local equip_label = (#equipped >= nslots and nslots > 0) and _ "Equip (replace)..." or _ "Equip"
-		dialog.equip_btn.label = equip_label
-		dialog.use_btn.enabled = kind == "book" and not r.reason
-		dialog.send_btn.enabled = #send_targets(side_num) > 0
-		-- GUI2 widgets can't be read back from Lua; tests look here
-		ctx.buttons = { equip = kind ~= "book" and not r.reason, use = kind == "book" and not r.reason,
-			send = #send_targets(side_num) > 0, equip_label = tostring(equip_label) }
+		dialog.send_btn.enabled = r ~= nil and #send_targets(side_num) > 0
+		refresh_slot(dialog)
 	end
 
 	local function fill_stash(dialog)
@@ -102,31 +166,24 @@ function M.choose(u, side_num)
 		return table.concat(on, ",")
 	end
 
-	local ACTIONS = { [1] = "equip", [2] = "use", [3] = "send" } -- the buttons' return_value
-
 	local function preshow(dialog)
-		dialog.title.label = string.format(tostring(_ "Items: %s"), unit_name(u))
 		dialog.unit_image.label = u.__cfg.image or wesnoth.unit_types[u.type].image
-		dialog.unit_info.label = string.format("%s\n%s", ui.bold(unit_name(u)),
-			ui.color(ui.MUTED, string.format(tostring(_ "%s, level %d, %d/%d HP"),
-				tostring(wesnoth.unit_types[u.type].name), u.level, u.hitpoints, u.max_hitpoints)))
-		dialog.slots_header.label = ui.color(ui.GOLD, ui.bold(string.format(tostring(
-			_ "Slots: %d of %d used. Slots = level, up to 4. Replacing an item destroys it."), #equipped, nslots)))
+		dialog.unit_info.label = string.format("%s\n%s\n%s", ui.color(ui.GOLD, ui.bold(unit_name(u))),
+			ui.small(tostring(wesnoth.unit_types[u.type].name)), ui.small(ui.color(ui.MUTED,
+				string.format(tostring(_ "Level %d, %d/%d HP"), u.level, u.hitpoints, u.max_hitpoints))))
 
 		local slot_rows = {}
-		local by_slot = {}
-		for _i, e in ipairs(equipped) do by_slot[e.slot] = e end
 		for s = 1, items.MAX_SLOTS do
 			local e = by_slot[s]
 			local it = e and items.get(e.id)
 			if s > nslots then
-				slot_rows[s] = { icon = "misc/blank-hex.png", text = ui.color("gray",
-					string.format(tostring(_ "Locked: opens at level %d"), s)) }
+				slot_rows[s] = { icon = "", text = ui.small(ui.color("gray",
+					string.format(tostring(_ "Slot %d opens at level %d"), s, s))) }
 			elseif it then
-				slot_rows[s] = { icon = it.image or "items/chest.png", text = ui.bold(it.name) .. "\n"
+				slot_rows[s] = { icon = (it.image or "items/chest.png") .. "~SCALE_SHARP(54,54)", text = ui.bold(it.name) .. "\n"
 					.. ui.small(ui.color(ui.MUTED, items.kind_label(it))) }
 			else
-				slot_rows[s] = { icon = "misc/blank-hex.png", text = ui.color(ui.MUTED, _ "Empty slot") }
+				slot_rows[s] = { icon = "", text = ui.color(ui.MUTED, _ "Empty slot") }
 			end
 		end
 		ui.fill_list(dialog.slot_list, slot_rows, function(row, r)
@@ -134,7 +191,7 @@ function M.choose(u, side_num)
 			row.slot_text.label = r.text
 		end)
 
-		dialog.attacks_header.label = ui.color(ui.GOLD, ui.bold(_ "Attacks: tick the ones this unit counter-attacks with"))
+		dialog.attacks_header.label = ui.color(ui.GOLD, ui.bold(_ "Counter-attack with"))
 		for _i, a in ipairs(u.attacks) do
 			local by_design = a.defense_weight <= 0 and not off[a.name]
 			retal_rows[#retal_rows + 1] = { name = a.name, on = not off[a.name] and not by_design, fixed = by_design,
@@ -148,43 +205,38 @@ function M.choose(u, side_num)
 		end)
 
 		dialog.stash_header.label = ui.color(ui.GOLD, ui.bold(string.format(tostring(_ "Your stash (%d)"), #stash)))
+		dialog.equipped_header.label = ui.color(ui.GOLD, ui.bold(_ "Equipped now"))
+		dialog.item_header.label = ui.color(ui.GOLD, ui.bold(_ "Selected in your stash"))
+		dialog.slot_list.on_modified = function() slot_clicked = true; refresh_slot(dialog) end
 		dialog.filter.on_modified = function() fill_stash(dialog) end
 		dialog.stash_list.on_modified = function() refresh_card(dialog) end
-		dialog.status.label = ""
 		fill_stash(dialog)
 
 		ctx.dialog, ctx.retal_rows = dialog, retal_rows
 		ctx.shown = function() return shown end
+		ctx.select = function(i) dialog.stash_list.selected_index = i; refresh_card(dialog) end
+		ctx.select_slot = function(s) dialog.slot_list.selected_index = s; slot_clicked = true; refresh_slot(dialog) end
 		ctx.refresh = function() fill_stash(dialog) end
 	end
 
-	local picked
+	local picked, todo
 	local function postshow(dialog)
 		local r = selected_row(dialog)
 		picked = r and r.id
+		todo = plan(dialog)
 	end
 
 	local retval = ui.show("unit_items", ui.layout("unit_items_dialog.cfg"), preshow, postshow, ctx)
-	res.action = ACTIONS[retval] or "close"
+	if retval == 1 and todo.action then res.action = todo.action
+	elseif retval == 3 and picked then res.action = "send" end
 	res.item = res.action ~= "close" and picked or nil
+	res.slot = res.action == "equip" and todo.slot or nil
 	res.retal = retal_string()
 	ctx.result = res
 
-	-- Follow-up questions, still on this client
+	-- Which player to send it to, still on this client
 	local item = res.item and items.get(res.item)
-	if res.action == "equip" and item then
-		if #equipped >= nslots then
-			local rows = {}
-			for _i, e in ipairs(equipped) do
-				local it = items.get(e.id)
-				rows[#rows + 1] = { slot = e.slot, item = it, icon = it and it.image, name = it and tostring(it.name) or e.id }
-			end
-			local k = ui.pick(_ "All slots are full. Replace which item? It will be destroyed.", _ "Replace", rows,
-				function(r) return r.item and M.card(r.item) or "" end)
-			if not k then return { action = "again", retal = res.retal } end
-			res.slot = rows[k].slot
-		end
-	elseif res.action == "send" and item then
+	if res.action == "send" and item then
 		local rows = {}
 		for _i, s in ipairs(send_targets(side_num)) do
 			rows[#rows + 1] = { to = s.side, icon = "items/chest-plain-closed.png",

@@ -35,6 +35,9 @@ paths and the dev loop: `../CLAUDE.md`. Open work: beads board, `bd list` filter
 - `python tools/run_tests.py` runs the headless unit tests in `tests/` (DESIGN.md, *Tests*);
   a worktree needs `--userdata-dir` pointing at a scratch userdata whose add-on is a junction
   to it. Tests don't replace play: say "not tested in game" until William has played it.
+- `python tools/preview_ui.py <dialog> [--shot out.png]` opens one dialog in a real game window
+  from any checkout (tests/README.md, *Looking at a dialog*). After changing a dialog's layout,
+  take a shot and look at it; without `--shot` it stays open for William to try.
 
 ## Multiplayer rules (most past bugs were these)
 

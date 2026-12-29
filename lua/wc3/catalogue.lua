@@ -41,7 +41,8 @@ end
 -- Building
 -------------------------------------------------------------------------------
 
--- sources (tests pass their own): items, config, unit_pool, training, era, side,
+-- sources (tests pass their own): items, config, unit_pool, training, era, side (a function:
+-- the data is kept for the whole map, and the viewing side can change),
 -- settings = { get(id), set(id, value) }
 function catalogue.build(src)
 	local entries, by_key = {}, {}
@@ -194,11 +195,15 @@ function catalogue.build(src)
 	-- Trainings
 	local training = src.training
 	if training then
+		add { key = "training:0", cat = "trainings", name = tostring(_ "Your training"), order = 0,
+			icon = "items/book2.png", live = true,
+			text = function() return catalogue.training_overview(training, src.side()) end }
 		for i, trainer in ipairs(training.get_list()) do
 			add { key = "training:" .. i, cat = "trainings", name = str(trainer.name),
 				icon = trainer.image or "items/book2.png", order = i,
-				text = function() return catalogue.training_text(training, i, src.side) end,
-				search = strip(catalogue.training_text(training, i, src.side)) }
+				live = true, live_sub = function() return catalogue.training_level(training, i, src.side()) end,
+				text = function() return catalogue.training_text(training, i, src.side()) end,
+				search = strip(catalogue.training_text(training, i)) }
 		end
 	end
 
@@ -231,7 +236,7 @@ function catalogue.build(src)
 		local wildcard_note = ""
 		if f.wc3_wildcard then
 			wildcard_note = "\n\n" .. ui.color(ui.MUTED, tostring(_ "Recruits are rolled when the campaign starts: one slot each for healer, flier, cavalry, mage, specialist, archer, tank and fighter, from every other faction's level 0-1 recruits. Most slots are a pair that swaps on each recruit; three are a single unit. The leader is a random one."))
-			local side = src.side and wesnoth.sides[src.side]
+			local side = src.side and wesnoth.sides[src.side()]
 			if side and side.variables["wc2.faction_id"] == f.id then
 				for _j, p in ipairs(wml.array_access.get("wc2.pair", side)) do
 					local last
@@ -613,17 +618,48 @@ function catalogue.amla_text(type_id)
 	return ui.bold(_ "After its last level (AMLA)") .. "\n" .. table.concat(lines, "\n")
 end
 
+-- "Level 2 of 3" / "Not trained"
+function catalogue.training_level(training, i, side)
+	local level = training.get_level(side, i)
+	if level <= 0 then return tostring(_ "Not trained") end
+	return string.format(tostring(_ "Level %d of %d"), level, #training.get_trainer(i).grade - 1)
+end
+
+local TRAINING_NOTE = _ "Each recruit rolls these when it is recruited. Training you get later doesn't change units you already have."
+
+-- Everything the side's recruits get now, on one page
+function catalogue.training_overview(training, side)
+	local out, untrained = { caption(_ "Your training"), "" }, {}
+	for i, trainer in ipairs(training.get_list()) do
+		local level = training.get_level(side, i)
+		if level > 0 then
+			out[#out + 1] = ui.color(ui.GOLD, ui.bold(trainer.name)) .. "  " .. catalogue.training_level(training, i, side)
+				.. "\n" .. str(training.generate_message(i, level).message) .. "\n"
+		else
+			untrained[#untrained + 1] = str(trainer.name)
+		end
+	end
+	if #untrained > 0 then
+		out[#out + 1] = ui.color(ui.MUTED, string.format(tostring(_ "Not trained: %s"), table.concat(untrained, ", "))) .. "\n"
+	end
+	out[#out + 1] = ui.color(ui.MUTED, TRAINING_NOTE)
+	return table.concat(out, "\n")
+end
+
+-- side nil: without marking a level (search text)
 function catalogue.training_text(training, i, side)
 	local trainer = training.get_trainer(i)
-	local current = side and training.get_level and training.get_level(side, i) or -1
-	local out = { caption(trainer.name), "" }
+	local current = side and training.get_level(side, i) or -1
+	local out = { caption(trainer.name), side and ui.color(ui.GOLD, catalogue.training_level(training, i, side)) .. "\n" or "" }
 	for grade = 1, #trainer.grade - 1 do
 		local m = training.generate_message(i, grade)
 		local block = ui.bold(m.caption or "") .. "\n" .. str(m.message)
-		if grade == current then block = ui.color("#00FF00", block) end
+		if grade == current then
+			block = ui.color("#00FF00", ui.bold(tostring(m.caption or "") .. "  ◄ " .. tostring(_ "yours")) .. "\n" .. str(m.message))
+		end
 		out[#out + 1] = block .. "\n"
 	end
-	out[#out + 1] = ui.color(ui.MUTED, tostring(_ "Your current level is shown in green. Training applies to units recruited after it."))
+	out[#out + 1] = ui.color(ui.MUTED, TRAINING_NOTE)
 	return table.concat(out, "\n")
 end
 
@@ -731,7 +767,9 @@ end
 function catalogue.text_of(data, e)
 	if e.unit_type and not e.text then e.text = function() return catalogue.unit_text(e, data.by_key) end end
 	if type(e.text) == "function" then
-		if e.cat == "settings" then return e.text() end -- shows the current value every time
+		-- built every time: the current value, or the current training level (it was built once
+		-- per map until 0.27, so training gained later that map still showed the old level)
+		if e.cat == "settings" or e.live then return e.text() end
 		e.text = e.text()
 	end
 	return e.text or ""

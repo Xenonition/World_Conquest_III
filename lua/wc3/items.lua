@@ -632,12 +632,12 @@ function items.describe_sets(item)
 end
 
 -- The item card shown in every dialog: name, kind, effect lines, set bonuses, why it can't be
--- used, flavour.
+-- used, flavour. body_only leaves the name and kind out (the items dialog shows them by the picture).
 local card_ui -- loaded once: card() runs for every item when the Wocopedia is built
-function items.card(item, reason)
+function items.card(item, reason, body_only)
 	card_ui = card_ui or wesnoth.dofile("./ui/common.lua")
 	local ui = card_ui
-	local out = { ui.bold(item.name), ui.color(ui.GOLD, items.kind_label(item)), "" }
+	local out = body_only and {} or { ui.bold(item.name), ui.color(ui.GOLD, items.kind_label(item)), "" }
 	for _i, l in ipairs(items.describe(item)) do
 		if l.good == "neutral" then out[#out + 1] = ui.color(ui.MUTED, l.text)
 		else out[#out + 1] = l.good and l.text or ui.color(ui.RED, l.text) end
