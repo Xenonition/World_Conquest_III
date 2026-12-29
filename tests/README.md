@@ -48,19 +48,28 @@ dialog callback ends the game with exit code 0 before the test finishes.
 New tests start from `tests/lib.lua` (log, checks, a queue of expected dialogs for
 `ui.test_hook`, stubs for globals a test scenario doesn't load).
 
-## Looking at a dialog
+## Looking at a dialog, or at a save
 
 The tests close every dialog before it is drawn, so they can't tell whether it looks right. To see
-one in a real game window, without playing up to it:
+one in the real game, without playing up to it:
 
 ```
-python tools/preview_ui.py merc                 # opens it; close the dialog to quit
-python tools/preview_ui.py merc --shot out.png  # saves a picture of the window and closes it
+python tools/preview_ui.py shop --shot out.png             # saves a picture; no window appears
+python tools/preview_ui.py --save "<file>.gz" --shot o.png # the same for a saved game: a real map
+python tools/preview_ui.py shop                            # opens a window; close the dialog to quit
 ```
 
-Previews so far: `merc`, `trading_post`, `invest`, `gacha`, `items`, `items_full` (four slots, long texts), `trainings` (the WoCopedia page). To add one, write an entry in
+`--size` sets the window size (1280x720), `--wait` the seconds before the picture (20; a save needs
+about 30). To take several pictures at once, give each run its own `--userdata` folder.
+
+`python tools/preview_ui.py --help` lists the previews. To add one, write an entry in
 `tests/preview.lua` that calls the real dialog function with sample data, and a `{WC3_PREVIEW name}`
-line in `tests/preview.cfg`. How it works: `wesnoth -u <scenario>` jumps straight into a `[test]`
-scenario, its start event opens the dialog, and `--showgui` shows the window that test mode
-normally hides. It uses its own userdata folder, so saves and settings are not touched, and runs
-the checkout it is started from, so a worktree can be previewed before merging.
+line in `tests/preview.cfg`.
+
+How it works: `wesnoth -u <scenario>` jumps straight into a `[test]` scenario, its start event opens
+the dialog, and `--showgui` draws what test mode normally hides. A save is copied and opened with
+`--load`. For a picture, `tools/hidden_window.py` starts the game on a second Windows desktop that is
+never on screen: it draws as usual, but takes no focus and gets no clicks. It uses its own userdata
+folder, so saves and settings are not touched, and runs the checkout it is started from, so a
+worktree can be previewed before merging. A new campaign can't be started this way
+(`--campaign` closes at once for a multiplayer campaign); use a save.

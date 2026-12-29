@@ -31,6 +31,7 @@ def test_log(userdata, test):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # logs hold arrows and dashes the Windows console code page lacks
     ap = argparse.ArgumentParser()
     ap.add_argument("--userdata-dir", default=DEFAULT_UD)
     ap.add_argument("--wesnoth", default=DEFAULT_EXE)
