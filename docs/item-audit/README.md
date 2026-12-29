@@ -1,56 +1,46 @@
-# Item audit (ADR 0002)
+# Item points (ADR 0002)
 
-Every LotI item and every WC2/WC3 artifact, with what each effect does and a point score.
-Reviewed 2026-12-27: costs accepted, cap 60, every item kept (ADR 0002, decisions 16-19).
+Every item's point score, what it is made of, and what the first review of LotI's items found.
+[points.csv](points.csv) has one row per item: points, and how many come from damage, staying
+power, auras, everything else and set bonuses, plus the unit it suits best.
 
-- [items.csv](items.csv): one row per item (514): source, id, name, LotI slot (`sort`),
-  points, the profile it was scored as, whether it is over the cap, parsed effects, set
-  bonuses, gem recipe, drop weights, problems found.
-- [effects.md](effects.md): every effect in use, how often, the rule LotI applies, and its
-  point cost: 31 LotI item keys, 24 effect types, 70 weapon specials, 89 abilities.
-
-Regenerate after changing costs (from the repo root):
+After changing an item's effects, or a number in the scorer (from the repo root):
 
 ```
-wesnoth -p _main.cfg <outdir> --preprocess-defines=MULTIPLAYER,LOAD_WC2,NORMAL
-python tools/item_audit.py <outdir>/_main.cfg.plain docs/item-audit
+python tools/item_score.py     # reads items and units out of the game, writes points.csv (15 s)
+python tools/item_port.py      # puts the points into resources/data/wc3_items.cfg
 ```
 
-## Points
+## How items are scored (since 2026-12-29)
 
-1 point is roughly +1% to a typical unit's fighting value. Costs are in
-`tools/item_audit.py` (`KEY_RULES`, `EFFECT_COSTS`, `SPECIAL_COSTS`, `ABILITY_COSTS`), one
-line each, so they can be tuned and everything re-scored. Rules of thumb used:
+1 point is roughly +1% to the fighting value of a unit the item suits.
 
-- A weapon-class item (sword, bow, ...) affects only that class of attack, about one attack,
-  so its attack bonuses cost half the same bonus on any other item (all attacks).
-- Set bonuses count at half value: they need the other item.
-- Every ability and special has its own cost, read from its description and priced against
-  the anchors. Negative costs are drawbacks (cancer, frostbite, anathema...).
-- **Scored for the unit it suits:** the best of three profiles. *Fighter*: everything
-  counts except `magic`. *Mage*: `magic` counts double and the unit's other attack changes
-  a quarter (magic attacks get no `damage` bonus in LotI). *Support*: changes to the unit's
-  own attacks count nothing, for scout and aura items whose drawback is weaker attacks.
-  401 items score best as fighter, 65 as mage, 14 as support.
-- Potions, gems and gold (34 items) are consumables and are not on this scale.
+- The game writes out what players really get (`tests/dump_items.lua`): items with their macros
+  expanded, units with their real resistances, what each book unlocks.
+- **Fighting value** = damage dealt per turn × how long the unit lasts. Each turn it attacks once
+  with its best weapon and is attacked once (65% melee, 35% ranged), by enemies with the average
+  damage and damage types of the game's own units.
+- Each item is put on all 170 units of level 2 and 3. The score is 100 × ln(value after / before),
+  averaged over the best quarter of the units that can use it: a mage's item is scored on mages. A unit
+  weaker than typical is measured against a typical one, so doubling a tiny attack isn't worth much.
+- **Auras** use their real strength (−10% and −40% enemy damage used to cost the same) and count for
+  1.3 allies or 1.5 enemies next to the unit. Leadership is averaged over allies of level 1 to 4.
+- **Judgment calls**, because a fight simulation can't see them: moves (6 each), hiding, skirmisher,
+  teleport, gold, XP, plague, one-time healing. They are tables at the top of the script, and so are
+  the estimates for specials that need a set-up (backstab counts ×1.5, not ×2).
+- **Books** count 40% of what their first three advancements give, on units at their last level: they
+  do nothing before that and cost an advancement each. Set bonuses count 25%.
+- **Potions** are scored like equipment: permanent and using no slot, but only one unit ever has them.
+- `SCALE` keeps the median equipment item near 22.5 points, where the old scores had it, so the
+  prices and drop targets in `lua/wc3/config.lua` keep their meaning.
 
-Anchors (accepted at review):
+The first scorer (`tools/item_audit.py`, in git before 2026-12-29) had a fixed cost per effect. It
+ignored the strength of most auras, charged weapons half although they now reach every attack of their
+range, overrated flat resistances, and left potions out.
 
-| Effect | Points |
-|---|---|
-| +1 move | 6 |
-| +10% damage, all attacks / one weapon item's attack | 10 / 5 |
-| +1 strike, all attacks | 15 |
-| 10% dodge | 12 |
-| +10% resistance to one type | 2 |
-| +10 max HP | 6 |
-| Regenerates / leadership / marksman | 15 / 10 / 10 |
-| Poison, slow | 8 |
+Items above 60 points are never carried by enemies (`config.enemy_item_max_points`).
 
-Medians (NORMAL difficulty): LotI weapon-class items 33, other LotI items 18, WC2/WC3
-artifacts 12, all equipment 22.5.
-
-### Over the cap (60): changes to make when porting
+### Toned down when ported (first review; points from the first scorer)
 
 | Item | Points | Change | After |
 |---|---|---|---|
@@ -63,13 +53,6 @@ artifacts 12, all equipment 22.5.
 | Lilith's Other Old Precious | 62 | damage +40% → +30% | 57 |
 | Gloombringer | 62 | damage +50% → +40% | 57 |
 | Dagger of Sicarii | 60.5 | damage +20% → +15% | 58 |
-
-### Weakest
-
-Five items score 0 or less even on their best profile (Jester's Bells was the sixth at −14; 0.28.0
-dropped its −20% resistances and added skirmisher, now 10 + 10 = 20): The Unraveller −7, The Touch of God −6 (two
-copies), Jawbreaker 0, the Humongously Enormous Megaspear 0. They stay (decision 18) and get
-low drop weights.
 
 ## Findings
 

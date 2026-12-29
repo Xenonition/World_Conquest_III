@@ -2,20 +2,23 @@
 -- Melting a stash item destroys it and forges one random item worth at most its points minus
 -- config.blacksmith_point_loss, up to config.blacksmith_melts_per_map times per map. An item
 -- with nothing cheaper to forge can't be melted. Points stay hidden.
+-- Scrapping destroys any stash item for config.blacksmith_scrap_pct % of its shop price, and
+-- uses no melt.
 --
--- Same loop as the unit items dialog: the dialog returns one melt, the handler applies it in
+-- Same loop as the unit items dialog: the dialog returns one melt or scrap, the handler applies it in
 -- synced code (the forge roll is mathx.random there, so every client rolls the same), and the
--- dialog reopens showing what was forged.
+-- dialog reopens with the forged item on top of the list and selected, ready to melt again.
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
 local ui = wesnoth.dofile("./common.lua")
 local byte_order = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua")
 
 local M = {}
-local items, config -- set by bind
+local items, config, price -- set by bind
 
-function M.bind(items_mod, config_mod)
-	items, config = items_mod, config_mod
+-- price_of(item): its shop price before discounts
+function M.bind(items_mod, config_mod, price_of)
+	items, config, price = items_mod, config_mod, price_of
 	return M
 end
 
@@ -39,69 +42,94 @@ function M.meltable(item)
 	return items.kind(item) ~= "book" and #M.candidates(item) > 0
 end
 
--- Local: shows the dialog, returns { item = id } to melt or {} to close.
--- last: id of the item forged by the previous melt, shown on the right until another is selected.
-function M.choose(side_num, last)
-	local left = wesnoth.sides[side_num].variables.wc3_melts_left or 0
-	local rows, refused = {}, {}
-	for _i, id in ipairs(items.stash(side_num)) do
+function M.scrap_value(item)
+	return math.max(1, price(item) * config.blacksmith_scrap_pct // 100)
+end
+
+-- A click this soon (ms) after a melt or scrap reopened the dialog is the end of a double click, not a
+-- choice to destroy the newly selected item too.
+local DOUBLE_CLICK = 400
+
+-- The rows of the list: the item just forged, then what can be melted, then what can't.
+local function stash_rows(side_num, last)
+	local first, can, cannot = {}, {}, {}
+	local ids = items.stash(side_num)
+	local forged_at
+	for i, id in ipairs(ids) do if id == last then forged_at = i end end -- items.give adds at the end
+	for i, id in ipairs(ids) do
 		local it = items.get(id)
-		if it and M.meltable(it) then rows[#rows + 1] = { id = id, item = it }
-		elseif it then refused[#refused + 1] = tostring(it.name) end
+		if it then
+			local r = { id = id, item = it, meltable = M.meltable(it), forged = i == forged_at }
+			local list = r.forged and first or r.meltable and can or cannot
+			list[#list + 1] = r
+		end
 	end
-	local forged = last and items.get(last)
-	local ctx = { rows = rows, refused = refused }
+	for _i, list in ipairs { can, cannot } do
+		for _j, r in ipairs(list) do first[#first + 1] = r end
+	end
+	return first
+end
+
+-- Local: shows the dialog, returns { item = id } to melt, { item = id, scrap = true, row =, forged = }
+-- to scrap (its row, and whether it is the one just forged), or {} to close. last: id of the item forged by the last melt, if you still have it.
+-- start_row: the row to select, after a scrap (so the next item is ready to scrap).
+function M.choose(side_num, last, start_row)
+	local left = wesnoth.sides[side_num].variables.wc3_melts_left or 0
+	local rows = stash_rows(side_num, last)
+	local ctx = { rows = rows }
+
+	local function note(r)
+		if items.kind(r.item) == "book" then return ui.color(ui.RED, _ "Potions and books can't be melted.") end
+		if not r.meltable then return ui.color(ui.RED, _ "Too weak to melt: there is nothing weaker to make from it.") end
+		if left <= 0 then return ui.color(ui.RED, _ "No melts left on this map.") end
+		return tostring(_ "Melting destroys this item and gives you one random weaker weapon or gear.")
+	end
 
 	local function preshow(dialog)
 		dialog.title.label = _ "Blacksmith"
 		dialog.uses.label = ui.color(left > 0 and ui.GOLD or ui.RED, ui.bold(string.format(
 			tostring(_ "%d of %d melts left on this map"), left, config.blacksmith_melts_per_map)))
+		dialog.gold_label.label = string.format(tostring(_ "%d gold"), wesnoth.sides[side_num].gold)
 		dialog.stash_header.label = ui.color(ui.GOLD, ui.bold(_ "Your stash"))
-		dialog.melt_header.label = ui.color(ui.GOLD, ui.bold(_ "You destroy"))
-		dialog.unmeltable.label = #refused > 0 and ui.small(ui.color(ui.MUTED,
-			string.format(tostring(_ "Can't be melted (too weak, or used once): %s"), table.concat(refused, ", ")))) or ""
+		dialog.stash_note.label = ui.small(ui.color(ui.MUTED, _ "To melt or scrap an item a unit wears, unequip it first."))
 
-		local function item_pane(name, item)
-			dialog[name .. "_icon"].label = item and (item.image or "items/chest.png") or ""
-			dialog[name .. "_name"].label = item and (ui.bold(item.name) .. "\n" .. ui.color(ui.MUTED, items.kind_label(item))) or ""
-			dialog[name .. "_card"].label = item and items.card(item, nil, true) or ""
-		end
-
-		local function update(show_forged)
+		local function update()
 			local r = rows[dialog.melt_list.selected_index or 0]
-			item_pane("melt", r and r.item)
-			if not r then dialog.melt_card.label = ui.color(ui.MUTED, _ "Nothing in your stash can be melted.") end
-			ctx.can_melt = r ~= nil and left > 0
+			ctx.selected = r
+			ctx.can_melt = r ~= nil and r.meltable and left > 0
 			dialog.melt_btn.enabled = ctx.can_melt
-			dialog.melt_btn.label = r and string.format(tostring(_ "Melt %s"), tostring(r.item.name)) or _ "Melt"
-			ctx.shows_forged = show_forged and forged ~= nil
-			if ctx.shows_forged then
-				dialog.get_header.label = ui.color(ui.GREEN, ui.bold(_ "You got this, it is in your stash"))
-				item_pane("get", forged)
-			else
-				dialog.get_header.label = ui.color(ui.GOLD, ui.bold(_ "You get"))
-				item_pane("get", nil)
-				dialog.get_name.label = r and ui.bold(_ "One random weaker item") or ""
-				dialog.get_card.label = r and tostring(_ "A weapon or gear, never a potion or book. It goes to your stash.") or ""
-			end
+			dialog.scrap_btn.enabled = r ~= nil
+			dialog.scrap_btn.label = r and string.format(tostring(_ "Scrap for %d gold"), M.scrap_value(r.item)) or _ "Scrap"
+			dialog.item_header.label = r and r.forged and ui.color(ui.GREEN, ui.bold(_ "Just forged, now in your stash"))
+				or ui.color(ui.GOLD, ui.bold(_ "Selected item"))
+			dialog.item_icon.label = r and (r.item.image or "items/chest.png") or ""
+			dialog.item_name.label = r and (ui.bold(r.item.name) .. "\n" .. ui.color(ui.MUTED, items.kind_label(r.item))) or ""
+			dialog.item_card.label = r and items.card(r.item, nil, true) or ui.color(ui.MUTED, _ "Your stash is empty.")
+			dialog.melt_note.label = r and note(r) or ""
 		end
 
 		ui.fill_list(dialog.melt_list, rows, function(row, r)
-			row.melt_icon.label = ui.icon(r.item.image)
-			row.melt_text.label = ui.bold(r.item.name) .. "\n" .. ui.small(ui.color(ui.MUTED, items.kind_label(r.item)))
+			row.melt_icon.label = ui.icon(r.item.image) .. (r.meltable and "" or "~GS()")
+			local name, kind = ui.bold(r.item.name), ui.small(ui.color(ui.MUTED, items.kind_label(r.item)))
+			if r.forged then name = ui.color(ui.GREEN, name) elseif not r.meltable then name = ui.color("gray", name) end
+			row.melt_text.label = name .. "\n" .. kind
 		end)
-		if #rows > 0 then dialog.melt_list.selected_index = 1 end
-		dialog.melt_list.on_modified = function() update(false) end
-		update(true)
-		ctx.select = function(i) dialog.melt_list.selected_index = i; update(false) end
+		if #rows > 0 then dialog.melt_list.selected_index = math.max(1, math.min(start_row or 1, #rows)) end
+		dialog.melt_list.on_modified = update
+		update()
+		ctx.select = function(i) dialog.melt_list.selected_index = i; update() end
 	end
 
-	local picked
-	local ret = ui.show("blacksmith", ui.layout("blacksmith_dialog.cfg"), preshow, function(dialog)
-		local r = rows[dialog.melt_list.selected_index or 0]
-		picked = r and r.id
-	end, ctx)
-	if ret == 1 and picked then return { item = picked } end
+	local picked, picked_row, ret, opened
+	repeat
+		opened = wesnoth.ms_since_init()
+		ret = ui.show("blacksmith", ui.layout("blacksmith_dialog.cfg"), preshow, function(dialog)
+			picked_row = dialog.melt_list.selected_index or 0
+			picked = rows[picked_row]
+		end, ctx)
+	until (ret ~= 1 and ret ~= 2) or not (last or start_row) or ui.test_hook or wesnoth.ms_since_init() - opened >= DOUBLE_CLICK
+	if ret == 1 and picked and picked.meltable then return { item = picked.id } end
+	if ret == 2 and picked then return { item = picked.id, scrap = true, row = picked_row, forged = picked.forged } end
 	return {}
 end
 
@@ -118,8 +146,17 @@ function M.melt(side_num, id)
 	return forged
 end
 
-function M.register(items_mod, config_mod, upgrades)
-	M.bind(items_mod, config_mod)
+-- Synced: destroys one copy of id from the side's stash for gold. Returns the gold, or nil.
+function M.scrap(side_num, id)
+	local item = items.get(id)
+	if not item or not items.take(side_num, id) then return nil end
+	local gold = M.scrap_value(item)
+	wesnoth.sides[side_num].gold = wesnoth.sides[side_num].gold + gold
+	return gold
+end
+
+function M.register(items_mod, config_mod, upgrades, price_of)
+	M.bind(items_mod, config_mod, price_of)
 	wc2_utils.menu_item {
 		id = "3_WC3_Blacksmith",
 		description = _ "Blacksmith...",
@@ -131,13 +168,19 @@ function M.register(items_mod, config_mod, upgrades)
 		end,
 		handler = function()
 			local side_num = wesnoth.current.side
-			local last
-			for _i = 1, 50 do
+			local last, row
+			for _i = 1, 200 do
 				local res = wesnoth.sync.evaluate_single(_ "Blacksmith", function()
-					return M.choose(side_num, last)
+					return M.choose(side_num, last, row)
 				end, function() return {} end, side_num)
 				if not res.item then break end
-				last = M.melt(side_num, res.item)
+				if res.scrap then
+					M.scrap(side_num, res.item)
+					row = res.row
+					if res.forged then last = nil end
+				else
+					last, row = M.melt(side_num, res.item), nil
+				end
 			end
 		end,
 	}

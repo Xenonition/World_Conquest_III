@@ -127,9 +127,10 @@ function previews.shop_upgrades() shop("upgrades") end
 
 -- just after a melt
 function previews.blacksmith()
-	for _, id in ipairs { "deathwhirl", "leather_armour", "lucky_farmers_amulet", "axe_of_perun" } do wc3.items.give(1, id) end
+	for _, id in ipairs { "deathwhirl", "leather_armour", "lucky_farmers_amulet", "axe_of_perun", "the_unraveller", "potion_of_authority", "leather_armour" } do wc3.items.give(1, id) end
 	wesnoth.sides[1].variables.wc3_melts_left = 2
-	wesnoth.dofile(ROOT .. "wc3/ui/blacksmith.lua").bind(wc3.items, wc3.config).choose(1, "leather_armour")
+	wesnoth.dofile(ROOT .. "wc3/ui/blacksmith.lua").bind(wc3.items, wc3.config,
+		function(it) return math.max(5, 20 + math.floor(2 * tonumber(it.points) + 0.5)) end).choose(1, "leather_armour")
 end
 
 function previews.unit_finder()

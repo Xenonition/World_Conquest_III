@@ -726,8 +726,8 @@ function catalogue.mechanics_pages(src)
 			tostring(_ "<b>% bonuses</b> on one attack multiply, in equip order."),
 		}, "\n\n") },
 		{ title = _ "Blacksmith", text = string.format(tostring(
-			_ "Bought once in the shop. A blacksmith hex sits next to your keep on every map: right-click it to melt a stash item into a random lower-quality one. %d melts per map; lowest-quality items can't be melted."),
-			config.blacksmith_melts_per_map or 4) },
+			_ "Bought once in the shop. A blacksmith hex sits next to your keep on every map: right-click it to melt a stash item into a random lower-quality one. %d melts per map; potions, books and the lowest-quality items can't be melted. Any stash item can be scrapped for %d%% of its shop price, as often as you like."),
+			config.blacksmith_melts_per_map or 4, config.blacksmith_scrap_pct or 25) },
 	}
 end
 

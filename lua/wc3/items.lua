@@ -782,7 +782,8 @@ end
 function items.init()
 	local unit_items = wesnoth.dofile("./ui/unit_items.lua")
 	unit_items.register(items)
-	wesnoth.dofile("./ui/blacksmith.lua").register(items, wc3.config, wc3.upgrades)
+	wesnoth.dofile("./ui/blacksmith.lua").register(items, wc3.config, wc3.upgrades,
+		function(item) return wc3.item_drops.price(item) end)
 end
 
 return items

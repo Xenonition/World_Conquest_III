@@ -3,7 +3,7 @@
     python tools/item_port.py
 
 Reads loti/utils/item_list.cfg (the source, so macros and translatable strings survive) and
-docs/item-audit/items.csv (points), writes resources/data/wc3_items.cfg. Deterministic: the
+docs/item-audit/points.csv (points by item id, from tools/item_score.py), writes resources/data/wc3_items.cfg. Deterministic: the
 same input gives the same file, so diffs show real changes.
 
 Translation rules (ADR 0002 decisions 8, 14, 15, 17, 19):
@@ -26,7 +26,7 @@ Translation rules (ADR 0002 decisions 8, 14, 15, 17, 19):
 - drop_weight: LotI's largest drop weight; crafted word items get 1. Items with 0 (LotI's
   scripted rewards) are never offered by the shop, drops or the blacksmith.
 - Duplicate names are merged into one item (the copy with drop weights wins).
-- The nine items over the 60-point cap get the changes listed in docs/item-audit/README.md.
+- The nine items toned down at the first review get the changes listed in docs/item-audit/README.md.
 """
 import csv
 import os
@@ -36,7 +36,7 @@ import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "loti", "utils", "item_list.cfg")
-AUDIT = os.path.join(ROOT, "docs", "item-audit", "items.csv")
+POINTS = os.path.join(ROOT, "docs", "item-audit", "points.csv")
 OUT = os.path.join(ROOT, "resources", "data", "wc3_items.cfg")
 ARTIFACTS = os.path.join(ROOT, "resources", "data", "artifacts.cfg")
 # WC2 pickup animations: nothing to animate once items go to the stash
@@ -56,19 +56,19 @@ IGNORED = GEM_KEYS | {"number", "sort", "image", "name", "flavour", "description
                       "gold_quantity", "armour", "sound", "sound_male", "sound_female",
                       "description", "info", "not_available", "delayed_variable_substitution"} | set(DROP_KEYS)
 
-# The nine items over the cap (docs/item-audit/README.md): LotI number -> (changes, points after)
+# Items toned down when ported (docs/item-audit/README.md): LotI number -> changes
 OVERRIDES = {
-    600: ({"drop_macros": ["WEAPON_SPECIAL_BERSERK", "ABILITY_BERSERK_LEADERSHIP_LOTI",
+    600: {"drop_macros": ["WEAPON_SPECIAL_BERSERK", "ABILITY_BERSERK_LEADERSHIP_LOTI",
                            "ABILITY_CHARGE_LEADERSHIP_LOTI", "ABILITY_WRATH_LOTI"],
-           "drop_keys": ["defence", "dodge"]}, 55),
-    811: ({"drop_macros": ["ABILITY_TOXIC_AURA_LOTI"]}, 58.4),
-    557: ({"set": {"damage_plus": "5"}}, 55.2),
-    376: ({"set": {"damage_plus": "4"}}, 60),
-    182: ({"replace_macros": {"ABILITY_CURES": "ABILITY_UNPOISON"}}, 53.5),
-    560: ({"set": {"damage": "10"}}, 59),
-    611: ({"set": {"damage": "30"}}, 57),
-    583: ({"set": {"damage": "40"}}, 57),
-    52: ({"set": {"damage": "15"}}, 58),
+           "drop_keys": ["defence", "dodge"]},
+    811: {"drop_macros": ["ABILITY_TOXIC_AURA_LOTI"]},
+    557: {"set": {"damage_plus": "5"}},
+    376: {"set": {"damage_plus": "4"}},
+    182: {"replace_macros": {"ABILITY_CURES": "ABILITY_UNPOISON"}},
+    560: {"set": {"damage": "10"}},
+    611: {"set": {"damage": "30"}},
+    583: {"set": {"damage": "40"}},
+    52: {"set": {"damage": "15"}},
 }
 
 LOTI_KEYS = {"damage", "damage_plus", "melee_damage", "ranged_damage", "melee_damage_plus",
@@ -446,6 +446,12 @@ def slug(name):
     return "_".join(s.split("_")[:6])  # one joke name is 30 words long
 
 
+def read_points():
+    """Points by item id. A new item has 0 until tools/item_score.py has seen it in the game."""
+    with open(POINTS, encoding="utf-8") as f:
+        return {r["id"]: float(r["points"]) for r in csv.DictReader(f)}
+
+
 def main():
     with open(SRC, encoding="utf-8") as f:
         text = f.read()
@@ -453,11 +459,7 @@ def main():
     root = parse(resolve_lines(body))
     objs = children(root, "object")
 
-    points = {}
-    with open(AUDIT, encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r["source"] == "loti":
-                points[int(r["id"])] = float(r["points"])
+    points = read_points()
 
     # pick one object per name (decision: merge duplicates)
     by_name = {}
@@ -498,7 +500,7 @@ def main():
         a = attrs(o)
         number = int(clean(a["number"]))
         sort = clean(a.get("sort", ""))
-        ov, pts = OVERRIDES.get(number, ({}, points.get(number)))
+        ov = OVERRIDES.get(number, {})
         apply_overrides(o, ov)
         weapon = sort in MELEE or sort in RANGED or sort == "weaponword"
         kind = "book" if sort in BOOK_SORTS else ("weapon" if weapon else "gear")
@@ -507,7 +509,7 @@ def main():
             weight = 1  # crafted in LotI; regular finds in WC3 (decision 19)
         lines = ["\t[item]", "\t\tid=" + iid, "\t\tname=" + tstr(a["name"]),
                  "\t\timage=" + clean(a.get("image", "items/bones.png")),
-                 "\t\tpoints=" + (fmt(pts) if pts is not None else "0"), "\t\tkind=" + kind]
+                 "\t\tpoints=" + fmt(points.get(iid, 0)), "\t\tkind=" + kind]
         if weapon:
             lines.append("\t\tattune=" + ("melee" if sort in MELEE else "ranged" if sort in RANGED else "any"))
         lines += ["\t\tloti_number=" + ",".join(str(n) for n in numbers), "\t\tloti_sort=" + sort,
@@ -545,6 +547,9 @@ def main():
     out += port_artifacts(used, stats)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
+    ids = set(re.findall(r"^\t\tid=(\S+)$", "\n".join(out), re.M))
+    for iid in sorted(ids - set(points)):
+        print("no score yet (0 points): %s. Run tools/item_score.py, then this again" % iid)
     print("wrote", os.path.relpath(OUT, ROOT), stats, "from", len(objs), "LotI objects")
 
 
@@ -589,11 +594,7 @@ def port_artifacts(used, stats):
         text = f.read()
     body = text.split("#define WORLD_CONQUEST_TEK_ARTIFACT_DEFINITIONS", 1)[1].split("#enddef", 1)[0]
     arts = children(parse(resolve_lines(body)), "artifact")
-    points = {}
-    with open(AUDIT, encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r["source"] == "wc2":
-                points[r["name"]] = float(r["points"])
+    points = read_points()
     out = ["", "#textdomain wesnoth-wc", "",
            "# WC2/WC3 artifacts, from resources/data/artifacts.cfg (same generator).",
            "#define WC3_ARTIFACT_ITEM_DEFINITIONS"]
@@ -608,7 +609,7 @@ def port_artifacts(used, stats):
             sys.exit("artifact id collides with a LotI item: " + iid)
         used[iid] = nm
         lines = ["\t[item]", "\t\tid=" + iid, "\t\tname=" + tstr(a["name"]), "\t\timage=" + clean(a["icon"]),
-                 "\t\tpoints=" + fmt(points.get(nm, 0)), "\t\tkind=" + ("book" if iid in CONSUMABLE_ARTIFACTS else "gear"),
+                 "\t\tpoints=" + fmt(points.get(iid, 0)), "\t\tkind=" + ("book" if iid in CONSUMABLE_ARTIFACTS else "gear"),
                  "\t\twc2_artifact=%d" % index,
                  "\t\tloti_sort=artifact", "\t\tdrop_weight=1"]
         if "info" in a:

@@ -295,7 +295,7 @@ the stash. Also 3 trainings (`shop_training_slots`; 40 + 8/scenario) and 6 heroe
 | Reinforcements | 70 | +1 free random recruit next to your leader on turn 1 |
 | Barracks | 120 | Castle hex that spawns a free recruit every 4 turns |
 | Training Ground | 90 | Castle hex; non-leaders ending a turn there gain 4 XP |
-| Blacksmith | 100, once | Castle hex next to the keep each map; right-click it to melt stash items (below) |
+| Blacksmith | 100, once | Castle hex next to the keep each map; right-click it to melt or scrap stash items (below) |
 
 Upgrades are always shown (not randomized) so players can plan multi-map strategies.
 Fortification locations are mirrored into side variables so they survive save/load.
@@ -631,10 +631,15 @@ So far:
   (evaluate_single; the AI fallback takes it) and yes goes to that player's stash. Right-
   click shows the card. At victory (priority 10) the rest goes to the owner's stash, or the
   first player with a leader. LotI's gem drops are gone with gems.
+- **Item points** (hidden; `docs/item-audit/README.md`): how much an item adds to the fighting value of
+  a unit it suits, from `tools/item_score.py`, which reads the items and units out of the game and
+  simulates one on the other. They set the price, how often an item is rolled, which items enemies may
+  carry and what the blacksmith can forge. Run it, then `tools/item_port.py`, after changing any
+  item's effects: points are not typed by hand.
 - **Rolls scale with the campaign** (`drops.weight`, 0.22.1): an item's weight is
   `drop_weight × 1000 / (1 + ((points − target) / spread)²)`, whole numbers, minimum 1,
   with `config.item_points_target` by scenario (10, 18, 26, 34, 42) and
-  `config.item_points_spread` (12). In tests the average rolled item is 16 points in
+  `config.item_points_spread` (12). In tests the average rolled item is 15 points in
   scenario 1 and 30 in scenario 5. Used by enemy items (still under their point cap) and by
   **quest rewards** (`drops.reward`): Guarded Hoards, caravans and bonus points roll from
   every item, consumables included, into the finder's stash. They used to give only WC2
@@ -676,9 +681,15 @@ So far:
 - **Blacksmith** (`lua/wc3/ui/blacksmith.lua`, ADR 0002 decision 21): right-click your
   blacksmith hex, "Blacksmith...". Melting destroys a stash item and forges a random item
   worth at most its points − `config.blacksmith_point_loss` (5), rolled in synced code from
-  the catalogue sorted by id; books never melt or come out. Items that
-  can't be melted are named under the list. After a melt the right side shows the new item's full card
-  until another item is selected; the dialog says the new item is weaker, never by how much. `config.blacksmith_melts_per_map` (4) melts per player per
+  the catalogue sorted by id; books never melt or come out. The whole stash is on the left and
+  the selected item on the right, with what melting it does. What can't be melted (potions and
+  books, and items with nothing 5 points cheaper to forge) is grey at the bottom and says why
+  when selected. After a melt the dialog reopens with the forged item on top and selected, so it
+  can be melted again; a click within 0.4 s of reopening is ignored, or a double click would
+  melt it too. The dialog says the new item is weaker, never by how much. "Scrap" destroys any stash item,
+  potions and books included, for `config.blacksmith_scrap_pct` (25) % of its shop price before
+  discounts, without using a melt; melting only ever swaps an item for a worse one, so this is what
+  clears unwanted items. `config.blacksmith_melts_per_map` (4) melts per player per
   map, counted in side variable `wc3_melts_left` (reset when the castle hexes are placed). The
   hex position is kept in `wc3_forts_blacksmith` for save/load.
 - **Item popups** (`lua/wc3/ui/item_popup.lua`): the item with Leave it here /
@@ -819,7 +830,7 @@ dialogs record what tests need in `ctx`. A listbox row must be a `toggle_panel`:
 | `resources/data/` | Artifacts, training, trait data |
 | `era/factions/` | Faction definitions |
 | `gui/` | Shop, gacha, merc and help dialogs |
-| `tools/` | Dev scripts (not loaded by the game): `retag_saves.py`, `run_tests.py`, `item_audit.py`, `wml_plain.py` |
+| `tools/` | Dev scripts (not loaded by the game): `retag_saves.py`, `run_tests.py`, `item_score.py` (item points, `docs/item-audit/`), `item_port.py` (builds `wc3_items.cfg`), `preview_ui.py` |
 | `tests/` | Unit-test scenarios, loaded only in test mode |
 
 `lua/wc3/placement.lua` is the one place that decides where things appear next to a

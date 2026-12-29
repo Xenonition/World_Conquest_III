@@ -95,6 +95,9 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
 17. **Cap at 60 points.** The nine items above it are toned down when ported, with the
     changes listed in the audit README. Reason: points drive the blacksmith reroll and
     adaptive difficulty, so outliers distort both.
+    *Updated 2026-12-29:* items are now scored by simulation (`tools/item_score.py`, audit README)
+    instead of the fixed costs of 16. The nine items keep their changes; items the new scorer puts
+    above 60 (the highest is 79) keep their effects, cost more, and are never carried by enemies.
 18. **Every item is kept** for the first build; drop weights control what appears. Removing
     items is cheap later, and play shows which ones confuse players.
 19. **Non-equipment items:**
@@ -130,7 +133,9 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
     unmeltable, shown greyed as "too low quality to melt", when no other item is worth that
     little, so a melt never comes up empty. The blacksmith is one extra castle hex next to the
     keep each map, placed like the Barracks. Points stay hidden, but players are told that
-    melting lowers quality.
+    melting lowers quality. Update (2026-12-29): the forged item is selected for the next melt,
+    and everything unmeltable, books included, is listed grey with its reason. Any stash
+    item can also be scrapped for 25% of its shop price, without using a melt (William).
 22. **UIs keep Wesnoth's standard look.** (2026-12-27.) The mockups
     (https://claude.ai/artifact/VPKgNxWYKMTCHS7EDTLz7J) fix each dialog's shape and flow; GUI2's
     default widget skins stay, with colour only in text.

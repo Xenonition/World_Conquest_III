@@ -70,29 +70,30 @@ def unit_finder():
 
 
 def blacksmith():
-    stash = listbox("melt_list", "melt_panel", cell(image("melt_icon", "m_icon")), cell(label("melt_text", wrap=24), grow=1))
-    height = "min(400, screen_height - 280)"
-    width = "min(360, (screen_width - 420) / 2)"
-
-    def pane(name, *below):
-        return panel(grid(
-            row(cell(label(name + "_header"))),
-            row(cell(grid(row(cell(grid(row(cell(image(name + "_icon"), size=0), cell(spacer(1, 72), size=0)))),
-                              fill(at_least(label(name + "_name", wrap=24), "min(230, screen_width / 6)")))))),
-            row(cell(size_lock(scroll(name + "_card"), width, height + (" - 170" if below else " - 138")))), *below))
-
+    stash = listbox("melt_list", "melt_panel", cell(image("melt_icon", "m_icon")), cell(label("melt_text", wrap=30), grow=1))
+    height = "min(460, screen_height - 260)"
+    width = "min(560, screen_width - 460)"
+    # The card and the note have fixed sizes, so the Melt button stays put from one melt to the next
+    selected = panel(grid(
+        row(cell(label("item_header"))),
+        row(cell(grid(row(cell(grid(row(cell(image("item_icon"), size=0), cell(spacer(1, 72), size=0)))),
+                          fill(at_least(label("item_name", wrap=44), "min(420, screen_width / 3)")))))),
+        row(cell(size_lock(scroll("item_card"), width, height + " - 190"))),
+        row(cell(size_lock(scroll("melt_note"), width, "52"))),
+        row(fill(grid(row(fill(button("melt_btn", "Melt", 1)), fill(button("scrap_btn", "Scrap", 2)))))),
+    ))
     body = grid(
-        row(fill(grid(row(cell(label("title", "title"), grow=1), cell(label("uses"), align="right"))))),
+        row(fill(grid(row(cell(label("title", "title"), grow=1), cell(label("uses"), align="right"),
+                          cell(at_least(label("gold_label", "gold"), 100), align="right"))))),
         row(cell(grid(row(
             cell(grid(row(cell(label("stash_header"))),
-                      row(cell(size_lock(stash, "min(300, screen_width / 4)", height + " - 70"))),
-                      row(cell(label("unmeltable", wrap=38)))), top=True),
-            cell(pane("melt"), top=True),
-            cell(pane("get", row(fill(button("melt_btn", "Melt", 1)))), top=True))))),
+                      row(cell(size_lock(stash, "min(360, screen_width / 3)", height + " - 50"))),
+                      row(cell(label("stash_note", wrap=44)))), top=True),
+            cell(selected, top=True))))),
         row(cell(button("cancel", "Close"), align="right")),
     )
     return "blacksmith_dialog.cfg", dialog(
-        "Blacksmith (lua/wc3/ui/blacksmith.lua): the stash, the item you destroy, what you get for it.",
+        "Blacksmith (lua/wc3/ui/blacksmith.lua): the stash, and the selected item with what melting it does.",
         body, linked_groups=("m_icon",), width=1240, height=720)
 
 

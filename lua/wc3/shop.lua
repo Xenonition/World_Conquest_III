@@ -139,8 +139,8 @@ function shop.build_upgrade_list(side_num)
 		  detail = string.format(tostring(_ "Places a special castle hex that automatically spawns a random recruit every %d turns. The hex must be empty for the spawn to occur."), config.barracks_spawn_interval) },
 		{ id = "training_ground", name = _ "Training Ground", desc = string.format(tostring(_ "Castle hex: units gain +%d XP per turn"), config.training_ground_xp_per_turn), icon = "icons/potion_red_small.png",
 		  detail = string.format(tostring(_ "Places a special castle hex. Any non-leader unit ending their turn on it gains %d XP. Units that reach max XP will advance automatically."), config.training_ground_xp_per_turn) },
-		{ id = "blacksmith", name = _ "Blacksmith", desc = _ "Melt items into new ones (buy once)", icon = "items/anvil.png",
-		  detail = string.format(tostring(_ "Places a blacksmith hex next to your keep on every map. Right-click it to melt an item from your stash: it is destroyed and a random item of lower quality is forged from it. Up to %d melts per map."), config.blacksmith_melts_per_map) },
+		{ id = "blacksmith", name = _ "Blacksmith", desc = _ "Melt items into new ones or scrap them for gold (buy once)", icon = "items/anvil.png",
+		  detail = string.format(tostring(_ "Places a blacksmith hex next to your keep on every map. Right-click it to melt an item from your stash: it is destroyed and a random item of lower quality is forged from it. Up to %d melts per map. You can also scrap any stash item for %d%% of its shop price."), config.blacksmith_melts_per_map, config.blacksmith_scrap_pct) },
 	}
 	for _, def in ipairs(defs) do
 		table.insert(items, {

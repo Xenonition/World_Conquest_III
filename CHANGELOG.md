@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- All 479 items have new hidden point values, which set their price, how often they appear, which
+  ones enemies carry and what the blacksmith forges. No item's effects changed. Each item is now
+  tried out on the game's own units, where the old values were fixed costs that ignored how strong
+  an effect really is. Prices on average stay the same, but many items move:
+  - Consumables were barely scored before. Potion of Authority costs 133 gold (was 56) and is rare on
+    early maps; Spirits of a Madman's Alacrity, Potion of Speed and Potion of the Northern Winds
+    cost more too, Potion of Mundanity less. Books are priced by what they teach, not all the same.
+  - Weapons that burn, poison, drain or add strikes, and auras that weaken enemies, cost more.
+    Staffs, bows and crossbows that only add damage cost less.
+
+- Blacksmith: only your stash and the selected item now. After a melt the new item is on top of the
+  list and already selected, so you can melt it again right away. Items that can't be melted are
+  listed in grey and say why when you select them.
+- Blacksmith: new "Scrap" button turns any item in your stash, potions and books included, into gold:
+  a quarter of its shop price. It doesn't use up a melt.
+
 ## 0.28.0 — 2026-12-29
 
 - Shop: rebuilt, with 6 items, 6 heroes and 3 trainings on offer (was 5, 2 and 2). Heroes show

@@ -115,6 +115,8 @@ config.upgrade_max = { blacksmith = 1 }
 -- points minus this; each player melts at most this many items per map
 config.blacksmith_point_loss = 5
 config.blacksmith_melts_per_map = 4
+-- Scrapping a stash item there pays this % of its shop price
+config.blacksmith_scrap_pct = 25
 config.upgrade_price_escalation = 1.6
 -- Quartermaster: each purchase cuts the side's recall cost (WC2: unit cost + 3, max 20) by this much
 config.quartermaster_recall_discount = 3
