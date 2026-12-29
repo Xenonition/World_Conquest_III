@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.29.0 — 2026-12-29
 
 - All 479 items have new hidden point values, which set their price, how often they appear, which
   ones enemies carry and what the blacksmith forges. No item's effects changed. Each item is now
