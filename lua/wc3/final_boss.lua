@@ -119,6 +119,7 @@ local function spawn_boss()
 	end
 
 	wesnoth.sides[boss_side_num].hidden = false
+	wc3.boss_ai.apply(boss_side_num)
 
 	local army = {}
 	for _i, id in ipairs(types) do

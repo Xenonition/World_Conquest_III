@@ -223,6 +223,7 @@ for _, name in ipairs { "config", "items", "unit_pool", "item_drops", "target_va
 end
 wc3.item_drops.init(wc3.items, wc3.config)
 wc3.boss_landing = landing
+wc3.boss_ai = wesnoth.dofile(ROOT .. "wc3/boss_ai.lua")
 guard(site_checks)
 
 wesnoth.game_events.add_repeating("side 1 turn refresh", function()

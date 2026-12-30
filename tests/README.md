@@ -7,6 +7,8 @@ Headless unit tests: each `.cfg` here defines a `[test]` scenario (the engine's
 python tools/run_tests.py [--userdata-dir DIR] [test_id ...]
 ```
 
+`--ai` adds the four tests that play real AI turns (`AI_TESTS`): only needed after a change to the AI or to what it reads.
+
 The runner starts `wesnoth -u <id>` for each test, reports pass/fail from the exit code, and
 prints the test's own log (a global variable in `userdata/persist/wc3_test.cfg`). Test mode
 also replays the game afterwards, so a test that passes has also replayed cleanly.
@@ -36,6 +38,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
 | `wc3_leader_keep` | Real AI turns: an enemy leader stays on its keep although a kill is in reach (and leaves without the rule), attacks what is next to it, walks back when away; the commander stays near the keep, attacks what comes close, walks back, and takes over on the keep when the leader dies |
+| `wc3_boss_ai` | Real AI turns: the final boss marches with its army (and stays behind without the rules), ignores a bait away from it, attacks enemies close to the army or to itself, and goes for the player's leader when the army is nearly gone |
 | `wc3_target_value` | Values of items, books, buffs, leaders and the caps; setting one changes nothing else on the unit; real AI turns: a geared hero and a leader are attacked before a plain unit, an armoured one isn't; the boss army counts items and buffs |
 | `wc3_free_units` | Reinforcements and Barracks units come from the recruit list and get the side's training |
 | `wc3_knockback` | A real knockback attack: a survivor is knocked one hex back, a killed unit dies where it stood and no unit is left at 0 HP or less |
@@ -61,11 +64,15 @@ folders, so real saves, settings and the installed mod are not touched.
 python tools/play_test.py --map 5 --boss lich                  # a window to play in, from the newest save
 python tools/play_test.py --map 5 --boss-now --check           # hidden, nobody plays: fails on Lua errors
 python tools/play_test.py --map 5 --check --turns 0 --runs 40  # how often does making the map crash?
+python tools/play_test.py --map 5 --boss-now --check --fight --turns 8 --boss all   # the AI plays both sides, once per boss
 ```
 
 `--save` picks another save. On map 5 the right-click menu has "TEST: kill every enemy leader", which brings the
 boss after End Turn. `--check` finds what the unit tests can't: they run on small fixed maps with few of the
 real scenario's events. Run it after changing map generation, scenario events or the boss.
+Each boss turn prints where it is, its HP, how many of its units are near and how far the players are.
+`--mod DIR` runs another checkout (master, to compare). The AI plays a player badly: use `--fight` to see that things
+work, not to judge difficulty. That, and how a fight feels, is William's to test in a real game.
 
 ## Looking at a dialog, or at a save
 

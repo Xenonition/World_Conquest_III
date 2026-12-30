@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.34.0 — 2026-12-30
+
+- Items rescored, which changes prices and how often they turn up on each map. Items that slow, poison or burn were
+  priced too low and cost more; items that heal every turn cost less, so they pay off without wounded units
+  next to the healer all the time. Effects are unchanged.
+- The final boss marches with its army. It used to stay at its camp, alone after a few turns and easy to
+  assassinate. It keeps to where most of its army is, attacks only what comes close to the army or to itself, and
+  goes for your nearest leader once the army is nearly gone. A boss that already landed keeps its old behaviour.
+- Fixed the game rarely crashing while it made map 4, for the same reason as map 5 in 0.33.0. Map 4 also gets fewer rivers now.
+
 ## 0.33.0 — 2026-12-29
 
 - The final boss leads a coalition: a random army from every faction, where it used to be only undead, drakes or

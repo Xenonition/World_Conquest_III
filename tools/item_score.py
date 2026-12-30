@@ -14,6 +14,8 @@ How an item is scored
   100 x ln(new / old fighting value), so +10% is about 10 and effects add up instead of compounding.
 - The score is the average over the best quarter of the units that can use it: an item goes to a unit it
   suits, and a mage's item is scored on mages.
+- Effects count in full, with nothing taken off for overkill or healing a unit that is hardly hurt; how often
+  they apply (neighbours, set-ups) is an average. Healing each turn is priced at HEAL_USED of its amount.
 - Auras count through ALLIES adjacent allies or FOES adjacent enemies.
 - What the simulation can't see (moves, hiding, gold...) has a fixed cost in the tables at the end of it.
 - Everything simulated is multiplied by SCALE, set so the median equipment item keeps the 22.5 points it
@@ -40,6 +42,12 @@ SCALE = 0.64
 ALLIES, FOES = 1.3, 1.5   # adjacent units an aura reaches in a typical turn
 MELEE = 0.65              # share of attacks received that are melee
 HEAL_TURNS = 1.25         # turns of healing that count as extra hitpoints
+HEAL_USED = 0.6           # healing each turn (healers, regeneration) is priced at 60% of its full amount: nobody
+                          # keeps wounded units next to a healer every turn, and full use should be a bargain
+POISON, BURN = 8, 16      # hitpoints lost to one turn of poison or incineration: curing it, or a kill before the
+                          # first turn, makes up for the later turns
+OUTLIVES = 0.65           # share of the enemies hit that live to attack on their own turn, still slowed
+FOE_HP_LEFT = 35          # hitpoints an enemy has left when a chance to kill comes up
 TO_HIT = 0.5              # average chance to hit, both ways
 ENEMY_DAMAGE = 27.4       # average best attack of a level 2 unit (damage x strikes)
 STRIKES = 3.2
@@ -71,8 +79,8 @@ ABILITY_POINTS = {
 SPECIAL_POINTS = {
     "plague": 4, "plague(Deathblade)": 6, "plague(Ghost)": 6, "plague(Revenant)": 6, "plague(Soulless)": 6,
     "firststrike": 4, "knockback_loti": 5, "supreme knockback loti": 6, "hit and run loti": 8,
-    "wc2_disengage": 4, "mind_raid_loti": 3, "killjoy_loti": 5, "disintegrate_loti": 5, "sense of purpose loti": 2,
-    "soul annihilation loti": 4, "soul thrash loti": 4, "soul extraction loti": 4, "nosferatu gorge loti": 4,
+    "wc2_disengage": 4, "mind_raid_loti": 3, "killjoy_loti": 5, "sense of purpose loti": 2,
+    "soul extraction loti": 4, "nosferatu gorge loti": 4,
     "raijers saloon loti": 4, "infect_loti": 2, "greater infect loti": 3, "trickery_loti": 4, "doom_loti": 6,
     "arcane_damage": 3, "lord of the flies loti": 0, "shockwave_loti": 6,
     "chaotic loti": 1, "lawful loti": 1, "kamikaze sprint loti": 6,
@@ -102,8 +110,10 @@ FOE_MULT = {
 }
 HIT_MULT = {"magical": (.7, .7), "focused_loti": (.8, .8), "guided_loti": (.9, .9), "marksman": (.6, TO_HIT)}
 # extra damage per fight by a hit that lands, whatever the weapon: poison, burning, impact
-RIDERS = {"poison": 5, "infect_loti": 5, "greater infect loti": 5, "incinerate_loti": 10, "extra damage 5 impact loti": 4,
+RIDERS = {"poison": POISON, "infect_loti": POISON, "greater infect loti": POISON, "incinerate_loti": BURN, "extra damage 5 impact loti": 4,
           "explosive slow loti": 2}
+# chance to kill outright with each hit: (own attack, defending)
+KILL_CHANCE = {"disintegrate_loti": (.02, .02), "soul annihilation loti": (.01, .01), "soul thrash loti": (.01, 0)}
 
 
 def log(x):
@@ -217,14 +227,16 @@ class Unit:
                 seen_sum[s.get("id", "")] += num(s.get("suck")) + num(s.get("devastating_blow"))
             sp_heal += hits * (seen_sum["suck"] + seen_sum["spell_suck"])
             dmg *= mult * (1 + at["pen"].get(at["type"], 0) / 100)
-            total = dmg * hits + hits * seen_sum["devastating_blow"] / 100 * .2 * 35
+            total = dmg * hits + hits * seen_sum["devastating_blow"] / 100 * .2 * FOE_HP_LEFT
+            total += hits * FOE_HP_LEFT * sum(KILL_CHANCE[sid][i] for sid in seen if sid in KILL_CHANCE)
             total += rider * (1 - (1 - hit) ** n)
             for tag, s in at["specials"]:
                 if tag == "drains":
                     sp_heal += total * num(s.get("value"), 50) / 100 * .8  # not from the undead
                 elif s.get("id") == "leeches_loti":
                     sp_heal += total * .1
-            return total, sp_heal, foe
+            slowed = 1 - (1 - hit) ** n if any(tag == "slow" for tag, s in at["specials"]) else 0.0
+            return total, sp_heal, foe, slowed
 
         conv = sum(num(a.get("sub")) for t, a in self.abilities if a.get("id") == "conviction_loti") / 100
         frail = sum(num(a.get("sub")) for t, a in self.abilities if a.get("id") == "frail tide loti") / 100
@@ -233,12 +245,12 @@ class Unit:
         def soften(at, total):
             return total * (1 + banner + (conv if at["type"] in ("fire", "cold", "arcane") else frail))
 
-        best = (0.0, 0.0, 1.0)
+        best = (0.0, 0.0, 1.0, 0.0)
         for at in self.attacks:
-            t, h, f = strike(at, True)
+            t, h, f, sl = strike(at, True)
             t = soften(at, t)
-            if t + h * .5 + (1 - f) * 10 > best[0] + best[1] * .5 + (1 - best[2]) * 10:
-                best = (t, h, f)
+            if t + h * .5 + (1 - f + .5 * OUTLIVES * sl) * 10 > best[0] + best[1] * .5 + (1 - best[2] + .5 * OUTLIVES * best[3]) * 10:
+                best = (t, h, f, sl)
         dealt = best[0] * self.fights
         heal += best[1] * self.fights
         taken["own"] = best[2]
@@ -246,13 +258,15 @@ class Unit:
             back = (0.0, 0.0, 1.0)
             for at in self.attacks:
                 if at["range"] == rng and at["defend"]:
-                    t, h, f = strike(at, False)
+                    t, h, f, sl = strike(at, False)
                     t = soften(at, t)
                     if t > back[0]:
                         back = (t, h, f)
             dealt += share * back[0]
             heal += share * back[1]
-            taken[rng] = back[2]
+            # an enemy slowed by our attack deals half damage until its own turn ends (slowing it again adds nothing)
+            slowed = best[3] * OUTLIVES
+            taken[rng] = slowed * min(.5, back[2]) + (1 - slowed) * back[2]
         # damage taken: half while attacking, half while defending
         steadfast = 50 if "steadfast" in ids else 70 if "unyielding_loti" in ids else None
         zeal = "zeal_loti" in ids
@@ -294,9 +308,9 @@ class Unit:
                 dealt += 2 * FOES
                 heal += 2 * FOES
             elif a.get("id") == "dark aura loti":
-                dealt += FOES * 6
+                dealt += FOES * POISON
             elif a.get("id") == "deathaura_loti":
-                dealt += FOES * (num(a.get("damage")) + 5)
+                dealt += FOES * (num(a.get("damage")) + POISON)
             elif a.get("id") == "flaming radiance loti":
                 dealt += FOES * 12
             elif a.get("id") == "wrath_loti":
@@ -306,7 +320,7 @@ class Unit:
             elif a.get("id") == "frostbite_loti":
                 heal -= 24 * (1 - self.res["cold"] / 100)
         regen = max([num(a.get("value")) for t, a in self.abilities if t == "regenerate"] or [0])
-        heal += regen
+        heal += regen * HEAL_USED
         if any(a.get("id") == "wc3_bloodprice" for at in self.attacks for t, a in at["specials"]):
             heal -= 4
         blow = ENEMY_DAMAGE * self.hit * foe_cut
@@ -356,7 +370,7 @@ def aura_points(tag, a):
     if sid == "drain_leadership_loti":
         return ALLIES * log(1 + .6 * .25 * ENEMY_DAMAGE * .8 * HEAL_TURNS / ALLY_HP)
     if sid == "poison_leadership_loti":
-        return ALLIES * log(1 + .55 * 6 / (ENEMY_DAMAGE * TO_HIT))
+        return ALLIES * log(1 + .55 * POISON / (ENEMY_DAMAGE * TO_HIT))
     if sid == "hate speech loti":
         return ALLIES * log(1 + .55 * .15)
     if sid == "diversion":
@@ -368,10 +382,9 @@ def aura_points(tag, a):
     if sid == "thorns aura loti":
         return ALLIES * log(1 + 4 * STRIKES * TO_HIT * .35 / (ENEMY_DAMAGE * .8))
     if sid == "wc3_lone_mender":
-        return .8 * log(1 + 16 * HEAL_TURNS / ALLY_HP)
+        return HEAL_USED * .8 * log(1 + 16 * HEAL_TURNS / ALLY_HP)
     if tag == "heals" and value > 0:
-        # an ally rarely misses more than about 25 hitpoints
-        return ALLIES * log(1 + min(value, 25) * HEAL_TURNS / ALLY_HP)
+        return HEAL_USED * ALLIES * log(1 + value * HEAL_TURNS / ALLY_HP)
     return 0
 
 
@@ -442,7 +455,7 @@ def apply(u, effects, attune=None):
                     share = 1 if len(hit) == len(u.attacks) else .8
                     if sid in SPECIAL_POINTS:
                         u.points += share * SPECIAL_POINTS[sid]
-                    elif not any(sid in t for t in (SIM_SPECIALS, DAMAGE_MULT, HIT_MULT, FOE_MULT, RIDERS)):
+                    elif not any(sid in t for t in (SIM_SPECIALS, DAMAGE_MULT, HIT_MULT, FOE_MULT, RIDERS, KILL_CHANCE)):
                         UNKNOWN["special " + tag + ":" + sid] += 1
         elif a == "new_ability":
             for ab in kids(n, "abilities"):

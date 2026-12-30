@@ -25,6 +25,15 @@ python tools/item_port.py      # puts the points into resources/data/wc3_items.c
   weaker than typical is measured against a typical one, so doubling a tiny attack isn't worth much.
 - **Auras** use their real strength (−10% and −40% enemy damage used to cost the same) and count for
   1.3 allies or 1.5 enemies next to the unit. Leadership is averaged over allies of level 1 to 4.
+- **Amounts count in full, use counts as average** (2026-12-30). Nothing is taken off for overkill or for
+  healing a unit that is hardly hurt: getting the most out of an item is up to the player. How often an
+  effect applies (neighbours, set-ups) is an average, so clever play beats the price.
+- **Healing each turn** (healers, regeneration, the Mender's Ankh) is priced at 60% of its full amount
+  (`HEAL_USED`), so an item pays off without wounded units next to it every turn. Heals +40 comes out near
+  what players' saves show in use (40 healer turns: 1.75 allies next to a healer, missing 15 HP each).
+  Life drain counts in full: it heals units that are fighting. The old limit of 25 HP per ally is gone.
+- **Slow** also halves the target's attack on its own turn, if it lives that long (`OUTLIVES`, 65%).
+  **Poison and incineration** count one full turn, 8 and 16 HP. **Chances to kill outright** count per hit.
 - **Judgment calls**, because a fight simulation can't see them: moves (6 each), hiding, skirmisher,
   teleport, gold, XP, plague, one-time healing. They are tables at the top of the script, and so are
   the estimates for specials that need a set-up (backstab counts ×1.5, not ×2).

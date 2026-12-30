@@ -167,7 +167,7 @@ local function add_boss_side(scenario)
 			caution = 0.0,
 			village_value = 0,
 			villages_per_scout = 0,
-			leader_aggression = 0.8, -- the boss itself still weighs its losses a little
+			leader_aggression = 0.4, -- the boss itself weighs its losses; boss_ai.lua moves it with the army
 			grouping = "offensive",
 			passive_leader = false,
 		},

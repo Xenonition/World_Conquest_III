@@ -438,8 +438,22 @@ it only picks allies still wounded after normal healing. Ankh and Quiver icons a
 turn", before its moves) one of three bosses (`lua/wc3/boss_roster.lua`) lands with its whole
 army, which acts that same turn. Its AI is all-out (`add_boss_side` in `side_definitions.lua`):
 aggression 1.0 (own losses ignored), caution 0, no interest in villages; the boss itself has leader
-aggression 0.8. Killing the boss ends the campaign in victory; the between-map
+aggression 0.4. Killing the boss ends the campaign in victory; the between-map
 sequence does not run after scenario 5.
+
+**Moving** (`lua/wc3/boss_ai.lua`, since 0.34; set when it lands). The engine's AI decides every move; we give the
+side a goal and an order, with the engine's own settings:
+- `leader_goal`: the unit with the most others within 4 hexes, i.e. the thick of the army. The engine stops short of
+  hexes where the enemies in reach could deal more damage than the boss has HP (`max_risk` 1). With fewer than 5
+  units left the goal is the nearest player leader, whatever the risk.
+- That move comes after the army's own (candidate action score 15000, `move_to_targets` has 20000), and the one
+  that walks a leader back to its keep is gone.
+- `attacks`: the boss is left out until three quarters of the army has acted, and then only enemies within 2 hexes of
+  the boss or one of its units count, so bait can't draw it out and the fast Wyrm doesn't fly ahead.
+- a `protect_unit` goal makes enemies within 6 hexes of the boss worth more to the army. No fixed bodyguards.
+
+Before, it stayed at the camp with nobody within 6 hexes from about turn 4. `play_test.py --check --fight` (the AI plays
+the players) prints how many of its units are near the boss each turn.
 
 **Landing** (`lua/wc3/boss_landing.lua`). One random site, rolled from every hex that
 - players can walk to (so nobody lands on an islet), with a radius-1 camp free of villages,
@@ -880,6 +894,34 @@ changes behaviour later must live in WML variables and be rebuilt on `preload`:
 fortification locations and pending reinforcements (`upgrades.lua`), AI director slots
 and the Micro AI id counter (`ai_director.lua`), the assassin id counter
 (`enemy_scaling.lua`) and boss state (`final_boss.lua`).
+
+### Changing how the AI behaves
+Each AI side runs a loop over a list of *candidate actions*: do the highest-scoring one that applies, then look again.
+Default order (engine's `data/core/macros/ai_candidate_actions.cfg`): retreat injured 192000, spread poison 190000,
+recruit 180000, leader to its goal 140000, leader to its keep 120000, attack 100000, healers 96000, heal 80000, villages 60000,
+march on targets 20000, leader shares keep 10000, move to any enemy 1000. Within an action the engine's C++ picks the
+move; an attack is worth roughly chance to kill x target value, minus expected losses x (1 - aggression).
+
+What a mod can change. Use the first level that does the job: 1-3 leave the decisions to the AI, 4 and 6 script them.
+
+| Level | How | Used in |
+|---|---|---|
+| 1. Settings ("aspects"), about 25 a side: aggression, caution, grouping, village_value, retreat_factor, leader_*, recruitment_* | `[ai]` in the side, or `modify_side`; a Lua function can supply the value (`engine=lua` facet) | `enemy_scaling.lua`, `side_definitions.lua` |
+| 2. Goals and filters: targets, `protect_unit` / `protect_location`, `leader_goal`, `avoid`, who may attack whom (`attacks`) | `[goal]`, `modify_ai` facets, `lua_function` in filters | `boss_ai.lua` |
+| 3. What a unit is worth as a target | the unit's own cost, set before each enemy turn | `target_value.lua` |
+| 4. Micro AIs: guard, goto, patrol, escort, assassin, healer support, bottleneck | `[micro_ai]` | `ai_director.lua` |
+| 5. The action list: add, delete, re-score | `modify_ai`, path `stage[main_loop].candidate_action[id]`; add without `[id]` | `boss_ai.lua` |
+| 6. An action of our own | `[candidate_action] engine=lua` with evaluation and execution functions | nowhere yet |
+
+Not possible: changing the C++ formulas (only their inputs, or replacing a whole action), or planning beyond the current turn.
+The AI doesn't understand most custom effects, so they must work without it choosing them.
+
+Traps:
+- An action scored below 10000 finds the leader without moves (`leader shares keep` uses them up).
+- `attacks` takes one filter for attackers and one for targets; it can't pair them. `boss_ai.lua` gets around it by
+  letting the army act first.
+- `leader_goal` on a hex an enemy stands on gives no path: aim next to it.
+- A leader never marches on targets unless `leader_ignores_keep` is on, and then a fast one runs ahead of its army.
 
 ### Multiplayer sync safety
 

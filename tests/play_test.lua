@@ -1,6 +1,6 @@
 -- The changes tools/play_test.py makes to the temporary copy of the mod it runs: go straight from a save to
 -- a later map with that save's army. Never loaded by the real game.
---   opts = { map = 5, boss = "lich" or "", boss_now = bool, check = bool, turns = n }
+--   opts = { map = 5, boss = "lich" or "", boss_now = bool, check = bool, fight = bool, turns = n }
 
 local on_event = wesnoth.game_events.add_repeating
 local FLAG = "wc3_test_fielded"
@@ -78,6 +78,14 @@ return function(opts)
 				for _, u in ipairs(wesnoth.units.find_on_map { side = side }) do u.max_experience, u.experience = 99999, 0 end
 			end
 		end
+		if opts.check and opts.fight then
+			-- the game ends in defeat without a human side, so side 1 passes and side 2 gets its army
+			wesnoth.sides[2].controller = "ai"
+			for _, u in ipairs(wesnoth.units.find_on_map { side = 1, canrecruit = false }) do u.side = 2 end
+			-- no reinforcements: the boss's army is bought for the units on the map
+			wesnoth.sides[2].recruit, wesnoth.sides[2].gold = {}, 0
+			for _, u in ipairs(wesnoth.units.find_on_recall { side = 2 }) do u:erase() end
+		end
 		if opts.boss_now then bring_boss() end
 	end, -50)
 
@@ -93,17 +101,47 @@ return function(opts)
 	}
 
 	if not opts.check then return end
-	-- nobody at the keyboard: no messages, the players pass
+	-- nobody at the keyboard: no messages; the players pass, or the AI plays them
 	wesnoth.wml_actions.message = function() end
+	if opts.fight then
+		wesnoth.wml_actions.wc2_invest = function() end
+		gui.show_dialog = function() return -2 end
+	end
+	on_event("die", function()
+		local ec = wesnoth.current.event_context
+		local u = ec.x1 and wesnoth.units.get(ec.x1, ec.y1)
+		if not (u and arrived() and wml.variables.wc3_boss_id) then return end
+		if u.id == wml.variables.wc3_boss_id then
+			log(string.format("turn %d, side %d: the boss dies at %d,%d", wesnoth.current.turn, wesnoth.current.side, u.x, u.y))
+		elseif u.canrecruit then
+			log(string.format("turn %d: side %d's leader dies", wesnoth.current.turn, u.side))
+		end
+	end, 50)
+	on_event("victory", function() if wml.variables.wc3_boss_id then log("victory") log("done") end end) -- not the skipped map
+	on_event("defeat", function() log("defeat, turn " .. wesnoth.current.turn) log("done") end)
 	on_event("turn refresh", function()
 		if not arrived() then return end
 		local side, turn = wesnoth.current.side, wesnoth.current.turn
 		if turn > opts.turns then return log("done") end
 		if wml.variables.wc3_boss_id and side == wml.variables.wc3_boss_side then
 			local r, boss = wc3.boss_scaling.saved(), wesnoth.units.get(wml.variables.wc3_boss_id)
-			log(string.format("turn %d: %s at %d,%d, army %d, items %d, no room for %d", turn, boss and boss.type or "?",
-				boss and boss.x or 0, boss and boss.y or 0, r.army, r.items, r.stranded or 0))
+			if boss then
+				local gap, foes = 999, 0
+				for s = 1, players() do
+					for _, u in ipairs(wesnoth.units.find_on_map { side = s }) do
+						gap, foes = math.min(gap, wesnoth.map.distance_between(boss.x, boss.y, u.x, u.y)), foes + 1
+					end
+				end
+				if boss.x == wml.variables.wc3_arena_x and boss.y == wml.variables.wc3_arena_y and turn <= 2 then
+					log(string.format("%s lands with %d units and %d items, no room for %d", boss.type, r.army, r.items, r.stranded or 0))
+				end
+				log(string.format("turn %d: boss at %d,%d, %d from its camp, HP %d/%d, %d of its %d units within 6 hexes; %d player units, nearest %d away",
+					turn, boss.x, boss.y, wesnoth.map.distance_between(boss.x, boss.y, wml.variables.wc3_arena_x or boss.x, wml.variables.wc3_arena_y or boss.y),
+					boss.hitpoints, boss.max_hitpoints, #wesnoth.units.find_on_map { side = side, canrecruit = false,
+						wml.tag.filter_location { x = boss.x, y = boss.y, radius = 6 } },
+					#wesnoth.units.find_on_map { side = side, canrecruit = false }, foes, gap))
+			end
 		end
-		if side <= players() then wesnoth.wml_actions.end_turn {} end
+		if side <= players() and not (opts.fight and side == 2) then wesnoth.wml_actions.end_turn {} end
 	end, -50)
 end
