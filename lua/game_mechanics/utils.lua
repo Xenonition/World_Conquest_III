@@ -123,7 +123,7 @@ function wc2_utils.has_no_advances(u)
 	return #u.advances_to == 0
 end
 
-wc2_utils.global_vars = wesnoth.experimental.wml.global_vars.wc2
+wc2_utils.global_vars = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/global_vars.lua")("wc2")
 
 if rawget(_G, "wc2_menu_filters") == nil then
 	wc2_menu_filters = {}

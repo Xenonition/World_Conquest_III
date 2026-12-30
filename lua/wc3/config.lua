@@ -793,4 +793,23 @@ config.caravan_gold_reward_base = 40
 config.caravan_gold_reward_per_scenario = 15
 config.caravan_reward_weights = { gold = 3, artifact = 2, training = 2 }
 
+-- What carries over between campaigns (profile.lua, veterans.lua, doctrines.lua)
+config.veteran_bonuses = 3              -- shrine and Build a Hero bonuses a veteran keeps
+config.doctrine_offers = { fit = 2, any = 1, pick = 1 } -- offered by play style, at random, and how many to pick
+config.tenet_offers = { fit = 4, any = 2, pick = 2 }
+config.doctrine_deadline_turns = 10     -- Deadline: turns left that count as an early win
+-- What a typical player does per map, by behaviour (style.lua): one number, or one for each map. Recruits,
+-- losses and recalls are medians of saved 2-player games; the rest are guesses until enough runs are recorded.
+config.style_typical = {
+	leader_damage = 15, leader_hurt = 15, leader_kills = 15, -- % of the side's
+	recruits = { 11, 19, 22, 28, 28 }, few_recruits = { 11, 19, 22, 28, 28 },
+	losses = { 7, 13, 14, 20, 18 }, few_losses = { 7, 13, 14, 20, 18 },
+	recalls = { 0, 1, 3, 6, 10 },       -- 0: nobody has units to recall on map 1, so it says nothing
+	recruit_turns = 40, day_attacks = 40, turns_left = 25, early_win = 50, -- %
+	gold_held = 40, gold_end = 60, shop_gold = { 0, 120, 140, 160, 180 }, -- gold
+	sites = 1.5, mercenaries = 0.5, village_raids = 6,
+}
+config.style_max_score = 300            -- one extreme map can't outweigh everything else
+config.style_run_weights = { 50, 30, 20 } -- the last runs, newest first
+
 return config

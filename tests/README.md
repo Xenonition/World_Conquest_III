@@ -27,6 +27,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_artifact_items` | WC2 artifacts map to WC3 items; deliveries go to the stash; loyal holder |
 | `wc3_item_drops` | Enemy recruits carry items (count, cap, no books, level 0 none); a carrier drops one of its own, owned by the killer; others and players' units drop nothing; the drop chance falls with the turn; pickup popup; victory sweep |
 | `wc3_items_slice` | LotI's Lua loads; the stat builder's replacement (legacy, resistance caps, build-up abilities through a rebuild); LotI bonus attacks; WC3 items through level-up, transform, `[update_stats]` and save/load; slots, replacing, level 0 |
+| `wc3_run_start` | Between campaigns: the player's file, play-style scores, the offer (sizes, best fits in it), what each kind of Doctrine and Tenet does to units, healing, gold and prices, a run saved once and never into another player's file, veterans and heirlooms round trip, the window |
 | `wc3_gui_smoke` | Every `gui/*.cfg` dialog layout builds |
 | `wc3_ui_blacksmith` | Blacksmith: meltable rule, forge candidates, melt, melts per map |
 | `wc3_ui_debug` | Debug panel: every page and nearly every action, item search / filter / sort, undo leaves nothing behind after every buff, each AI tactic forced, labels; the unit pool files types under their real level and draws dead ends less often; enemy supply villages without a leader on them; the sync check's fingerprint and differences |

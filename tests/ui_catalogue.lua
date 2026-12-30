@@ -22,6 +22,7 @@ t.run(function()
 		expand_hero_types = function(s) return stringx.split(s) end }
 	local clock = os.clock()
 	local d = catalogue.build { items = items, config = config, unit_pool = unit_pool, training = training,
+		doctrines = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/doctrines.lua"),
 		era = era, side = function() return 1 end, settings = { pickup_confirm = flag("pickup"), debug = flag("debug"), difficulty = "Hard" } }
 	local sizes = {}
 	for _, c in ipairs(catalogue.CATEGORIES) do

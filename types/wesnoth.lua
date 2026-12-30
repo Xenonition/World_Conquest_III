@@ -19,6 +19,9 @@
 ---@field sync wesnoth.sync
 ---@field effects table<string, fun(u: wesnoth.unit, cfg: table)> custom [effect] apply_to= handlers
 ---@field paths table
+---@field schedule table
+---@field terrain_types table<string, table>
+---@field experimental table
 ---@field audio table
 ---@field wml_conditionals table<string, fun(cfg: table): boolean>
 wesnoth = {}
@@ -52,6 +55,7 @@ function wesnoth.add_known_unit(type_id) end
 ---@field y1 integer?
 ---@field x2 integer?
 ---@field y2 integer?
+---@field damage_inflicted integer? in "attacker hits" and "defender hits"
 
 ---@class wesnoth.scenario_info
 ---@field turns integer
@@ -74,6 +78,10 @@ function wesnoth.add_known_unit(type_id) end
 ---@field team_name string
 ---@field num_villages integer
 ---@field side_name string
+---@field is_local boolean played on this machine
+---@field village_support integer
+---@field base_income integer
+---@field starting_location table
 
 ---@class wesnoth.sides
 ---@field is_enemy fun(a: integer, b: integer): boolean
@@ -122,6 +130,7 @@ function _units.add_modification(u, category, modification, write_to_mods) end
 function _units.chance_to_be_hit(u, terrain) end
 
 ---@class wesnoth.unit
+---@field resting boolean
 ---@field x integer
 ---@field y integer
 ---@field side integer
@@ -179,6 +188,7 @@ function _unit:advance(animate, fire_events) end
 function _unit:erase() end
 
 ---@class wesnoth.unit_type
+---@field advances_from string[]
 ---@field name string
 ---@field image string
 ---@field race string Race ID string
@@ -326,6 +336,13 @@ local _sync = {}
 ---@return table
 ---@overload fun(func: function, ai_func?: function, side?: integer): table
 function _sync.evaluate_single(description, func, ai_func, side) end
+
+---@param description string
+---@param func fun(side: integer): table
+---@param random_func? fun(side: integer): table for sides without a player
+---@param sides integer[]
+---@return table<integer, table>
+function _sync.evaluate_multiple(description, func, random_func, sides) end
 
 -----------------------------------------------------------
 -- WML actions (partial — add as needed)

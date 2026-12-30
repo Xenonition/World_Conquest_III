@@ -248,6 +248,7 @@ function gacha.show_for_side(side_num)
 	end, function() return { unit_type = "", buff_list = "", total_cost = 0 } end, side_num)
 
 	local total_cost = (res and res.total_cost) or 0
+	if wc3.style then wc3.style.count(side_num, "shop_gold", total_cost) end
 
 	if not res or res.unit_type == "" then
 		if total_cost > 0 then

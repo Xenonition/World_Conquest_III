@@ -110,6 +110,16 @@ function du.build_invest_summary(side_num)
 		end
 	end
 
+	if rawget(_G, "wc3") and wc3.doctrines and #wc3.doctrines.picked(side_num) > 0 then
+		has_content = true
+		table.insert(lines, du.bold(tostring(_ "Doctrine and Tenets:")))
+		for _, id in ipairs(wc3.doctrines.picked(side_num)) do
+			local d = wc3.doctrines.get(id)
+			table.insert(lines, string.format("  %s: %s %s", du.bold(tostring(d.name)), tostring(d.gain), tostring(d.cost)))
+		end
+		table.insert(lines, "")
+	end
+
 	if not has_content then
 		table.insert(lines, tostring(_ "No bonuses acquired yet. Choose your first reward!"))
 	end

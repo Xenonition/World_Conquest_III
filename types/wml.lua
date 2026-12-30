@@ -65,3 +65,7 @@ function wml.parsed(cfg) end
 
 ---@param msg string
 function wml.error(msg) end
+
+---@param cfg table
+---@return string
+function wml.tostring(cfg) end

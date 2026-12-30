@@ -19,7 +19,10 @@ function shop.get_discount(side_num)
 	-- whole-number maths so every client gets the same discount
 	local c = shop.config
 	local t2, k2 = turns_left * turns_left, c.shop_discount_half_turns * c.shop_discount_half_turns
-	return c.shop_discount_ceiling * t2 // (t2 + k2)
+	local discount = c.shop_discount_ceiling * t2 // (t2 + k2)
+	-- Doctrines can add to it, or make the shop dearer (below 0)
+	if side_num and wc3.doctrines then discount = math.min(discount + wc3.doctrines.shop_discount(side_num, turns_left), 95) end
+	return discount
 end
 
 function shop.discounted_price(base_price, discount)
@@ -67,9 +70,10 @@ end
 function shop.build_consumable_list(side_num)
 	local consumables = {}
 	local owned = wc3.items and wc3.items.owned_by(side_num)
+	local fewer = wc3.doctrines and wc3.doctrines.fewer_offers(side_num) or 0
 	local scenario_num = wc2_scenario.scenario_num()
 
-	for _i, id in ipairs(roll_wc3_items(shop.config.wc3_shop_item_slots or 0)) do
+	for _i, id in ipairs(roll_wc3_items((shop.config.wc3_shop_item_slots or 0) - fewer)) do
 		local item = wc3.items.get(id)
 		table.insert(consumables, {
 			category = "wc3", id = id,
@@ -84,7 +88,7 @@ function shop.build_consumable_list(side_num)
 	if wc2_training then
 		local available = wc2_training.list_available(side_num)
 		mathx.shuffle(available)
-		for i = 1, math.min(shop.config.shop_training_slots, #available) do
+		for i = 1, math.min(shop.config.shop_training_slots - fewer, #available) do
 			local trainer_idx = available[i]
 			local trainer = wc2_training.get_trainer(trainer_idx)
 			local cur_level = wc2_training.get_level(side_num, trainer_idx)
@@ -104,16 +108,17 @@ function shop.build_consumable_list(side_num)
 
 	if wc3.unit_pool then
 		local min_lv, max_lv = wc3.unit_pool.level_range_for_scenario(scenario_num)
-		local hero_ids = wc3.unit_pool.synced_sample(min_lv, max_lv, shop.config.shop_hero_slots)
+		local hero_ids = wc3.unit_pool.synced_sample(min_lv, max_lv, shop.config.shop_hero_slots - fewer)
 		for i = 1, #hero_ids do
 			local utype = wesnoth.unit_types[hero_ids[i]]
+			local price = 50 + (scenario_num * 12)
 			table.insert(consumables, {
 				category = "hero", id = hero_ids[i],
 				name = utype.name,
 				description = string.format(tostring(_ "Level %d hero"), utype.level),
 				after = _ "Arrives next to your leader.",
 				icon = utype.image or "units/unknown-unit.png",
-				price = 50 + (scenario_num * 12),
+				price = wc3.doctrines and wc3.doctrines.shop_hero_price(side_num, price) or price,
 			})
 		end
 	end
@@ -197,7 +202,8 @@ function shop.choose(side_num, all_items, discount)
 		dialog.when_label.label = ui.color(ui.MUTED, string.format(tostring(_ "Before map %d of 5"), wc2_scenario.scenario_num() + 1))
 		dialog.discount_label.label = discount > 0 and ui.color(ui.GREEN, string.format(
 			tostring(_ "%d%% off everything: you won with %d turns left"), discount,
-			math.max(wesnoth.scenario.turns - wesnoth.current.turn, 0))) or ""
+			math.max(wesnoth.scenario.turns - wesnoth.current.turn, 0)))
+			or discount < 0 and ui.color(ui.RED, string.format(tostring(_ "Everything costs %d%% more (Deadline)"), -discount)) or ""
 
 		local function update_detail()
 			local item = shown[list.selected_index or 0]
@@ -325,6 +331,7 @@ function shop.show_for_side(side_num)
 		local id = tonumber(id_str) or id_str
 
 		side.gold = side.gold - price
+		if wc3.style then wc3.style.count(side_num, "shop_gold", price) end
 
 		if category == "wc3" then
 			wc3.items.give(side_num, id_str)

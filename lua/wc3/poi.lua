@@ -360,6 +360,7 @@ on_event("wc2_drop_pickup", function(ec)
 
 	local consumed = poi.activate(unit, poi_type_id)
 	if consumed ~= false then
+		if wc3.style then wc3.style.count(side_num, "sites") end
 		wc2_dropping.remove_current_item()
 		wesnoth.wml_actions.label { x = x, y = y, text = "" }
 	end
@@ -481,6 +482,40 @@ function poi.ruins_reward(side_num, x, y)
 	}
 end
 
+-- How often a site pays this player: twice with the Pathfinder doctrine
+local function site_rewards(side_num) return wc3.doctrines and wc3.doctrines.site_rewards(side_num) or 1 end
+
+local function shrine_reward(unit)
+	local config = poi.config
+	local buffs, number_of = {}, {}
+	for i, b in ipairs(config.shrine_buffs or {}) do
+		number_of[b] = i
+		if not poi.buff_is_redundant(unit, b) then table.insert(buffs, b) end
+	end
+	if #buffs == 0 then return end
+	local total_w = 0
+	for _, b in ipairs(buffs) do total_w = total_w + b.weight end
+	local roll = mathx.random(total_w)
+	local sum = 0
+	local buff
+	for _, b in ipairs(buffs) do
+		sum = sum + b.weight
+		if roll <= sum then buff = b; break end
+	end
+	if not buff then buff = buffs[#buffs] end
+	wesnoth.wml_actions.message {
+		speaker = "narrator", caption = _ "Ancient Shrine",
+		message = string.format(tostring(_ "The shrine's power flows into %s: %s!"), unit.name, buff.name),
+		image = "scenery/temple1.png",
+	}
+	if buff.trait then
+		unit:add_modification("trait", buff.trait)
+	else
+		-- the id says which bonus it was, for a unit that comes back in another campaign (veterans.lua)
+		unit:add_modification("object", { id = "wc3_shrine_" .. number_of[buff], wml.tag.effect(buff.effect) })
+	end
+end
+
 function poi.activate(unit, poi_type)
 	local config = poi.config
 	local side = wesnoth.sides[unit.side]
@@ -491,7 +526,7 @@ function poi.activate(unit, poi_type)
 		for _, hex in ipairs(adjacent_hexes(unit)) do
 			if can_stand(hex) then drop = hex; break end
 		end
-		poi.ruins_reward(unit.side, drop.x, drop.y)
+		for _i = 1, site_rewards(unit.side) do poi.ruins_reward(unit.side, drop.x, drop.y) end
 
 	elseif poi_type == "mercenary_camp" then
 		local by_level = poi.get_mercenary_pool()
@@ -535,6 +570,7 @@ function poi.activate(unit, poi_type)
 			local utype = wesnoth.unit_types[name]
 			if utype then
 				local cost = math.floor(utype.cost * cost_mult)
+				if wc3.doctrines then cost = wc3.doctrines.merc_price(unit.side, cost) end
 				table.insert(offers, { type_id = name, utype = utype, cost = cost, icon = utype.image, level = utype.level })
 			end
 		end
@@ -568,6 +604,7 @@ function poi.activate(unit, poi_type)
 		else wc3.placement.unit_to_map(hero, unit) end -- boxed in: the nearest free hex
 		if hero.valid == "map" and wc2_training then wc2_training.apply(hero) end
 		side.gold = side.gold - cost
+		if wc3.style then wc3.style.count(unit.side, "mercenaries") end
 
 	elseif poi_type == "trading_post" then
 		if not (wc3.items and wc3.item_drops) then return false end
@@ -591,8 +628,9 @@ function poi.activate(unit, poi_type)
 		for _i, id in ipairs(ids) do
 			local item = wc3.items.get(id)
 			if item then
-				offers[#offers + 1] = { id = id, item = item,
-					cost = math.max(5, math.floor(wc3.item_drops.price(item) * (config.trade_price_multiplier or 1) + 0.5)) }
+				local cost = math.floor(wc3.item_drops.price(item) * (config.trade_price_multiplier or 1) + 0.5)
+				if wc3.doctrines then cost = wc3.doctrines.trade_price(unit.side, cost) end
+				offers[#offers + 1] = { id = id, item = item, cost = math.max(5, cost) }
 			end
 		end
 		if #offers == 0 then return false end
@@ -636,46 +674,11 @@ function poi.activate(unit, poi_type)
 		}
 
 	elseif poi_type == "shrine" then
-		local buffs = {}
-		for i, b in ipairs(config.shrine_buffs or {}) do
-			if not poi.buff_is_redundant(unit, b) then table.insert(buffs, b) end
-		end
-		if #buffs == 0 then return end
-		local total_w = 0
-		for _, b in ipairs(buffs) do total_w = total_w + b.weight end
-		local roll = mathx.random(total_w)
-		local sum = 0
-		local buff
-		for _, b in ipairs(buffs) do
-			sum = sum + b.weight
-			if roll <= sum then buff = b; break end
-		end
-		if not buff then buff = buffs[#buffs] end
-		wesnoth.wml_actions.message {
-			speaker = "narrator", caption = _ "Ancient Shrine",
-			message = string.format(tostring(_ "The shrine's power flows into %s: %s!"), unit.name, buff.name),
-			image = "scenery/temple1.png",
-		}
-		if buff.trait then
-			unit:add_modification("trait", buff.trait)
-		else
-			unit:add_modification("object", { wml.tag.effect(buff.effect) })
-		end
+		for _i = 1, site_rewards(unit.side) do shrine_reward(unit) end
 	end
 end
 
--- Caravan arrival: when the caravan unit moves onto any castle/keep hex
--- add_repeating handlers get no event context as an argument; read it from wesnoth.current
-on_event("moveto", function()
-	local cx = wesnoth.current.event_context
-	if not cx.x1 or not cx.y1 then return end
-	local u = wesnoth.units.get(cx.x1, cx.y1)
-	if not u or not u.variables.wc3_is_caravan then return end
-
-	local terrain = tostring(wesnoth.current.map[{cx.x1, cx.y1}])
-	-- castle or keep, as the base terrain or an overlay (e.g. "Ch", "Kh", "Gg^Cov")
-	if not (terrain:match("^[CK]") or terrain:match("%^[CK]")) then return end
-
+local function caravan_reward(u, cx)
 	local config = poi.config
 	local side = wesnoth.sides[u.side]
 	local scenario_num = wc2_scenario.scenario_num()
@@ -730,6 +733,21 @@ on_event("moveto", function()
 			}
 		end
 	end
+end
+
+-- Caravan arrival: when the caravan unit moves onto any castle/keep hex
+-- add_repeating handlers get no event context as an argument; read it from wesnoth.current
+on_event("moveto", function()
+	local cx = wesnoth.current.event_context
+	if not cx.x1 or not cx.y1 then return end
+	local u = wesnoth.units.get(cx.x1, cx.y1)
+	if not u or not u.variables.wc3_is_caravan then return end
+
+	local terrain = tostring(wesnoth.current.map[{cx.x1, cx.y1}])
+	-- castle or keep, as the base terrain or an overlay (e.g. "Ch", "Kh", "Gg^Cov")
+	if not (terrain:match("^[CK]") or terrain:match("%^[CK]")) then return end
+
+	for _i = 1, site_rewards(u.side) do caravan_reward(u, cx) end
 
 	u:erase()
 end)
@@ -758,7 +776,10 @@ on_event("die", function()
 			wesnoth.interface.remove_item(hx, hy, HOARD_ITEM)
 			wesnoth.wml_actions.label { x = hx, y = hy, text = "" }
 		end
-		if side_num then poi.ruins_reward(side_num, x, y) end
+		if side_num then
+			if wc3.style then wc3.style.count(side_num, "sites") end
+			for _i = 1, site_rewards(side_num) do poi.ruins_reward(side_num, x, y) end
+		end
 	end
 	if wml.variables["unit.variables.wc3_is_caravan"] then
 		wesnoth.wml_actions.message {

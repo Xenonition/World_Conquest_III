@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.35.0 — 2026-12-30
+
+- Campaigns can now build on each other. Three new checkboxes in Create Game, under Custom Options, each off until the host
+  ticks it. When map 1 opens, every player picks in one window at the same time, one tab for each:
+  - **Doctrines:** 1 Doctrine and up to 2 Tenets, kept for the whole campaign. Each helps one way of playing and costs you in
+    another. You choose from 3 Doctrines (of 6) and 6 Tenets (of 12), based on how you played your last three runs.
+  - **Heirlooms:** bring 1 item you had at the end of your last run.
+  - **Veterans:** bring 1 survivor of your last run, back at level 1. It keeps its name, hero status, traits, training and
+    up to 3 shrine or Build a Hero bonuses of your choice, and leaves its levels, advancements and items.
+- How you play is recorded in every campaign, on your own computer, also with the boxes off. A run counts from the first
+  map you win. A campaign already under way starts recording on its next map.
+- The WoCopedia lists all Doctrines and Tenets; your own are also in the Invest window's summary.
+- Fixed "Always pick up without asking" being forgotten: the setting was never saved, in this mod or in World Conquest II.
+
 ## 0.34.0 — 2026-12-30
 
 - Items rescored, which changes prices and how often they turn up on each map. Items that slow, poison or burn were

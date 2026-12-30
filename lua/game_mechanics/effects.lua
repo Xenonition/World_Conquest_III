@@ -174,5 +174,8 @@ function wesnoth.effects.wc2_recall_cost(u, cfg)
 			cost = math.min(cost, math.max(wc3.config.quartermaster_min_recall, cost - discount))
 		end
 	end
+	if rawget(_G, "wc3") and wc3.doctrines then
+		cost = math.min(cost, math.max(wc3.config.quartermaster_min_recall, cost - wc3.doctrines.recall_discount(u.side)))
+	end
 	u.recall_cost = cost
 end

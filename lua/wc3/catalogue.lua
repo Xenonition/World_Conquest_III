@@ -21,6 +21,7 @@ catalogue.CATEGORIES = {
 	{ id = "abilities", name = _ "Abilities" },
 	{ id = "specials", name = _ "Weapon specials" },
 	{ id = "trainings", name = _ "Trainings" },
+	{ id = "doctrines", name = _ "Doctrines" },
 	{ id = "buffs", name = _ "Shrine buffs" },
 	{ id = "factions", name = _ "Factions" },
 	{ id = "settings", name = _ "Settings" },
@@ -226,6 +227,19 @@ function catalogue.build(src)
 		end
 	end
 
+	-- Doctrines and Tenets
+	if src.doctrines then
+		for i, d in ipairs(src.doctrines.LIST) do
+			local function sub()
+				local kind = tostring(d.big and _ "Doctrine" or _ "Tenet")
+				return src.doctrines.has(src.side(), d.id) and kind .. ", " .. tostring(_ "yours") or kind
+			end
+			add { key = "doctrine:" .. d.id, cat = "doctrines", name = str(d.name), icon = d.icon, order = i,
+				live = true, live_sub = sub, search = strip(str(d.gain) .. " " .. str(d.cost)),
+				text = function() return caption(d.name) .. "\n" .. ui.color(ui.MUTED, sub()) .. "\n\n" .. src.doctrines.text(d, ui) end }
+		end
+	end
+
 	-- Shrine buffs
 	for i, buff in ipairs(src.config and src.config.shrine_buffs or {}) do
 		local container = buff.effect and { wml.tag.effect(buff.effect) } or buff.trait or {}
@@ -317,7 +331,7 @@ function catalogue.build(src)
 	end
 
 	for cat, list in pairs(entries) do
-		if cat == "mechanics" or cat == "trainings" or cat == "buffs" or cat == "factions" or cat == "settings"
+		if cat == "mechanics" or cat == "trainings" or cat == "doctrines" or cat == "buffs" or cat == "factions" or cat == "settings"
 			or cat == "legacies" then
 			table.sort(list, function(a, b) return a.order < b.order end)
 		else

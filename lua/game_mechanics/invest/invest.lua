@@ -83,14 +83,15 @@ function wc2_invest.invest()
 	local trainings_available = wc2_training.list_available(side_num, {2,3,4,5,6})
 	local gold_available = true
 	local picked_name
-	for i = 1,2 do
+	local picks = rawget(_G, "wc3") and wc3.doctrines and wc3.doctrines.invest_picks(side_num) or 2
+	for i = 1, picks do
 		local res = wesnoth.sync.evaluate_single(_"WC2 Invest", function()
 			return wc2_show_invest_dialog {
 				items_available = items_available,
 				heroes_available = heroes_available,
 				trainings_available = trainings_available,
 				gold_available = gold_available,
-				pick_number = i, pick_total = 2, picked_name = picked_name,
+				pick_number = i, pick_total = picks, picked_name = picked_name,
 			}
 		end)
 		picked_name = res.name

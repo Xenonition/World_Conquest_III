@@ -213,6 +213,32 @@ the right: an item's card, a hero's stats, attacks, abilities and weapon special
 descriptions (`lua/wc3/ui/explain.lua`), training before and after. "Team bonuses" shows the
 team's bonuses in the same pane.
 
+### Between campaigns: Doctrines, Heirlooms, Veterans
+
+Three host checkboxes (`[options]` in `WC_II_scenario.cfg`, variables `wc3_mode_doctrines`, `wc3_mode_heirlooms`,
+`wc3_mode_veterans`), off by default. The engine sets them after map 1 is generated and before its prestart.
+
+- **Flow** (`run_start.lua`): at map 1's start `evaluate_multiple` opens the window (`ui/run_window.lua`, one tab per
+  mechanic: a new mechanic is one more table in `window.choose`) for all players at once; every machine then applies the
+  picks. With only heirlooms or veterans on and nothing saved, the tabs say so. After each map won the run is saved to the player's file, after the shop; a
+  defeat saves the play style only, and only once a map was won.
+- **The player's file** (`profile.lua`): `userdata/persist/wc3_profile.cfg` on the player's own computer. A side is tied to its
+  file by the side variable `wc3_profile`, so whoever takes over a friend's side doesn't record into their own file.
+  `lua/shared_utils/global_vars.lua` reads and writes it: 1.18's `wesnoth.experimental.wml.global_vars` silently does
+  neither. It is only safe inside a synced choice or an unsynced menu.
+- **Play style** (`style.lua`): counts per map in side variables, scored against `config.style_typical` (100 = typical, capped at
+  300, `few_*` the other way round). Recorded in every campaign. The last 3 runs count 50/30/20.
+- **The offer** (`doctrines.make_offer`): 3 Doctrines (2 best fits, 1 random) and 6 Tenets (4 and 2). It stays the same until
+  another run counts, so restarting map 1 doesn't reroll it. The window only says that choices are based on how you played,
+  not which or why.
+- **What they do**: `doctrines.LIST`, shown in the WoCopedia. Every one has a drawback, and affects only the player's own units,
+  gold and prices. Unit effects are one object (`wc3_doctrine`) that `unit_rules` keeps up to date. The engine drops fractions
+  from damage specials, so Duelist uses +20% / -10% to come out near the 15% it states on a leader's usual 6-12 damage. Lead
+  from the Front pays off once the leader deals about a quarter of your damage.
+- **Heirlooms**: any item from the stash or worn at the end of the last map won.
+- **Veterans** (`veterans.lua`): back as the level 1 unit it grew from (`wc3_origin`, or else the type tree), as a hero. Keeps name,
+  traits, rolled training and up to 3 (`config.veteran_bonuses`) shrine or gacha bonuses, stored as `shrine_buffs` indexes.
+
 ### Leader deliveries
 
 Everything handed to a player's leader goes through `lua/wc3/placement.lua`, so it all
@@ -743,7 +769,7 @@ So far:
   map, counted in side variable `wc3_melts_left` (reset when the castle hexes are placed). The
   hex position is kept in `wc3_forts_blacksmith` for save/load.
 - **Item popups** (`lua/wc3/ui/item_popup.lua`): the item with Leave it here /
-  Pick up and "Always pick up without asking" (kept per computer in `wc2_utils.global_vars.skip_pickup_dialog`, the Wocopedia setting WC2's pickup question already uses), and
+  Pick up and "Always pick up without asking" (kept per computer in `wc2_utils.global_vars.skip_pickup_dialog`, which really persists since 0.35, the Wocopedia setting WC2's pickup question already uses), and
   "What does this item do?". Built and tested; wired in when drops and ground items land.
 - **Alter advancement** (LotI's right-click entry): the "change your last advancement?"
   question is a dialog (`lua/wc3/ui/respec.lua`, `ui.confirm`) instead of the narrator. The
@@ -873,7 +899,7 @@ dialogs record what tests need in `ctx`. A listbox row must be a `toggle_panel`:
 
 | Path | Contents |
 |---|---|
-| `lua/wc3/` | WC3 systems: `items`, `item_effects`, `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `sync_check`, `retrain`, `migrations`, `final_boss`, `boss_landing`, `boss_roster`, `boss_scaling`, `unit_finder`, `debug_panel`, `dialog_utils` |
+| `lua/wc3/` | WC3 systems: `items`, `item_effects`, `config`, `ai_director`, `enemy_scaling`, `poi`, `shop`, `upgrades`, `gacha_hero`, `unit_pool`, `placement`, `item_curses`, `burning`, `item_carryover`, `xp_bottle`, `war_chest`, `legendary`, `dawnbreakers`, `sync_check`, `retrain`, `migrations`, `final_boss`, `boss_landing`, `boss_roster`, `boss_scaling`, `run_start`, `profile`, `style`, `doctrines`, `veterans`, `unit_finder`, `debug_panel`, `dialog_utils` |
 | `units/` | WC3 unit types (final bosses, phylactery) |
 | `lua/campaign_main.lua` | Loads WC3 modules and LotI workarounds |
 | `lua/campaign/`, `lua/game_mechanics/`, `lua/map/` | Forked WC2 code (scenario flow, invest, artifacts, map generation) |

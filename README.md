@@ -29,6 +29,9 @@ and buffs, and a final boss. 1–4 players, five random maps.
   damage and moves, plus affixes like Ironclad, Colossal or Forcebound.
 - **New buffs** you can only get in WC3: supercharge, bulwark, sunder, duelist, pack
   hunter, flurry and anchor.
+- **Campaigns that build on each other** (three checkboxes in Create Game, Custom Options): pick a Doctrine and two Tenets,
+  each with a drawback, offered by how you played your last runs; bring one item from your last run; bring one
+  survivor back at level 1.
 - **70 shrine buffs**, from stats to rare abilities you rarely see otherwise:
   mainline’s stun, burrow and diversion, and WC2 item powers like banner, corruption and fury.
 - **Cursed items** with real downsides, like the Bloodprice Blade (drains 100% of damage,

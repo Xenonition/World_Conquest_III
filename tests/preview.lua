@@ -175,6 +175,13 @@ function previews.wocopedia_item()
 	wesnoth.dofile(ROOT .. "wc3/ui/catalogue.lua").show("item:deathwhirl")
 end
 
+function previews.wocopedia_doctrine()
+	load_training()
+	wc3.doctrines = wesnoth.dofile(ROOT .. "wc3/doctrines.lua")
+	wesnoth.sides[1].variables.wc3_doctrine = "path"
+	wesnoth.dofile(ROOT .. "wc3/ui/catalogue.lua").show("doctrine:path")
+end
+
 -- an ability with a long list of links
 function previews.wocopedia_links()
 	load_training()
@@ -215,6 +222,24 @@ function previews.gacha_debug()
 	wesnoth.dofile("~add-ons/World_Conquest_III/tests/debug_setup.lua")()
 	wesnoth.dofile(ROOT .. "wc3/ui/gacha_debug.lua").edit("White Mage", { 3, 12 })
 end
+
+-- the window at the start of a run, on one of its tabs, with a made-up last run
+local function run_tab(i, drive)
+	wesnoth.dofile("~add-ons/World_Conquest_III/tests/run_setup.lua")()
+	local units = {}
+	for _, id in ipairs { "Elvish Captain", "White Mage", "Troll" } do
+		local u = wesnoth.units.create { type = id, side = 1, name = id == "Troll" and "Grod" or "Sample" }
+		wc3.gacha_hero.apply_bonuses(u, id == "Troll" and {} or { "8", "4", "12", "14" })
+		units[#units + 1] = wc3.veterans.record(u)
+	end
+	with_ctx(function()
+		wc3.run_window.choose { side = 1, items = { "deathwhirl", "adamant_armor", "lucky_farmers_amulet" }, units = units,
+			doctrines = { big = { "front", "few", "path" }, small = { "vanguard", "duelist", "camp", "guard", "day", "nest" }, last = "few,camp,duelist" } }
+	end, function(ctx) ctx.tab(i) if drive then drive(ctx) end end)
+end
+function previews.run() run_tab(1, function(ctx) ctx.select(2) end) end
+function previews.run_heirloom() run_tab(2, function(ctx) ctx.toggle() end) end
+function previews.run_veteran() run_tab(3, function(ctx) ctx.toggle() end) end
 
 -- closing the dialog closes the game, unless the preview returns "stay"
 return function(name)

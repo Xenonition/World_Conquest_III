@@ -98,6 +98,10 @@ function rules.apply(u)
 	changed = rules.ensure_legacy(u) or changed
 	changed = rules.ensure_awareness(u) or changed
 	changed = rules.ensure_execution(u) or changed
+	if (rawget(_G, "wc3") or {}).doctrines then
+		changed = wc3.doctrines.apply_to_unit(wesnoth.units.get(id) or u) or changed
+		u = wesnoth.units.get(id) or u
+	end
 	-- LotI's hidden "Advancing<type>" types (its AMLA respec, loti/utils/amla.cfg) are never a
 	-- real advancement
 	local adv, kept = u.advances_to, {}

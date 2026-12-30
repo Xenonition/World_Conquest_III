@@ -20,7 +20,7 @@ function M.sources()
 	local utils = rawget(_G, "wc2_utils")
 	local function global_flag(get, set) return { get = get, set = set } end
 	return {
-		items = w.items, config = w.config, unit_pool = w.unit_pool,
+		items = w.items, config = w.config, unit_pool = w.unit_pool, doctrines = w.doctrines,
 		training = rawget(_G, "wc2_training"), era = rawget(_G, "wc2_era"),
 		side = wesnoth.interface.get_viewing_side, -- asked each time: hotseat players share this data
 		settings = {

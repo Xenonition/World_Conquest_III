@@ -282,7 +282,39 @@ def catalogue():
         "text and its links; one search box across everything.", body, linked_groups=("e_icon",), width=1300, height=760)
 
 
-LAYOUTS = [shop, unit_items, unit_finder, blacksmith, merc, trading_post, gacha, invest, item_popup, confirm, debug_panel, catalogue]
+def run():
+    tabs = listbox("tab_list", "tab_panel", cell(label("tab_text"), size=8), horizontal=True)
+    rows = listbox("pick_list", "pick_panel", cell(image("pick_icon", "r_icon")),
+                   cell(label("pick_text", wrap=30), grow=1), cell(label("pick_mark"), align="right"))
+    bonuses = listbox("bonus_list", "bonus_panel", cell(toggle("bonus_toggle")), cell(label("bonus_text", wrap=50), grow=1),
+                      extra="has_minimum = false\n")
+    height = "min(530, screen_height - 330)"
+    width = "min(620, screen_width - 560)"
+    icon = grid(row(cell(image("detail_icon"), size=0), cell(spacer(1, 72), size=0)))
+    # a row without bonuses gets the whole height: detail_full takes turns with the rest
+    detail = panel(grid(
+        row(cell(grid(row(cell(icon), fill(at_least(label("detail_name", wrap=50), "min(480, screen_width / 3)")))))),
+        row(cell(size_lock(scroll("detail_full"), width, f"{height} - 130", "full_box"))),
+        row(cell(size_lock(scroll("detail"), width, f"({height} - 160) * 6 / 10", "detail_box"))),
+        row(cell(label("bonus_label", wrap=80))),
+        row(cell(size_lock(bonuses, width, f"({height} - 160) * 4 / 10", "bonus_box"))),
+        row(cell(at_least(button("choose_btn", "Choose"), "180"), align="right")),
+    ))
+    body = grid(
+        title_row(),
+        row(cell(tabs)),
+        row(cell(at_least(label("hint", wrap=130), "min(1000, screen_width - 120)"))),
+        row(cell(grid(row(cell(size_lock(rows, "min(420, screen_width / 3)", height), top=True), cell(detail, top=True))))),
+        row(fill(grid(row(fill(at_least(label("summary", wrap=100), "min(800, screen_width / 2)")),
+                          cell(button("ok", "Start the run"), align="right"))))),
+    )
+    return "run_dialog.cfg", dialog(
+        "Prepare your run (lua/wc3/ui/run_window.lua): a tab per mechanic that carries over between campaigns, its "
+        "choices on the left, the selected one explained on the right.", body, linked_groups=("r_icon",),
+        width=1240, height=800)
+
+
+LAYOUTS = [run, shop, unit_items, unit_finder, blacksmith, merc, trading_post, gacha, invest, item_popup, confirm, debug_panel, catalogue]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")
