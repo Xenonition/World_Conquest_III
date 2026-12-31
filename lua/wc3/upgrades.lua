@@ -70,10 +70,11 @@ function upgrades.purchase(side_num, upgrade_id)
 	side.variables[key] = (side.variables[key] or 0) + 1
 end
 
--- true when a capped upgrade (config.upgrade_max) can't be bought again
-function upgrades.maxed(side_num, upgrade_id)
-	local max = (upgrades.config.upgrade_max or {})[upgrade_id]
-	return max ~= nil and upgrades.get_count(side_num, upgrade_id) >= max
+-- Smith charges per map: none without a blacksmith
+function upgrades.smith_charges(side_num)
+	local count = upgrades.get_count(side_num, "blacksmith")
+	if count <= 0 then return 0 end
+	return upgrades.config.blacksmith_charges_first + upgrades.config.blacksmith_charges_more * (count - 1)
 end
 
 -- The side's blacksmith hex this map, or nil
@@ -84,11 +85,18 @@ function upgrades.blacksmith_at(side_num, x, y)
 	return nil
 end
 
-function upgrades.get_price(side_num, upgrade_id)
-	local count = upgrades.get_count(side_num, upgrade_id)
+-- What an upgrade costs a side that has `count` of it
+function upgrades.price_at(upgrade_id, count)
 	local base = upgrades.config.upgrade_prices[upgrade_id]
 	if not base then return 999999 end
-	return math.ceil(base * (upgrades.config.upgrade_price_escalation ^ count))
+	local more = upgrades.config.upgrade_more_prices[upgrade_id]
+	if more and count > 0 then base, count = more, count - 1 end
+	-- (less a hair: 50 x 1.6 x 1.6 is 128.00000000000003 in floating point)
+	return math.ceil(base * (upgrades.config.upgrade_price_escalation ^ count) - 0.0001)
+end
+
+function upgrades.get_price(side_num, upgrade_id)
+	return upgrades.price_at(upgrade_id, upgrades.get_count(side_num, upgrade_id))
 end
 
 function upgrades.apply_for_side(side_num)
@@ -111,7 +119,7 @@ end
 
 function upgrades.apply_castle_hexes(side_num)
 	fortifications[side_num] = { barracks = {}, training = {}, blacksmith = {} }
-	wesnoth.sides[side_num].variables.wc3_melts_left = upgrades.config.blacksmith_charges_per_map
+	wesnoth.sides[side_num].variables.wc3_melts_left = upgrades.smith_charges(side_num)
 
 	local castle_count = upgrades.get_count(side_num, "castle_hex")
 	local supply_count = upgrades.get_count(side_num, "supply_village")

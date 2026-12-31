@@ -246,7 +246,7 @@ function actions.item_clear(data)
 end
 
 function actions.melts_refill(data)
-	wesnoth.sides[data.side].variables.wc3_melts_left = wc3.config.blacksmith_charges_per_map
+	wesnoth.sides[data.side].variables.wc3_melts_left = wc3.upgrades.smith_charges(data.side)
 	return string.format("Side %d: smith charges refilled", data.side)
 end
 

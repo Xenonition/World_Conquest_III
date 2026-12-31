@@ -204,7 +204,7 @@ local function upgrade_rows(view)
 			detail = string.format("%s\n%s\n\n%s\n\nNext one costs %d gold.\n%s", ui.bold(u.name), tostring(u.detail),
 				table.concat(owners, "\n"), u.price, ui.color(ui.MUTED, "Quartermaster works at once, the others from the next map.")),
 			buttons = {
-				btn("Add", { action = "upgrade", side = view.side, upgrade_id = u.id, amount = 1 }, no_player or u.sold and "It can be had only once." or nil),
+				btn("Add", { action = "upgrade", side = view.side, upgrade_id = u.id, amount = 1 }, no_player),
 				btn("Remove", { action = "upgrade", side = view.side, upgrade_id = u.id, amount = -1 }, no_player or u.owned == 0 and "It has none." or nil),
 			},
 		}

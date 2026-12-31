@@ -117,12 +117,15 @@ local function shop(tab)
 	wc3.item_drops.init(wc3.items, wc3.config)
 	wc3.unit_pool = { level_range_for_scenario = function() return 2, 2 end,
 		synced_sample = function() return { "White Mage", "Elvish Captain", "Troll", "Dune Captain", "Drake Warrior", "Swordsman" } end }
-	local owned = { castle_hex = 1, base_income = 2 }
+	local owned = { castle_hex = 1, base_income = 2, blacksmith = 1 }
 	local shop_mod = wesnoth.dofile(ROOT .. "wc3/shop.lua")
-	shop_mod.init(wc3.config, { get_price = function() return 60 end, purchase = function() end,
+	shop_mod.init(wc3.config, { get_price = function() return 60 end, price_at = function() return 60 end, purchase = function() end,
 		get_count = function(_, id) return owned[id] or 0 end })
 	wesnoth.sides[1].gold = 180
-	with_ctx(function() shop_mod.show_for_side(1) end, function(ctx) ctx.tab(tab) end)
+	with_ctx(function() shop_mod.show_for_side(1) end, function(ctx)
+		ctx.tab(tab)
+		if tab == "upgrades" then ctx.select(8) end -- the one with its own text once owned
+	end)
 end
 function previews.shop() shop("items") end
 function previews.shop_training() shop("training") end
@@ -134,7 +137,8 @@ function previews.blacksmith()
 	for _, id in ipairs { "deathwhirl", "leather_armour", "lucky_farmers_amulet", "axe_of_perun", "the_unraveller", "potion_of_authority", "leather_armour" } do wc3.items.give(1, id) end
 	wesnoth.sides[1].variables.wc3_melts_left = 2
 	local smith = wesnoth.dofile(ROOT .. "wc3/ui/blacksmith.lua").bind(wc3.items, wc3.config,
-		function(it) return math.max(5, 20 + math.floor(2 * tonumber(it.points) + 0.5)) end)
+		function(it) return math.max(5, 20 + math.floor(2 * tonumber(it.points) + 0.5)) end,
+		function() return 7 end)
 	with_ctx(function() smith.choose(1, "leather_armour") end, function(ctx)
 		for i = 2, 3 do ctx.select(i) ctx.add() end
 	end)

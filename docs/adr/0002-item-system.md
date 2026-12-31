@@ -148,7 +148,9 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
 24. **Fuse, and smith charges.** (2026-12-31, William.) Three weapons or gear become one random
     item worth 45-75% of their points together, picked from the 20 nearest so nobody can work out
     how to make a given item. Melt, Fuse and Scrap each use a smith charge, 6 per map; this
-    replaces decision 21's 4 melts and free scrapping.
+    replaces decision 21's 4 melts and free scrapping. Update (2026-12-31, William): 4 charges with
+    the first Blacksmith and 3 more with each further one, from 50 gold; this ends decision 12's
+    "bought at most once". There is still one hex.
 
 ## Open
 

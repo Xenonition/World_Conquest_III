@@ -144,8 +144,11 @@ function shop.build_upgrade_list(side_num)
 		  detail = string.format(tostring(_ "Places a special castle hex that automatically spawns a random recruit every %d turns. The hex must be empty for the spawn to occur."), config.barracks_spawn_interval) },
 		{ id = "training_ground", name = _ "Training Ground", desc = string.format(tostring(_ "Castle hex: units gain +%d XP per turn"), config.training_ground_xp_per_turn), icon = "icons/potion_red_small.png",
 		  detail = string.format(tostring(_ "Places a special castle hex. Any non-leader unit ending their turn on it gains %d XP. Units that reach max XP will advance automatically."), config.training_ground_xp_per_turn) },
-		{ id = "blacksmith", name = _ "Blacksmith", desc = _ "Melt, fuse or scrap items (buy once)", icon = "items/anvil.png",
-		  detail = string.format(tostring(_ "Places a blacksmith hex next to your keep on every map. Right-click it to work on items in your stash: melt one into a random item of lower quality, fuse %d into one that is usually better, or scrap one for %d%% of its shop price. %d smith charges per map, one for each."), config.fuse_count, config.blacksmith_scrap_pct, config.blacksmith_charges_per_map) },
+		{ id = "blacksmith", name = _ "Blacksmith", desc = _ "Melt, fuse or scrap items", icon = "items/anvil.png",
+		  detail = string.format(tostring(_ "Places a blacksmith hex next to your keep on every map. Right-click it to work on items in your stash: melt one into a random item of lower quality, fuse %d into one that is usually better, or scrap one for %d%% of its shop price. Each uses a smith charge: you get %d per map.\n\nBuying it again adds %d charges per map, from %d gold."),
+			config.fuse_count, config.blacksmith_scrap_pct, config.blacksmith_charges_first, config.blacksmith_charges_more, config.upgrade_more_prices.blacksmith),
+		  more_desc = string.format(tostring(_ "+%d smith charges per map"), config.blacksmith_charges_more),
+		  more_detail = string.format(tostring(_ "Adds %d smith charges per map to the blacksmith you have. There is still one blacksmith hex."), config.blacksmith_charges_more) },
 	}
 	for _, def in ipairs(defs) do
 		table.insert(items, {
@@ -155,8 +158,7 @@ function shop.build_upgrade_list(side_num)
 			detail = def.detail,
 			price = shop.upgrades.get_price(side_num, def.id),
 			owned = shop.upgrades.get_count(side_num, def.id),
-			max = (config.upgrade_max or {})[def.id],
-			sold = shop.upgrades.maxed and shop.upgrades.maxed(side_num, def.id) or nil,
+			more_desc = def.more_desc, more_detail = def.more_detail, -- once it is owned
 		})
 	end
 	return items
@@ -169,10 +171,10 @@ function shop.detail_text(item)
 		item.detail = item.detail or wesnoth.dofile("./ui/explain.lua").unit_type(item.id, true)
 		return item.detail
 	elseif item.category == "upgrade" then
-		local lines = { tostring(item.detail), "" }
-		lines[#lines + 1] = item.max and string.format(tostring(_ "You have %d of %d"), item.owned, item.max)
-			or string.format(tostring(_ "You have %d"), item.owned)
-		if not item.max or item.max > 1 then
+		local again = item.owned > 0 and item.more_detail
+		local lines = { tostring(again or item.detail), "" }
+		lines[#lines + 1] = string.format(tostring(_ "You have %d"), item.owned)
+		if again or not item.more_detail then
 			lines[#lines + 1] = ui.color(ui.MUTED, string.format(tostring(_ "Each one you buy makes the next cost %d%% more."),
 				math.floor((shop.config.upgrade_price_escalation - 1) * 100 + 0.5)))
 		end
@@ -217,7 +219,8 @@ function shop.choose(side_num, all_items, discount)
 			end
 			local price, left = price_of(item), gold()
 			dialog.detail_icon.label = item.icon
-			dialog.detail_name.label = "<big>" .. ui.bold(item.name) .. "</big>\n" .. ui.color(ui.MUTED, item.description)
+			dialog.detail_name.label = "<big>" .. ui.bold(item.name) .. "</big>\n" .. ui.color(ui.MUTED,
+				(item.owned or 0) > 0 and item.more_desc or item.description)
 			dialog.detail_text.label = shop.detail_text(item)
 			dialog.buy_btn.enabled = not item.sold and left >= price
 			dialog.buy_btn.label = item.sold and _ "Bought" or string.format(tostring(_ "Buy for %d gold"), price)
@@ -269,8 +272,7 @@ function shop.choose(side_num, all_items, discount)
 			bought[#bought + 1] = { item = item, price = price_of(item), base = item.price }
 			if item.category == "upgrade" then
 				item.owned = item.owned + 1
-				item.price = math.ceil(item.price * shop.config.upgrade_price_escalation)
-				item.sold = item.max ~= nil and item.owned >= item.max
+				item.price = shop.upgrades.price_at(item.id, item.owned)
 			else
 				item.sold = true
 			end

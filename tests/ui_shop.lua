@@ -5,8 +5,11 @@ t.run(function()
 	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
 	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
 	local bought = {}
+	local real = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/upgrades.lua")
+	real.init(config)
 	local upgrades = {
-		get_price = function() return 50 end,
+		price_at = real.price_at,
+		get_price = function(_, id) return real.price_at(id, 0) end,
 		get_count = function() return 0 end,
 		purchase = function(side, id) bought[#bought + 1] = side .. ":" .. id end,
 	}
@@ -52,6 +55,17 @@ t.run(function()
 		ctx.buy()
 		ctx.undo()
 		t.check(#ctx.bought == 2, "two purchases left, got " .. #ctx.bought)
+		-- the blacksmith: 100, then more charges from 50 gold
+		ctx.select(8)
+		local smith = ctx.shown[8]
+		t.check(smith.id == "blacksmith" and smith.price == 100, "the first blacksmith costs 100, got " .. smith.price)
+		ctx.buy()
+		t.check(smith.price == 50 and shop.detail_text(smith):find("Adds 3 smith charges", 1, true), "a second one 50, for charges: " .. shop.detail_text(smith))
+		ctx.buy()
+		t.check(smith.price == 80 and smith.owned == 2, "a third one 80, got " .. smith.price)
+		ctx.undo()
+		ctx.undo()
+		t.check(smith.price == 100 and smith.owned == 0, "Undo goes all the way back")
 		ctx.tab("heroes")
 		t.check(#ctx.shown == 0, "no hero rows without a unit pool")
 		ctx.first = first
@@ -62,6 +76,18 @@ t.run(function()
 	t.check(bought[1] == "1:castle_hex", "castle hex upgrade bought, got " .. tostring(bought[1]))
 	t.check(wesnoth.sides[1].gold < 500, "gold spent")
 	t.check(#bought == 1, "the undone purchases never happen, got " .. table.concat(bought, ", "))
+
+	-- prices and smith charges by number bought
+	local vars = wesnoth.sides[1].variables
+	local prices, charges = {}, {}
+	for n = 0, 4 do
+		vars["wc3_upgrades.blacksmith"] = n
+		prices[#prices + 1], charges[#charges + 1] = real.get_price(1, "blacksmith"), real.smith_charges(1)
+	end
+	t.check(table.concat(prices, ",") == "100,50,80,128,205", "blacksmith prices: " .. table.concat(prices, ","))
+	t.check(table.concat(charges, ",") == "0,4,7,10,13", "smith charges: " .. table.concat(charges, ","))
+	t.check(real.price_at("castle_hex", 1) == 80 and real.price_at("castle_hex", 2) == 128, "other upgrades cost 60% more each time")
+	vars["wc3_upgrades.blacksmith"] = nil
 
 	-- nobody pays for what they undid
 	local before, stash = wesnoth.sides[1].gold, #items.stash(1)

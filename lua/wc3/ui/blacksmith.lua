@@ -1,5 +1,5 @@
 -- Blacksmith (ADR 0002, decisions 12, 21 and 24): right-click your blacksmith hex, "Blacksmith...".
--- Everything it does to stash items uses one of config.blacksmith_charges_per_map smith charges:
+-- Everything it does to stash items uses one of the side's smith charges (upgrades.smith_charges):
 --   * Melt destroys an item and forges one random item worth at most its points minus
 --     config.blacksmith_point_loss. An item with nothing cheaper to forge can't be melted.
 --   * Scrap destroys any item for config.blacksmith_scrap_pct % of its shop price.
@@ -16,11 +16,11 @@ local ui = wesnoth.dofile("./common.lua")
 local byte_order = wesnoth.dofile("~add-ons/World_Conquest_III/lua/shared_utils/byte_order.lua")
 
 local M = {}
-local items, config, price -- set by bind
+local items, config, price, total -- set by bind
 
--- price_of(item): its shop price before discounts
-function M.bind(items_mod, config_mod, price_of)
-	items, config, price = items_mod, config_mod, price_of
+-- price_of(item): its shop price before discounts; charges_of(side_num): its smith charges per map
+function M.bind(items_mod, config_mod, price_of, charges_of)
+	items, config, price, total = items_mod, config_mod, price_of, charges_of
 	return M
 end
 
@@ -120,7 +120,7 @@ function M.choose(side_num, last, start_row)
 	local function preshow(dialog)
 		dialog.title.label = _ "Blacksmith"
 		dialog.uses.label = ui.color(left > 0 and ui.GOLD or ui.RED, ui.bold(string.format(
-			tostring(_ "%d of %d smith charges left on this map"), left, config.blacksmith_charges_per_map)))
+			tostring(_ "%d of %d smith charges left on this map"), left, math.max(left, total(side_num)))))
 		dialog.gold_label.label = string.format(tostring(_ "%d gold"), wesnoth.sides[side_num].gold)
 		dialog.stash_header.label = ui.color(ui.GOLD, ui.bold(_ "Your stash"))
 		dialog.stash_note.label = ui.small(ui.color(ui.MUTED, _ "Melt, Scrap and Fuse each use 1 smith charge. Unequip an item a unit wears first."))
@@ -249,7 +249,7 @@ function M.scrap(side_num, id)
 end
 
 function M.register(items_mod, config_mod, upgrades, price_of)
-	M.bind(items_mod, config_mod, price_of)
+	M.bind(items_mod, config_mod, price_of, upgrades.smith_charges)
 	wc2_utils.menu_item {
 		id = "3_WC3_Blacksmith",
 		description = _ "Blacksmith...",

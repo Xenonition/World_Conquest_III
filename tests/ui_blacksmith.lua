@@ -5,7 +5,8 @@ t.run(function()
 	local items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua")
 	local config = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua")
 	local smith = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/blacksmith.lua").bind(items, config,
-		function(it) return math.max(5, 20 + math.floor(2 * tonumber(it.points) + 0.5)) end)
+		function(it) return math.max(5, 20 + math.floor(2 * tonumber(it.points) + 0.5)) end,
+		function() return 4 end)
 	local cat = items.catalog()
 	cat.test_book = { id = "test_book", name = "Test Book", kind = "book", points = 1 }
 	local cheapest

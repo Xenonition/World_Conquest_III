@@ -345,7 +345,7 @@ the stash. Also 3 trainings (`shop_training_slots`; 40 + 8/scenario) and 6 heroe
 | Reinforcements | 70 | +1 free random recruit next to your leader on turn 1 |
 | Barracks | 120 | Castle hex that spawns a free recruit every 4 turns |
 | Training Ground | 90 | Castle hex; non-leaders ending a turn there gain 4 XP |
-| Blacksmith | 100, once | Castle hex next to the keep each map; right-click it to melt, fuse or scrap stash items (below) |
+| Blacksmith | 100, then 50 (`upgrade_more_prices`, ×1.6 from there) | First: a castle hex next to the keep each map; right-click it to melt, fuse or scrap stash items (below), 4 smith charges per map. Each further one: +3 charges, no second hex |
 
 Upgrades are always shown (not randomized) so players can plan multi-map strategies.
 Fortification locations are mirrored into side variables so they survive save/load.
@@ -766,7 +766,8 @@ So far:
   ability that would clash with theirs (darkness for illuminates, heals +4 for cures).
 - **Blacksmith** (`lua/wc3/ui/blacksmith.lua`, ADR 0002 decisions 21 and 24): right-click your
   blacksmith hex, "Blacksmith...". Melt, Fuse and Scrap each use one smith charge,
-  `config.blacksmith_charges_per_map` (6) per player per map, counted in side variable
+  4 per player per map and 3 more for each further Blacksmith bought (`upgrades.smith_charges`,
+  `config.blacksmith_charges_first/more`), counted in side variable
   `wc3_melts_left` (its old name, for saves; reset when the castle hexes are placed). All rolls are
   in synced code from the catalogue sorted by id; potions and books can only be scrapped.
   - **Melt:** an item becomes a random one worth at most its points − `config.blacksmith_point_loss`

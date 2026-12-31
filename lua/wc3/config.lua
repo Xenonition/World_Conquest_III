@@ -114,12 +114,14 @@ config.upgrade_prices = {
 	training_ground = 90,
 	blacksmith = 100,
 }
--- Upgrades that can be bought only this many times (ADR 0002, decision 12)
-config.upgrade_max = { blacksmith = 1 }
+-- Upgrades whose second and later purchases do something else than the first: those start from this price
+config.upgrade_more_prices = { blacksmith = 50 }
 -- Blacksmith (ADR 0002, decision 21): a melted item becomes a random item worth at most its
--- points minus this. Melt, Scrap and Fuse each use one of these smith charges, refilled every map
+-- points minus this. Melt, Scrap and Fuse each use one of these smith charges, refilled every map:
+-- the first purchase gives the hex and this many a map, each further one adds more
 config.blacksmith_point_loss = 5
-config.blacksmith_charges_per_map = 6
+config.blacksmith_charges_first = 4
+config.blacksmith_charges_more = 3
 -- Fuse: this many items become one of the fuse_choices items nearest to a random
 -- fuse_pct_min..max % of their points together, all equally likely
 config.fuse_count = 3

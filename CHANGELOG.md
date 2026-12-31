@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.0 — 2026-12-31
+
+- The Blacksmith can be bought more than once. The first gives the smith hex and 4 smith charges per map (it was 6), each
+  further one 3 more charges per map, for 50 gold, then 80, 128 and so on.
+
 ## 0.36.0 — 2026-12-31
 
 - Blacksmith: new **Fuse**. Put in 3 weapons or gear from your stash and get 1 random one, usually better than any of them if
