@@ -66,14 +66,14 @@ function catalogue.build(src)
 	-- abilities and specials, from any [abilities] / [specials] WML; returns their keys
 	-- One id can come in several strengths under different names (regenerates, regenerates +4,
 	-- regenerates (16)): each gets its own entry, or a troll's page would show an item's number.
-	local function variant_key(key, cfg)
+	local function variant_key(key, name)
 		local first = by_key[key]
-		if first and first.name ~= str(cfg.name) then return key .. ":" .. str(cfg.name) end
+		if first and first.name ~= name then return key .. ":" .. name end
 		return key
 	end
 	local function note_ability(tag, cfg)
 		if not cfg.id or cfg.id == "" or not cfg.name or str(cfg.name) == "" then return nil end
-		local key = variant_key("ability:" .. cfg.id, cfg)
+		local key = variant_key("ability:" .. cfg.id, str(cfg.name))
 		local e = by_key[key] or add { key = key, cat = "abilities", name = str(cfg.name),
 			icon = "icons/potion_green_small.png", desc = str(cfg.description),
 			search = str(cfg.description), short = short.of("ability", tag, cfg) }
@@ -82,8 +82,9 @@ function catalogue.build(src)
 	end
 	local function note_special(tag, cfg)
 		if not cfg.id or cfg.id == "" or not cfg.name or str(cfg.name) == "" then return nil end
-		local key = variant_key("special:" .. cfg.id, cfg)
-		local e = by_key[key] or add { key = key, cat = "specials", name = str(cfg.name),
+		local name = str(short.name(cfg))
+		local key = variant_key("special:" .. cfg.id, name)
+		local e = by_key[key] or add { key = key, cat = "specials", name = name,
 			icon = "icons/potion_red_small.png", desc = str(cfg.description),
 			search = str(cfg.description), short = short.of("special", tag, cfg) }
 		if e.desc == "" and cfg.description then e.desc = str(cfg.description) end
@@ -462,36 +463,10 @@ function catalogue.amlas(type_id)
 	return out
 end
 
--- An AMLA step in numbers: its effects as item cards word them ("+2% blade resistance"),
--- leaving out LotI's bonus on every step (+3 max HP and a full heal, +20% XP to the next);
--- LotI's own description if the card can't word it
+-- An AMLA step in numbers, worded as on item cards (items.step_line)
 function catalogue.adv_line(a)
 	local items = catalogue.items
-	if not items or not items.describe_effects then return strip(a.description) end
-	local container = {}
-	for eff in wml.child_range(a, "effect") do
-		local default = eff.apply_to == "max_experience" or (eff.apply_to == "hitpoints" and eff.heal_full)
-		if not default then container[#container + 1] = wml.tag.effect(eff) end
-	end
-	local parts, by_value = {}, {}
-	for _i, l in ipairs(items.describe_effects(container, {})) do
-		local text = strip(l.text)
-		if text:find("^Other effect") then return strip(a.description) end
-		-- "Replaces X, if the unit has it": a step upgrading its own ability; not news here
-		if l.good ~= "neutral" then
-			-- one line per resistance value: "+5% pierce/impact resistance"
-			local v, dtype = text:match("^([+-]%d+%%) (%a+) resistance$")
-			if v and by_value[v] then
-				local p = parts[by_value[v]]
-				parts[by_value[v]] = p:gsub(" resistance$", "/" .. dtype .. " resistance")
-			else
-				parts[#parts + 1] = text
-				if v then by_value[v] = #parts end
-			end
-		end
-	end
-	if #parts == 0 then return strip(a.description) end
-	return table.concat(parts, "; ")
+	return items and items.step_line and items.step_line(a) or strip(a.description)
 end
 
 -- The legacy ids among advancements: LotI's {LEGACY_DISCOVERY X} adds awareness_dummy with
@@ -740,8 +715,8 @@ function catalogue.mechanics_pages(src)
 			tostring(_ "<b>% bonuses</b> on one attack multiply, in equip order."),
 		}, "\n\n") },
 		{ title = _ "Blacksmith", text = string.format(tostring(
-			_ "Bought once in the shop. A blacksmith hex sits next to your keep on every map: right-click it to melt a stash item into a random lower-quality one. %d melts per map; potions, books and the lowest-quality items can't be melted. Any stash item can be scrapped for %d%% of its shop price, as often as you like."),
-			config.blacksmith_melts_per_map or 4, config.blacksmith_scrap_pct or 25) },
+			_ "Bought once in the shop. A blacksmith hex sits next to your keep on every map: right-click it to work on items in your stash. You have %d smith charges per map, and everything below uses one.\n\n<b>Melt</b>: an item becomes a random lower-quality one. The lowest-quality items can't be melted.\n\n<b>Fuse</b>: %d items become one random item, usually better than any of them if they are about equally good. A strong item with weak ones gives less.\n\n<b>Scrap</b>: any item for %d%% of its shop price.\n\nPotions and books can only be scrapped."),
+			config.blacksmith_charges_per_map or 6, config.fuse_count or 3, config.blacksmith_scrap_pct or 25) },
 	}
 end
 

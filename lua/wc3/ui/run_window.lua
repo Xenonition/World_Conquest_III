@@ -60,11 +60,9 @@ local function doctrine_tab(offer)
 	function tab.result(res)
 		res.doctrine, res.tenets = table.concat(of(true), ","), table.concat(of(false), ",")
 	end
-	-- the last build again, as far as it is on offer
+	-- the last build is only marked: a new campaign is a new choice
 	for id in tostring(offer.last or ""):gmatch("[^,]+") do
-		for _i, row in ipairs(rows) do
-			if row.id == id and not tab.chosen(row) and #of(row.big) < most(row.big) then tab.toggle(row) end
-		end
+		for _i, row in ipairs(rows) do if row.id == id then row.last = true end end
 	end
 	return tab
 end
@@ -205,7 +203,7 @@ function window.choose(args)
 				w.pick_icon.label = ui.icon(row.icon)
 				w.pick_text.label = (on and ui.color(ui.GOLD, ui.bold(row.name)) or ui.bold(row.name)) .. "\n"
 					.. ui.small(ui.color(ui.MUTED, row.sub))
-				w.pick_mark.label = on and ui.color(ui.GOLD, _ "Chosen") or ""
+				w.pick_mark.label = on and ui.color(ui.GOLD, _ "Chosen") or row.last and ui.color(ui.MUTED, _ "Last time") or ""
 			end)
 			if #tab.rows > 0 then list.selected_index = keep or 1 end
 			local lines = {}

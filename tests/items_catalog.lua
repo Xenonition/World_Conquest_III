@@ -260,4 +260,74 @@ t.run(function()
 		if card:find("backstab — Offense: ×2 damage", 1, true) then said = id break end
 	end
 	t.check(said, "an item card explains backstab in numbers")
+
+	-- a book that unlocks upgrades lists them
+	local books, bare = 0, {}
+	for _j, id in ipairs(ids) do
+		local teaches = false
+		for eff in wml.child_range(items.get(id), "effect") do teaches = teaches or eff.apply_to == "new_advancement" end
+		if teaches then
+			books = books + 1
+			for _k, s in ipairs(items.book_steps(items.get(id))) do t.note(id .. ": " .. s.text) end
+			if #items.book_steps(items.get(id)) == 0 then bare[#bare + 1] = id end
+		end
+	end
+	local bards = items.book_steps(items.get("tome_of_bards_volume_ii"))
+	t.check(#bards == 3 and bards[3].after[1] == 1 and bards[3].instead == 2, "the second Tome of Bards: step 3 after 1, instead of 2")
+	local study = items.book_steps(items.get("the_fencers_study"))[1]
+	t.check(study.times == 5 and study.text == "All melee attacks: +1 damage; Defence +2% on all terrain", "the Fencer's Study: " .. study.text)
+	local spells = items.book_steps(items.get("koscheis_journal"))[1].text
+	t.check(spells:find("^All fire/cold/arcane ranged attacks: cone") and not spells:find("All cold"), "one line for three damage types: " .. spells)
+	t.check(books >= 15 and #bare == 0, books .. " books list their upgrades; without: " .. table.concat(bare, ", "))
+
+	-- Cards up to 0.35.0 gave one number for every strength of an ability or special: the same id with
+	-- other numbers must read differently, on items and on every unit type
+	local short = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/short.lua")
+	local seen, same = {}, {}
+	local function scan(cfg)
+		for _j, c in ipairs(cfg) do
+			local kind = c[1] == "abilities" and "ability" or (c[1] == "specials" or c[1] == "set_specials") and "special"
+			if kind then
+				for _k, a in ipairs(c[2]) do
+					if a[2].id and a[2].name then
+						local nums = {}
+						for _l, k in ipairs { "value", "add", "sub", "multiply", "damage", "suck", "devastating_blow" } do nums[#nums + 1] = tostring(a[2][k]) end
+						nums = table.concat(nums, "|"):gsub("nil", "")
+						local key = kind .. ":" .. a[2].id .. " <" .. a[1] .. ">"
+						local line = tostring(short.of(kind, a[1], a[2]))
+						seen[key] = seen[key] or {}
+						if not nums:find("%d") then nums = nil end -- a named part without the numbers
+						if nums and seen[key][line] and seen[key][line] ~= nums then same[key .. " " .. line .. " " .. nums .. " / " .. seen[key][line]] = true end
+						seen[key][line] = seen[key][line] or nums
+					end
+				end
+			elseif type(c[2]) == "table" then scan(c[2]) end
+		end
+	end
+	for _j, id in ipairs(ids) do scan(items.get(id)) end
+	local resists = {}
+	for id in pairs(wesnoth.unit_types) do
+		local cfg = wesnoth.unit_types[id].__cfg
+		scan(cfg)
+		if (wml.get_child(cfg, "resistance") or {}).lightning then resists[#resists + 1] = id end
+	end
+	local list = {}
+	for k in pairs(same) do list[#list + 1] = k end
+	table.sort(list)
+	t.check(#list == 0, "one text for different strengths: " .. table.concat(list, "; "))
+	t.check(#resists == 0, "the cards say no unit resists lightning; these do: " .. table.concat(resists, ", "))
+
+	local function card(id) return (tostring(items.card(items.get(id))):gsub("<[^>]*>", "")) end
+	local function says(id, text) t.check(card(id):find(text, 1, true), id .. " says '" .. text .. "': " .. card(id)) end
+	says("titans_bane", "20% devastating blow — 20% a hit")
+	says("draingloves", "When hit: heals 1 HP")
+	says("the_searing_ice", "suck 2 — +2 HP")
+	says("ice_bow", "slow")
+	says("static_cast", "lightning (no unit resists it)")
+	says("souldrainer", "-70% damage")
+	says("the_overdrawer", "only when attacking")
+	says("potion_of_vitality", "Full heal")
+	says("melange", "The undead can't use it.")
+	local _text, times = card("heathenbasher"):gsub("by day, %-25%% at night", "")
+	t.check(times == 1, "Heathenbasher says lawful once, not " .. times .. " times")
 end)

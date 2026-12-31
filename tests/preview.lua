@@ -26,14 +26,6 @@ function previews.trading_post()
 	wesnoth.dofile(ROOT .. "wc3/poi.lua").trade_choose(offers, 60)
 end
 
-function previews.invest()
-	rawset(_G, "wc2_color", { tc_text = function(s) return tostring(s) end, tc_image = function(s) return s end })
-	wesnoth.dofile(ROOT .. "game_mechanics/invest/invest_show_dialog.lua") {
-		gold_available = true, items_available = { "adamant_armor", "deathwhirl" },
-		heroes_available = { "Spearman", "White Mage" }, pick_number = 1, pick_total = 2,
-	}
-end
-
 function previews.gacha()
 	rawset(_G, "wc2_scenario", { scenario_num = function() return 1 end,
 		experience_penalty = function() return wml.tag.effect { apply_to = "max_experience", increase = "0%" } end })
@@ -105,6 +97,18 @@ local function with_ctx(open, drive)
 	ui.show = show
 end
 
+-- everything invest can offer, two picks made
+function previews.invest()
+	rawset(_G, "wc2_color", { tc_text = function(s) return tostring(s) end, tc_image = function(s) return s end })
+	load_training()
+	local show = wesnoth.dofile(ROOT .. "game_mechanics/invest/invest_show_dialog.lua")
+	with_ctx(function()
+		show { gold_available = true, picks = 2, trainings_available = { 3, 4, 5 },
+			items_available = { "adamant_armor", "deathwhirl", "thunder_blade", "healing_potion", "lucky_farmers_amulet" },
+			heroes_available = { "Spearman", "White Mage", "Elvish Captain", "Troll", "Dune Captain" } }
+	end, function(ctx) ctx.toggle(1) ctx.toggle(8) end)
+end
+
 -- the real shop on map 3 with the real upgrades, 180 gold
 local function shop(tab)
 	load_training()
@@ -129,8 +133,11 @@ function previews.shop_upgrades() shop("upgrades") end
 function previews.blacksmith()
 	for _, id in ipairs { "deathwhirl", "leather_armour", "lucky_farmers_amulet", "axe_of_perun", "the_unraveller", "potion_of_authority", "leather_armour" } do wc3.items.give(1, id) end
 	wesnoth.sides[1].variables.wc3_melts_left = 2
-	wesnoth.dofile(ROOT .. "wc3/ui/blacksmith.lua").bind(wc3.items, wc3.config,
-		function(it) return math.max(5, 20 + math.floor(2 * tonumber(it.points) + 0.5)) end).choose(1, "leather_armour")
+	local smith = wesnoth.dofile(ROOT .. "wc3/ui/blacksmith.lua").bind(wc3.items, wc3.config,
+		function(it) return math.max(5, 20 + math.floor(2 * tonumber(it.points) + 0.5)) end)
+	with_ctx(function() smith.choose(1, "leather_armour") end, function(ctx)
+		for i = 2, 3 do ctx.select(i) ctx.add() end
+	end)
 end
 
 function previews.unit_finder()
@@ -143,6 +150,19 @@ end
 
 function previews.item_popup()
 	wesnoth.dofile(ROOT .. "wc3/ui/item_popup.lua").bind(wc3.items).pickup(wc3.items.get("deathwhirl"), "Sample")
+end
+
+-- the longest book: its upgrades must be readable
+function previews.item_popup_book()
+	wesnoth.dofile(ROOT .. "wc3/item_effects.lua")
+	wesnoth.dofile(ROOT .. "wc3/ui/item_popup.lua").bind(wc3.items).pickup(wc3.items.get("serendipity"), "Sample")
+end
+function previews.unit_items_book()
+	rawset(_G, "wc2_scenario", { is_human_side = function(s) return s <= 2 end })
+	wesnoth.dofile(ROOT .. "wc3/item_effects.lua")
+	wesnoth.units.create({ type = "Elvish Captain", side = 1, id = "hero", name = "Sample" }):to_map(5, 5)
+	wc3.items.give(1, "koscheis_journal")
+	wesnoth.dofile(ROOT .. "wc3/ui/unit_items.lua").bind(wc3.items).choose(wesnoth.units.get("hero"), 1)
 end
 
 -- "Send to player..." in the items dialog: goes straight to its second question

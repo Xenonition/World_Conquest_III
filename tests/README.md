@@ -29,10 +29,10 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_items_slice` | LotI's Lua loads; the stat builder's replacement (legacy, resistance caps, build-up abilities through a rebuild); LotI bonus attacks; WC3 items through level-up, transform, `[update_stats]` and save/load; slots, replacing, level 0 |
 | `wc3_run_start` | Between campaigns: the player's file, play-style scores, the offer (sizes, best fits in it), what each kind of Doctrine and Tenet does to units, healing, gold and prices, a run saved once and never into another player's file, veterans and heirlooms round trip, the window |
 | `wc3_gui_smoke` | Every `gui/*.cfg` dialog layout builds |
-| `wc3_ui_blacksmith` | Blacksmith: meltable rule, forge candidates, melt, melts per map |
+| `wc3_ui_blacksmith` | Blacksmith: meltable rule, forge candidates, melt, scrap, fuse and its odds, smith charges |
 | `wc3_ui_debug` | Debug panel: every page and nearly every action, item search / filter / sort, undo leaves nothing behind after every buff, each AI tactic forced, labels; the unit pool files types under their real level and draws dead ends less often; enemy supply villages without a leader on them; the sync check's fingerprint and differences |
 | `wc3_ui_gacha` | Gacha: one row for the hero and one per bonus, the hero row explaining its own specials; a bonus the hero already has is noted; debug button opens the editor; hero type, bonus filter, add/remove, accept |
-| `wc3_ui_invest` | Invest: entries listed, a pick returns with its name for the tracker |
+| `wc3_ui_invest` | Invest: entries listed, two picks of different kinds in one window, both given |
 | `wc3_ui_item_popup` | Pick up / leave, Don't ask again, the reminder popup |
 | `wc3_ui_merc` | Mercenary camp: three offers, affordability, the selected unit's abilities and specials explained, hire, leave; trading post: the same with item cards |
 | `wc3_ui_respec` | Alter advancement's question: Change it / Keep it reach WML |

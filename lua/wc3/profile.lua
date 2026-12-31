@@ -6,7 +6,7 @@
 -- One profile per player on this computer ("p1", "p2" when two play on one machine):
 --   id                           random; the side variable wc3_profile holds it during a run, so a player who
 --                                takes over a friend's side never writes the friend's run into their own file
---   last_doctrine, last_tenets   the last build, chosen already next time if it is offered again
+--   last_doctrine, last_tenets   the last build, marked "Last time" if it is offered again
 --   offer_doctrines/_tenets      what the next run offers, fixed until another run counts
 --   [run] (3, newest first)      id, map (last one won), one number per behaviour (style.lua)
 --   [keep]                       run, items (ids), [unit]s: what the last run left (veterans.lua)

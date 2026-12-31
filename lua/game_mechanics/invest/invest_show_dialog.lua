@@ -3,17 +3,18 @@ local _ = wesnoth.textdomain 'wesnoth-wc'
 local ui = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/common.lua")
 local explain = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/explain.lua")
 
--- The invest dialog (gui/invest_dialog.cfg, 0.23 revamp): one list of offers (supplies,
--- items, heroes, training), the selected one explained on the right. Local; invest.lua runs
--- it inside evaluate_single. Returns { pick = "gold"|"item"|"hero"|"training", type =, name = }.
--- dialog_args: items_available (item ids), heroes_available (type ids), trainings_available
--- (trainer indices), gold_available, pick_number, pick_total, picked_name.
+-- The invest dialog (gui/invest_dialog.cfg): one list of offers (supplies, items, heroes, training), the
+-- selected one explained on the right. All picks are made here (0.35.1; one window per pick before), each of a
+-- different kind. Local; invest.lua runs it inside evaluate_single. Returns the picks in the order chosen:
+-- { { pick = "gold"|"item"|"hero"|"training", type = }, ... }.
+-- dialog_args: items_available (item ids), heroes_available (type ids), trainings_available (trainer
+-- indices), gold_available, picks (how many to take).
 local function offers_of(args, side_num)
 	local rows = {}
 	if args.gold_available then
 		local galleon = wc2_color.tc_image("units/transport/transport-galleon.png")
 		rows[#rows + 1] = { pick = "gold", name = tostring(_ "Stock up supplies"),
-			icon = "misc/blank-hex.png~SCALE(72,72)~BLIT(" .. galleon .. ",0,0)~SCALE(36,36)",
+			icon = "misc/blank-hex.png~SCALE(72,72)~BLIT(" .. galleon .. ",0,0)",
 			sub = _ "+70 gold and +1 village",
 			detail = ui.bold(_ "Stock up supplies") .. "\n\n" .. tostring(_ "Gives 70 gold and places a village on your keep.") }
 	end
@@ -30,7 +31,7 @@ local function offers_of(args, side_num)
 		local ut = wesnoth.unit_types[id]
 		if ut then
 			rows[#rows + 1] = { pick = "hero", type = id, name = tostring(ut.name),
-				icon = wc2_color.tc_image(ut.image) .. "~SCALE(36,36)",
+				icon = wc2_color.tc_image(ut.image),
 				sub = string.format(tostring(_ "Level %d hero"), ut.level), detail_type = id }
 		end
 	end
@@ -47,51 +48,85 @@ local function offers_of(args, side_num)
 	return rows
 end
 
-function wc2_show_invest_dialog_impl(dialog_args)
+function wc2_show_invest_dialog(args)
 	local side_num = wesnoth.current.side
-	local rows = offers_of(dialog_args, side_num)
-	local chosen
-	local ctx = { rows = rows }
+	local rows = offers_of(args, side_num)
+	local kinds, kind_count = {}, 0
+	for _i, r in ipairs(rows) do
+		if not kinds[r.pick] then kinds[r.pick], kind_count = true, kind_count + 1 end
+	end
+	local need = math.min(args.picks or 2, kind_count)
+	local picked = {} -- rows, oldest first
+	local ctx = { rows = rows, picked = picked, need = need }
+
+	local function chosen(r)
+		for i, p in ipairs(picked) do if p == r then return i end end
+	end
+	-- picks a row or puts it back; it replaces the pick of its own kind, else, one too many, the oldest
+	local function toggle(r)
+		local at = chosen(r)
+		if at then table.remove(picked, at) return end
+		for i, p in ipairs(picked) do if p.pick == r.pick then at = i end end
+		if not at and #picked >= need then at = 1 end
+		if at then table.remove(picked, at) end
+		picked[#picked + 1] = r
+	end
+
 	local function preshow(dialog)
-		local t = string.format(tostring(_ "Invest: pick %d of %d"), dialog_args.pick_number or 1, dialog_args.pick_total or 2)
-		if dialog_args.picked_name then
-			t = t .. "   " .. ui.small(ui.color(ui.MUTED, string.format(tostring(_ "(you took: %s)"), tostring(dialog_args.picked_name))))
-		end
-		dialog.title.label = t
-		dialog.intro.label = ui.color(ui.MUTED, _ "Pick one offer. Heroes arrive next to your leader, items go to your stash.")
 		local list = dialog.offer_list
+		dialog.title.label = _ "Invest"
+		dialog.intro.label = ui.color(ui.MUTED, need == 1 and _ "Choose one offer."
+			or string.format(tostring(_ "Choose %d offers of different kinds: supplies, an item, a hero or a training."), need))
 		ui.fill_list(list, rows, function(row, r)
-			row.offer_icon.label = r.icon or "items/chest.png"
+			row.offer_icon.label = ui.icon(r.icon)
 			row.offer_text.label = ui.bold(r.name) .. "\n" .. ui.small(ui.color(ui.MUTED, tostring(r.sub or "")))
 		end)
-		local function update()
-			chosen = rows[list.selected_index or 0]
-			if chosen and chosen.detail_type and not chosen.detail then chosen.detail = explain.unit_type(chosen.detail_type) end
-			ctx.detail = chosen and chosen.detail or ""
-			dialog.detail.label = ctx.detail
-			dialog.ok.enabled = chosen ~= nil
+		-- the rows are changed in place: filling the list again would scroll it back to the top
+		local function show_picks()
+			for i, r in ipairs(rows) do list[i].offer_mark.label = chosen(r) and ui.color(ui.GOLD, _ "Chosen") or "" end
+			local names = {}
+			for i, r in ipairs(picked) do names[i] = r.name end
+			ctx.summary = ui.color(ui.GOLD, string.format(tostring(_ "Chosen %d of %d:"), #picked, need)) .. " "
+				.. (#names > 0 and table.concat(names, ", ") or tostring(_ "none"))
+			dialog.summary.label = ctx.summary
+			dialog.ok.enabled = #picked == need
 		end
-		list.on_modified = update
+		local function show_detail()
+			local r = rows[list.selected_index or 0]
+			if r and r.detail_type and not r.detail then r.detail = explain.unit_type(r.detail_type) end
+			ctx.detail = r and r.detail or ""
+			dialog.detail.label = ctx.detail
+			dialog.choose_btn.enabled = r ~= nil
+			dialog.choose_btn.label = r and chosen(r) and _ "Put back" or _ "Choose"
+		end
+		list.on_modified = show_detail
+		dialog.choose_btn.on_button_click = function()
+			local r = rows[list.selected_index or 0]
+			if not r then return end
+			toggle(r)
+			show_picks()
+			show_detail()
+		end
 		local du = rawget(_G, "wc3") and wc3.dialog_utils
 		dialog.status_btn.visible = du and true or false
 		dialog.status_btn.on_button_click = function()
 			if du then dialog.detail.label = du.build_invest_summary(side_num) end
 		end
-		ctx.select = function(i) list.selected_index = i; update() end
+		ctx.select = function(i) list.selected_index = i; show_detail() end
+		ctx.toggle = function(i) ctx.select(i); toggle(rows[i]); show_picks(); show_detail() end
 		if #rows > 0 then list.selected_index = 1 end
-		update()
+		show_picks()
+		show_detail()
 	end
-	local d_res = ui.show("invest", ui.layout("invest_dialog.cfg"), preshow, nil, ctx)
-	return d_res, chosen and { pick = chosen.pick, type = chosen.type, name = chosen.name } or nil
-end
 
-function wc2_show_invest_dialog(args)
-	while true do
-		local d_res, res = wc2_show_invest_dialog_impl(args)
-		if d_res == ui.OK and res then
-			return res
-		end
-	end
+	-- Escape can't skip it: it opens again with the picks made so far
+	repeat
+		local ret = ui.show("invest", ui.layout("invest_dialog.cfg"), preshow, nil, ctx)
+	until ret == ui.OK and #picked == need
+
+	local res = {}
+	for i, r in ipairs(picked) do res[i] = { pick = r.pick, type = r.type } end
+	return res
 end
 
 return wc2_show_invest_dialog

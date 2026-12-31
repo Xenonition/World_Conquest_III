@@ -71,8 +71,10 @@ def unit_finder():
 
 def blacksmith():
     stash = listbox("melt_list", "melt_panel", cell(image("melt_icon", "m_icon")), cell(label("melt_text", wrap=30), grow=1))
-    height = "min(460, screen_height - 260)"
+    height = "min(460, screen_height - 340)"
     width = "min(560, screen_width - 460)"
+    slots = [cell(size_lock(grid(row(cell(image(f"fuse_icon_{i}")), cell(label(f"fuse_name_{i}", wrap=22), grow=1))),
+                            "min(240, (screen_width - 300) / 3)", "50")) for i in (1, 2, 3)]
     # The card and the note have fixed sizes, so the Melt button stays put from one melt to the next
     selected = panel(grid(
         row(cell(label("item_header"))),
@@ -80,7 +82,8 @@ def blacksmith():
                           fill(at_least(label("item_name", wrap=44), "min(420, screen_width / 3)")))))),
         row(cell(size_lock(scroll("item_card"), width, height + " - 190"))),
         row(cell(size_lock(scroll("melt_note"), width, "52"))),
-        row(fill(grid(row(fill(button("melt_btn", "Melt", 1)), fill(button("scrap_btn", "Scrap", 2)))))),
+        row(fill(grid(row(fill(button("melt_btn", "Melt", 1)), fill(button("scrap_btn", "Scrap", 2)),
+                          fill(button("add_btn", "Add to Fuse")))))),
     ))
     body = grid(
         row(fill(grid(row(cell(label("title", "title"), grow=1), cell(label("uses"), align="right"),
@@ -90,10 +93,12 @@ def blacksmith():
                       row(cell(size_lock(stash, "min(360, screen_width / 3)", height + " - 50"))),
                       row(cell(label("stash_note", wrap=44)))), top=True),
             cell(selected, top=True))))),
-        row(cell(button("cancel", "Close"), align="right")),
+        row(cell(label("fuse_note"))),
+        row(fill(grid(row(*slots, cell(button("fuse_btn", "Fuse these 3", 3)),
+                          cell(button("cancel", "Close"), align="right", grow=1))))),
     )
     return "blacksmith_dialog.cfg", dialog(
-        "Blacksmith (lua/wc3/ui/blacksmith.lua): the stash, and the selected item with what melting it does.",
+        "Blacksmith (lua/wc3/ui/blacksmith.lua): the stash, the selected item with what melting it does, and three items to fuse.",
         body, linked_groups=("m_icon",), width=1240, height=720)
 
 
@@ -134,16 +139,23 @@ def gacha():
 
 
 def invest():
-    offers = listbox("offer_list", "offer_panel", cell(image("offer_icon", "o_icon")), cell(label("offer_text"), grow=1))
+    offers = listbox("offer_list", "offer_panel", cell(image("offer_icon", "o_icon")), cell(label("offer_text", wrap=30), grow=1),
+                     cell(at_least(label("offer_mark"), "60"), align="right"))
+    height = "min(480, screen_height - 280)"
+    detail = grid(
+        row(cell(size_lock(scroll("detail"), "min(640, screen_width - 500)", f"{height} - 50"))),
+        row(cell(at_least(button("choose_btn", "Choose"), "180"), align="right")),
+    )
     body = grid(
         title_row(),
-        row(cell(label("intro"))),
-        row(fill(grid(row(fill(offers, grow=1), fill(detail_pane("detail"), grow=2), grow=1))), grow=1),
-        row(hbox(button("status_btn", "Team bonuses"), button("ok", "Take"), align="right")),
+        row(cell(at_least(label("intro"), "min(900, screen_width - 120)"))),
+        row(cell(grid(row(cell(size_lock(offers, "min(400, screen_width / 3)", height), top=True), cell(detail, top=True))))),
+        row(fill(grid(row(fill(at_least(label("summary", wrap=100), "min(700, screen_width / 2)")),
+                          cell(button("status_btn", "Team bonuses"), align="right"), cell(button("ok", "Done"), align="right"))))),
     )
     return "invest_dialog.cfg", dialog(
         "Invest (lua/game_mechanics/invest/invest_show_dialog.lua): supplies, items, heroes and "
-        "training in one list; the selected offer explained on the right.", body, linked_groups=("o_icon",),
+        "training in one list, all picks made in one go; the selected offer explained on the right.", body, linked_groups=("o_icon",),
         width=1200, height=720)
 
 

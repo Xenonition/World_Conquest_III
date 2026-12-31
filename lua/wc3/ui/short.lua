@@ -20,7 +20,7 @@ local function signed(n) return (n >= 0 and "+" or "-") .. tostring(math.abs(n))
 -- everything whose effect sits in a filter or in Lua rather than in the tag's numbers
 M.TEXT = {
 	-- abilities
-	["ability:absorb_loti"] = _ "When hit: heals 3 HP",
+	["ability:absorb_loti"] = _ "When hit: heals %d HP",
 	["ability:ambush"] = _ "Hides in forest",
 	["ability:diversion"] = _ "Enemy with your ally behind it: -20% chance to hit",
 	["ability:alliance_loti"] = _ "Adjacent allies with alliance +35% damage",
@@ -38,7 +38,7 @@ M.TEXT = {
 	["ability:cowardice_loti"] = _ "Ends its moves alone: gets its moves back, loses its attack",
 	["ability:curing"] = _ "Cures adjacent allies' poison",
 	["ability:dark aura loti"] = _ "Poisons adjacent enemies each turn",
-	["ability:deathaura_loti"] = _ "Adjacent enemies: 13 arcane damage and poison each turn (can't kill)",
+	["ability:deathaura_loti"] = _ "Adjacent enemies: %d arcane damage and poison each turn (can't kill)",
 	["ability:distract"] = _ "Allies ignore enemy ZoC next to it",
 	["ability:drain_leadership_loti"] = _ "Adjacent allies: melee drains 25%",
 	["ability:evisceration_loti"] = _ "On a kill: nearby allies heal 10 HP",
@@ -73,7 +73,7 @@ M.TEXT = {
 	["ability:relentless tide loti"] = _ "Adjacent allies +10% resistances a turn (stacks, halves each turn)",
 	["ability:retribution_loti"] = _ "When hit: the attacker takes 25% of the damage as fire",
 	["ability:royalty"] = _ "Adjacent lower-level allies +30% damage",
-	["ability:shield_loti"] = _ "Adjacent allies +40% resistances (max 60%)",
+	["ability:shield_loti"] = _ "Adjacent allies +%d%% resistances (max 60%%)",
 	["ability:steadfast"] = _ "Resistances ×2 on defense (max 50%)",
 	["ability:steals_loti"] = _ "Melee hits: a chance to earn gold",
 	["ability:submerge"] = _ "Hides in deep water",
@@ -97,7 +97,7 @@ M.TEXT = {
 	["ability:wrath_loti"] = _ "+1 damage per offensive hit (halves each turn)",
 	["ability:zeal_loti"] = _ "Resistances ×2 on offense (max 70%)",
 	-- weapon specials
-	["special:absorb"] = _ "Takes 25% less damage",
+	["special:absorb"] = _ "Takes %d%% less damage",
 	["special:anarchy_loti"] = _ "+50% damage vs lawful units",
 	["special:anger_loti"] = _ "Offense: both sides strike twice as often",
 	["special:arcane_damage"] = _ "Deals arcane instead, when that hurts more",
@@ -106,7 +106,7 @@ M.TEXT = {
 	["special:cleave_loti"] = _ "Also hits the 2 hexes beside the target for 50%; then -2 damage (halves each turn)",
 	["special:cone_loti"] = _ "Offense: hits around and behind the target for 50% and 25%; then -6 damage (halves each turn)",
 	["special:dazzle_loti"] = _ "Each hit: enemy -3% chance to hit (halves each turn)",
-	["special:devastating_blow"] = _ "5% a hit: target loses 20% HP (can't kill)",
+	["special:devastating_blow"] = _ "%d%% a hit: target loses 20%% HP (can't kill)",
 	["special:disintegrate_loti"] = _ "2% a hit: instant kill",
 	["special:distant attack loti"] = _ "Offense: no counter-attack",
 	["special:doom_loti"] = _ "Offensive hit: enemy -5% resistances (halves each turn)",
@@ -149,9 +149,9 @@ M.TEXT = {
 	["special:soul annihilation loti"] = _ "1% a hit: kills; its HP hit nearby enemies as arcane",
 	["special:soul extraction loti"] = _ "1% a hit: kills and summons a Ghost",
 	["special:soul thrash loti"] = _ "Offense, 1% a hit: kills; its level adds to wrath",
-	["special:spell_suck"] = _ "+1 HP per magic hit",
+	["special:spell_suck"] = _ "+%d HP per magic hit",
 	["special:stun"] = _ "Hit: target loses its ZoC until its next turn",
-	["special:suck"] = _ "+1 HP per blade, pierce, impact or arcane hit",
+	["special:suck"] = _ "+%d HP per blade, pierce, impact or arcane hit",
 	["special:supreme knockback loti"] = _ "Offense: each hit pushes the target up to 5 hexes",
 	["special:swarm"] = _ "Strikes scale with HP %",
 	["special:trickery_loti"] = _ "Offensive hit: enemy -5% defense (halves each turn)",
@@ -164,6 +164,30 @@ M.TEXT = {
 	["special:wc3_pack_hunter"] = _ "+10% damage per other ally next to the target (max +30%)",
 	["special:wct_fury"] = _ "Up to 3 rounds of combat",
 }
+
+-- Written lines for what comes in several strengths: the attribute their %d is ("less": 100% minus multiply)
+M.STRENGTH = {
+	["ability:absorb_loti"] = "value",
+	["ability:deathaura_loti"] = "damage",
+	["ability:shield_loti"] = "add",
+	["special:absorb"] = "less",
+	["special:devastating_blow"] = "devastating_blow",
+	["special:spell_suck"] = "suck",
+	["special:suck"] = "suck",
+}
+
+local function less_damage(cfg) return math.floor(100 - 100 * (num(cfg.multiply) or 1) + 0.5) end
+
+-- The name to show: these have one name for every strength
+function M.name(cfg)
+	if cfg.id == "absorb" and cfg.multiply then return string.format("%s (%d%%)", str(cfg.name), less_damage(cfg)) end
+	if cfg.id == "suck" and cfg.suck then return string.format(tostring(_ "suck %s"), str(cfg.suck)) end
+	if cfg.id == "spell_suck" and cfg.suck then return string.format(tostring(_ "spell suck %s"), str(cfg.suck)) end
+	if cfg.id == "devastating_blow" and cfg.devastating_blow then
+		return string.format(tostring(_ "%s%% devastating blow"), str(cfg.devastating_blow))
+	end
+	return cfg.name
+end
 
 local function has_child(cfg, tag)
 	for _i, c in ipairs(cfg) do if c[1] == tag then return true end end
@@ -257,7 +281,12 @@ local function generate(kind, tag, cfg)
 end
 
 function M.of(kind, tag, cfg)
-	local line = M.TEXT[kind .. ":" .. str(cfg and cfg.id)]
+	local key = kind .. ":" .. str(cfg and cfg.id)
+	local line = M.TEXT[key]
+	local strength = line and M.STRENGTH[key]
+	if strength then
+		return string.format(tostring(line), strength == "less" and less_damage(cfg) or num(cfg[strength]) or 0)
+	end
 	if line then return tostring(line) end
 	return cfg and generate(kind, tag, cfg) or nil
 end

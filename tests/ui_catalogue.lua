@@ -48,12 +48,15 @@ t.run(function()
 	t.note(string.format("every text built in %.2f s, longest %d lines", os.clock() - clock, worst))
 
 	-- no two weapon specials with different meanings share a name (parry, pierce, suck once did);
-	-- a number in the name (plague (Ghoul), berserk (3)) marks variants of one special
+	-- a number in the name (plague (Ghoul), berserk (3)) marks variants of one special, and one id
+	-- in several strengths (suck 1, suck 2) is one special
 	local by_name = {}
 	for _, e in ipairs(d.entries.specials) do
 		local n = tostring(e.name):lower():gsub("%s*%b()", ""):gsub("%s*[%+%-]?%d+%%?", "")
 		by_name[n] = by_name[n] or {}
-		table.insert(by_name[n], e.key)
+		local id, known = e.key:match("^special:[^:]+"), false
+		for _, k in ipairs(by_name[n]) do known = known or k:match("^special:[^:]+") == id end
+		if not known then table.insert(by_name[n], e.key) end
 	end
 	local ALLOWED = { plague = true, cooldown = true, ["lesser berserk"] = true }
 	for n, keys in pairs(by_name) do

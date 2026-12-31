@@ -177,13 +177,30 @@ function items.attune_targets(u, item)
 end
 
 -- nil if the unit can use the item, else the reason it can't (shown in the equip dialog).
+-- What a unit needs to use an item with a [filter], in words
+local NEEDS = {
+	{ "range = 'melee'", _ "Needs a melee attack." },
+	{ "range = 'ranged'", _ "Needs a ranged attack." },
+	{ "type = 'blade'", _ "Needs a blade or pierce attack." },
+	{ "type = 'fire'", _ "Needs a fire, cold or arcane attack." },
+}
+function items.requirement(item)
+	local filter = wml.get_child(item, "filter")
+	if not filter then return nil end
+	for _i, n in ipairs(NEEDS) do
+		if tostring(filter.formula or ""):find(n[1], 1, true) then return n[2] end
+	end
+	if wml.get_child(filter, "not") then return _ "The undead can't use it." end -- the only other one: Melange
+	return _ "Not every unit can use it."
+end
+
 function items.unusable_reason(u, item)
 	if items.slots(u) == 0 and items.kind(item) ~= "book" then
 		return _ "Level 0 units can't carry items."
 	end
 	local filter = wml.get_child(item, "filter")
 	if filter and not u:matches(filter) then
-		return _ "This unit can't use it."
+		return items.requirement(item)
 	end
 	local targets = items.attune_targets(u, item)
 	if targets and #targets == 0 then
@@ -394,6 +411,10 @@ local function pct(v) -- "40%" or 40 -> 40
 	return tonumber(tostring(v):match("^(-?[%d.]+)"))
 end
 local function dname(t) return tostring(DTYPE_NAMES[t] or t) end
+-- the type an attack deals: LotI's lightning is in no unit's resistances, so it always does full damage
+local function hit_type(t)
+	return t == "lightning" and tostring(_ "lightning (no unit resists it)") or dname(t)
+end
 
 -- Which attacks an [effect] apply_to=attack (or wc3_merge) changes, in words.
 local function target_text(eff, item)
@@ -408,7 +429,7 @@ local function target_text(eff, item)
 	elseif t == "nonmagic_ranged" then return tostring(_ "Non-magic ranged attacks")
 	end
 	local parts = {}
-	if eff.type then parts[#parts + 1] = (eff.type:gsub("[^,]+", dname)) end
+	if eff.type then parts[#parts + 1] = (eff.type:gsub("[^,]+", dname):gsub(",", "/")) end
 	if eff.range == "melee" then parts[#parts + 1] = tostring(_ "melee")
 	elseif eff.range == "ranged" then parts[#parts + 1] = tostring(_ "ranged") end
 	if eff.name then
@@ -427,17 +448,13 @@ local function names_in(block, kind)
 	local out, seen, at_id = {}, {}, {}
 	for _i, c in ipairs(block or {}) do
 		local cfg = c[2]
-		local n = cfg.name
+		local n = short_lines.name(cfg)
 		-- a nameless part of a named ability (LotI's Legacy of Kings: a damage aura with a name
 		-- and a resistance aura with the same id, no name): its line joins the named one
 		if (n == nil or tostring(n) == "") and kind and cfg.id and at_id[cfg.id] then
 			local line = short_lines.of(kind, c[1], cfg)
-			if line then out[at_id[cfg.id]] = out[at_id[cfg.id]] .. "; " .. line end
-		end
-		if c[1] == "dummy" and cfg.id == "suck" then n = string.format(tostring(_ "suck %s"), tostring(cfg.suck))
-		elseif c[1] == "dummy" and cfg.id == "spell_suck" then n = string.format(tostring(_ "spell suck %s"), tostring(cfg.suck))
-		elseif c[1] == "dummy" and cfg.id == "devastating_blow" then
-			n = string.format(tostring(_ "%s%% devastating blow"), tostring(cfg.devastating_blow))
+			-- (once: LotI splits one effect over several tags)
+			if line and not out[at_id[cfg.id]]:find(line, 1, true) then out[at_id[cfg.id]] = out[at_id[cfg.id]] .. "; " .. line end
 		end
 		n = n and tostring(n)
 		-- once per name and tag: LotI gives one name to a damage and a resistance aura
@@ -457,6 +474,11 @@ end
 -- "Other effect" line, which the catalogue test treats as a failure.
 function items.describe_effects(container, item)
 	local lines = {}
+	local function specials(eff) -- of a new or extra attack
+		local names = names_in(wml.get_child(eff, "specials"), "special")
+		return #names > 0 and ": " .. table.concat(names, "; ") or ""
+	end
+	local function use(eff) return eff.defense_weight == 0 and tostring(_ ", only when attacking") or "" end
 	local function add(good, fmt, ...)
 		lines[#lines + 1] = { text = string.format(tostring(fmt), ...), good = good }
 	end
@@ -540,7 +562,7 @@ function items.describe_effects(container, item)
 				local unit = tostring(eff.increase_attacks):find("%%") and "%" or ""
 				add(n >= 0, "%s: %s%s %s", target, signed(n), unit, tostring(_ "strikes"))
 			end
-			if eff.set_type then add(true, _ "%s: damage type becomes %s", target, dname(eff.set_type)) end
+			if eff.set_type then add(true, _ "%s: damage type becomes %s", target, hit_type(eff.set_type)) end
 			if eff.increase_accuracy then add(true, _ "%s: %s%% accuracy", target, signed(pct(eff.increase_accuracy) or 0)) end
 			if eff.increase_parry then add(true, _ "%s: %s%% parry", target, signed(pct(eff.increase_parry) or 0)) end
 			if eff.defense_weight == 0 then add(false, _ "%s: never counter-attacks", target) end
@@ -585,10 +607,20 @@ function items.describe_effects(container, item)
 				add(false, _ "Loses an ability")
 			end
 		elseif a == "new_attack" then
-			add(true, _ "New attack: %s %d-%d %s (%s)", tostring(eff.description or eff.name or "?"),
-				tonumber(eff.damage) or 0, tonumber(eff.number) or 0, dname(eff.type), tostring(eff.range or ""))
+			add(true, "%s%s", string.format(tostring(_ "New attack: %s %d-%d %s (%s%s)"), tostring(eff.description or eff.name or "?"),
+				tonumber(eff.damage) or 0, tonumber(eff.number) or 0, hit_type(eff.type), tostring(eff.range or ""), use(eff)), specials(eff))
 		elseif a == "bonus_attack" then
-			add(true, _ "Extra attack: %s", tostring(eff.description or eff.name or "?"))
+			-- a copy of the unit's strongest attack, changed by these percentages (item_effects.lua)
+			local parts = {}
+			local dmg, num = tonumber(eff.damage) or 0, (tonumber(eff.number) or 0) + (tonumber(eff.attacks) or 0)
+			if dmg ~= 0 then parts[#parts + 1] = string.format("%s%% %s", signed(dmg), tostring(_ "damage")) end
+			if num ~= 0 then parts[#parts + 1] = string.format("%s%% %s", signed(num), tostring(_ "strikes")) end
+			if eff.type then parts[#parts + 1] = hit_type(eff.type) end
+			local from = eff.force_original_attack and string.format(tostring(_ "copies “%s”"), eff.force_original_attack)
+				or string.format(tostring(_ "copies its best %s attack"), tostring(eff.range or "")):gsub("  ", " ")
+			table.insert(parts, 1, from)
+			add(true, "%s%s", string.format(tostring(_ "Extra attack: %s (%s)"), tostring(eff.description or eff.name or "?"),
+				table.concat(parts, ", ") .. use(eff)), specials(eff))
 		elseif a == "improve_bonus_attack" then
 			add(true, _ "Extra attack “%s”: %s%% damage", tostring(eff.name or "?"), signed(tonumber(eff.increase_damage) or 0))
 		elseif a == "max_attacks" then
@@ -641,8 +673,117 @@ function items.describe_effects(container, item)
 	return lines
 end
 
+local function plain(text) return (tostring(text or ""):gsub("<[^>]*>", ""):gsub("&[a-z]+;", "")) end
+
+-- An upgrade after the last level (AMLA) in numbers: its effects as item cards word them ("+2%
+-- blade resistance"), leaving out LotI's bonus on every step (+3 max HP and a full heal, +20% XP
+-- to the next); LotI's own description if the card can't word it
+function items.step_line(a)
+	local container = {}
+	for eff in wml.child_range(a, "effect") do
+		local default = eff.apply_to == "max_experience" or (eff.apply_to == "hitpoints" and eff.heal_full)
+		if not default then container[#container + 1] = T.effect(eff) end
+	end
+	local parts, by_value, by_change = {}, {}, {}
+	for _i, l in ipairs(items.describe_effects(container, {})) do
+		local text = plain(l.text):gsub("_loti%f[%W]", "")
+		if text:find("^Other effect") then return plain(a.description) end
+		-- "Replaces X, if the unit has it": a step upgrading its own ability; not news here
+		if l.good ~= "neutral" then
+			-- one line per resistance value: "+5% pierce/impact resistance"
+			local v, dtype = text:match("^([+-]%d+%%) (%a+) resistance$")
+			-- one line per change to attacks of several types: "All fire/cold ranged attacks: cone"
+			local atype, change = text:match("^All (%a+) (%a+ attacks: .*)$")
+			local at = atype and by_change[change]
+			if v and by_value[v] then
+				local p = parts[by_value[v]]
+				parts[by_value[v]] = p:gsub(" resistance$", "/" .. dtype .. " resistance")
+			elseif at then
+				parts[at.i] = parts[at.i]:gsub("^All " .. at.types, "All " .. at.types .. "/" .. atype)
+				at.types = at.types .. "/" .. atype
+			else
+				parts[#parts + 1] = text
+				if v then by_value[v] = #parts end
+				if atype then by_change[change] = { i = #parts, types = atype } end
+			end
+		end
+	end
+	if #parts == 0 then return plain(a.description) end
+	return table.concat(parts, "; ")
+end
+
+local function needs(a)
+	local list = {}
+	for n in tostring(a.require_amla or ""):gmatch("[^,]+") do list[#list + 1] = n:match("^%s*(.-)%s*$") end
+	return list
+end
+
+-- LotI's books unlock steps every unit type with LotI's AMLAs carries, the same on all: they are
+-- read from one of these
+local BOOK_STEP_TYPES = { "AdvancingDuke LotI", "AdvancingElvish Sylph LotI" }
+local book_advs
+
+-- The upgrades a book unlocks: { { text, times, after = { step numbers }, instead = step number }, ... }
+function items.book_steps(item)
+	local first
+	for eff in wml.child_range(item, "effect") do
+		if eff.apply_to == "new_advancement" and not wml.get_child(eff, "advancement") then first = first or eff.id end
+	end
+	if not first then return {} end
+	if not book_advs then
+		book_advs = {}
+		for _i, id in ipairs(BOOK_STEP_TYPES) do
+			local ut = wesnoth.unit_types[id]
+			if ut and #book_advs == 0 then
+				for a in wml.child_range(ut.__cfg, "advancement") do book_advs[#book_advs + 1] = a end
+			end
+		end
+	end
+	local steps, number_of = {}, { [first] = 0 }
+	for _i, a in ipairs(book_advs) do -- in the file a step always comes after those it needs
+		local after, ours = {}, false
+		for _j, n in ipairs(needs(a)) do
+			if number_of[n] then
+				ours = true
+				if number_of[n] > 0 then after[#after + 1] = number_of[n] end
+			end
+		end
+		if ours then
+			steps[#steps + 1] = { text = items.step_line(a), times = tonumber(a.max_times) or 1, after = after,
+				-- two steps with one id: the engine counts them as one, so only one can be taken
+				instead = number_of[a.id] }
+			number_of[a.id] = number_of[a.id] or #steps
+		end
+	end
+	return steps
+end
+
+-- Those steps as card lines
+local function book_lines(item, ui)
+	local steps = items.book_steps(item)
+	if #steps == 0 then return {} end
+	local out = { "", ui.color(ui.GOLD, _ "After the unit's last level, adds these to its upgrades:") }
+	for i, s in ipairs(steps) do
+		local notes = {}
+		if s.times > 1 then notes[#notes + 1] = string.format(tostring(_ "up to %d times"), s.times) end
+		local last = 0
+		for _j, n in ipairs(s.after) do last = math.max(last, n) end
+		if last > 0 then notes[#notes + 1] = string.format(tostring(_ "after %d"), last) end
+		if s.instead then notes[#notes + 1] = string.format(tostring(_ "instead of %d"), s.instead) end
+		out[#out + 1] = ui.color(ui.GOLD, i .. ".") .. " " .. s.text
+			.. (#notes > 0 and "  " .. ui.small(ui.color(ui.MUTED, "(" .. table.concat(notes, "; ") .. ")")) or "")
+	end
+	return out
+end
+
 function items.describe(item)
 	local lines = items.describe_effects(item, item)
+	-- the one thing LotI's potion scripts do that no [effect] says
+	local heals = false
+	for eff in wml.child_range(item, "effect") do heals = heals or eff.heal_full end
+	for set in wml.child_range(wml.get_child(item, "on_equip") or {}, "set_variable") do
+		if #lines > 0 and not heals and set.name == "armed.hitpoints" then lines[#lines + 1] = { text = tostring(_ "Full heal"), good = true } end
+	end
 	-- an [on_equip] script can't be put in words: the port keeps LotI's own text for it
 	if #lines == 0 and item.on_equip_text then lines[1] = { text = tostring(item.on_equip_text), good = true } end
 	return lines
@@ -675,6 +816,7 @@ function items.card(item, reason, body_only, owned)
 		if l.good == "neutral" then out[#out + 1] = ui.color(ui.MUTED, l.text)
 		else out[#out + 1] = l.good and l.text or ui.color(ui.RED, l.text) end
 	end
+	for _i, l in ipairs(book_lines(item, ui)) do out[#out + 1] = l end
 	for _i, s in ipairs(items.describe_sets(item)) do
 		local have = owned ~= nil
 		for _j, id in ipairs(s.ids) do have = have and owned[id] end
@@ -685,6 +827,8 @@ function items.card(item, reason, body_only, owned)
 			out[#out + 1] = ui.color(color, "  " .. l.text)
 		end
 	end
+	local needs_text = not reason and items.requirement(item)
+	if needs_text then out[#out + 1] = "\n" .. ui.color(ui.MUTED, needs_text) end
 	if reason then out[#out + 1] = "\n" .. ui.color(ui.RED, ui.bold(reason)) end
 	if item.flavour then out[#out + 1] = "\n" .. ui.color(ui.MUTED, "<i>" .. tostring(item.flavour) .. "</i>") end
 	return table.concat(out, "\n")

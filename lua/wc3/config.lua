@@ -117,9 +117,14 @@ config.upgrade_prices = {
 -- Upgrades that can be bought only this many times (ADR 0002, decision 12)
 config.upgrade_max = { blacksmith = 1 }
 -- Blacksmith (ADR 0002, decision 21): a melted item becomes a random item worth at most its
--- points minus this; each player melts at most this many items per map
+-- points minus this. Melt, Scrap and Fuse each use one of these smith charges, refilled every map
 config.blacksmith_point_loss = 5
-config.blacksmith_melts_per_map = 4
+config.blacksmith_charges_per_map = 6
+-- Fuse: this many items become one of the fuse_choices items nearest to a random
+-- fuse_pct_min..max % of their points together, all equally likely
+config.fuse_count = 3
+config.fuse_pct_min, config.fuse_pct_max = 45, 75
+config.fuse_choices = 20
 -- Scrapping a stash item there pays this % of its shop price
 config.blacksmith_scrap_pct = 25
 config.upgrade_price_escalation = 1.6

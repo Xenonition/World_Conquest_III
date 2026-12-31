@@ -75,43 +75,33 @@ local function generate_hero_pool(count)
 	return wc3.unit_pool.synced_sample(min_lv, max_lv, count)
 end
 
+local TAKE = { gold = wc2_invest.do_gold, hero = wc2_invest.do_hero, training = wc2_invest.do_training, item = wc2_invest.do_item }
+
 function wc2_invest.invest()
 	local side_num = wesnoth.current.side
 	local side = wesnoth.sides[side_num]
-	local items_available = stringx.split(side.variables["wc3_invest_items"] or "")
-	local heroes_available = generate_hero_pool(5)
-	local trainings_available = wc2_training.list_available(side_num, {2,3,4,5,6})
-	local gold_available = true
-	local picked_name
-	local picks = rawget(_G, "wc3") and wc3.doctrines and wc3.doctrines.invest_picks(side_num) or 2
-	for i = 1, picks do
-		local res = wesnoth.sync.evaluate_single(_"WC2 Invest", function()
-			return wc2_show_invest_dialog {
-				items_available = items_available,
-				heroes_available = heroes_available,
-				trainings_available = trainings_available,
-				gold_available = gold_available,
-				pick_number = i, pick_total = picks, picked_name = picked_name,
-			}
-		end)
-		picked_name = res.name
-		if res.pick == "gold" then
-			wc2_invest.do_gold()
-			gold_available = nil
-		elseif res.pick == "hero" then
-			wc2_invest.do_hero(res.type)
-			heroes_available = nil
-		elseif res.pick == "training" then
-			wc2_invest.do_training(res.type)
-			trainings_available = nil
-		elseif res.pick == "item" then
-			wc2_invest.do_item(res.type)
-			items_available = nil
-		else
-			error("wc2 invest: invalid pick , pick='" .. tostring(res.pick) .. "'.")
+	local args = {
+		items_available = stringx.split(side.variables["wc3_invest_items"] or ""),
+		heroes_available = generate_hero_pool(5),
+		trainings_available = wc2_training.list_available(side_num, {2,3,4,5,6}),
+		gold_available = true,
+		picks = rawget(_G, "wc3") and wc3.doctrines and wc3.doctrines.invest_picks(side_num) or 2,
+	}
+	-- all picks in one window and one synced choice: { n =, pick1 =, type1 =, pick2 =, ... }
+	local res = wesnoth.sync.evaluate_single(_"WC2 Invest", function()
+		local out = { n = 0 }
+		for i, p in ipairs(wc2_show_invest_dialog(args)) do
+			out.n, out["pick" .. i], out["type" .. i] = i, p.pick, p.type
 		end
+		return out
+	end)
+	local taken = {}
+	for i = 1, math.min(res.n or 0, args.picks) do
+		local kind = res["pick" .. i]
+		if not TAKE[kind] or taken[kind] then error("wc2 invest: invalid pick '" .. tostring(kind) .. "'") end
+		taken[kind] = true
+		TAKE[kind](res["type" .. i])
 	end
-
 end
 
 function wesnoth.wml_actions.wc2_invest(cfg)

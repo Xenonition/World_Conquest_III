@@ -111,7 +111,7 @@ end
 
 function upgrades.apply_castle_hexes(side_num)
 	fortifications[side_num] = { barracks = {}, training = {}, blacksmith = {} }
-	wesnoth.sides[side_num].variables.wc3_melts_left = upgrades.config.blacksmith_melts_per_map
+	wesnoth.sides[side_num].variables.wc3_melts_left = upgrades.config.blacksmith_charges_per_map
 
 	local castle_count = upgrades.get_count(side_num, "castle_hex")
 	local supply_count = upgrades.get_count(side_num, "supply_village")

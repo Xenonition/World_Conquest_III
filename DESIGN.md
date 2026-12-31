@@ -211,7 +211,9 @@ one per map, `wc2.items` / `wc2.items_left`, are no longer read.) The dialog
 (`gui/invest_dialog.cfg`, 0.23) is one list of every offer with the selected one explained on
 the right: an item's card, a hero's stats, attacks, abilities and weapon specials with their
 descriptions (`lua/wc3/ui/explain.lua`), training before and after. "Team bonuses" shows the
-team's bonuses in the same pane.
+team's bonuses in the same pane. Both picks are made in this one window (0.35.1; one window after the other before) and
+sent as one synced choice: "Choose" marks an offer, a second one of the same kind replaces the first, and "Done" works once
+all picks are made. Pathfinder: one pick.
 
 ### Between campaigns: Doctrines, Heirlooms, Veterans
 
@@ -229,7 +231,8 @@ Three host checkboxes (`[options]` in `WC_II_scenario.cfg`, variables `wc3_mode_
 - **Play style** (`style.lua`): counts per map in side variables, scored against `config.style_typical` (100 = typical, capped at
   300, `few_*` the other way round). Recorded in every campaign. The last 3 runs count 50/30/20.
 - **The offer** (`doctrines.make_offer`): 3 Doctrines (2 best fits, 1 random) and 6 Tenets (4 and 2). It stays the same until
-  another run counts, so restarting map 1 doesn't reroll it. The window only says that choices are based on how you played,
+  another run counts, so restarting map 1 doesn't reroll it. Nothing starts chosen;
+  the last build is marked "Last time". The window only says that choices are based on how you played,
   not which or why.
 - **What they do**: `doctrines.LIST`, shown in the WoCopedia. Every one has a drawback, and affects only the player's own units,
   gold and prices. Unit effects are one object (`wc3_doctrine`) that `unit_rules` keeps up to date. The engine drops fractions
@@ -342,7 +345,7 @@ the stash. Also 3 trainings (`shop_training_slots`; 40 + 8/scenario) and 6 heroe
 | Reinforcements | 70 | +1 free random recruit next to your leader on turn 1 |
 | Barracks | 120 | Castle hex that spawns a free recruit every 4 turns |
 | Training Ground | 90 | Castle hex; non-leaders ending a turn there gain 4 XP |
-| Blacksmith | 100, once | Castle hex next to the keep each map; right-click it to melt or scrap stash items (below) |
+| Blacksmith | 100, once | Castle hex next to the keep each map; right-click it to melt, fuse or scrap stash items (below) |
 
 Upgrades are always shown (not randomized) so players can plan multi-map strategies.
 Fortification locations are mirrored into side variables so they survive save/load.
@@ -744,6 +747,13 @@ So far:
   instead makes them too wide to fit, because linked widgets don't shrink.
 - **Item card:** effect lines are generated from the `[effect]`s (`items.describe`).
   Points are a hidden balancing number and never shown.
+  A written line for an ability or special that comes in several strengths takes its number from
+  the attribute named in `short.STRENGTH` (`lua/wc3/ui/short.lua`); `wc3_items_catalog` fails when
+  one id with different numbers reads the same. `items.requirement` words an item's `[filter]`.
+  LotI's books that only unlock upgrades after the last level (`new_advancement id=X`) list them
+  under that (`items.book_steps`): the steps whose `require_amla` leads back to X, read from one
+  LotI unit type, as every type with LotI's AMLAs carries the same ones. `items.step_line` words a
+  step, there and in the WoCopedia.
 - **Consumables** (`kind=book`, "Used once, takes no slot"): LotI's books and potions, and
   five WC2 artifacts that are potions, books or food (Forbidden grimoire, Tome of secrets,
   Trolls blood potion, Holy water, Melange; `CONSUMABLE_ARTIFACTS` in `tools/item_port.py`).
@@ -754,20 +764,24 @@ So far:
 - **Ability removals on cards:** an item that removes an ability and adds one shows the
   removal as "Replaces X, if the unit has it" (grey, not red): WC2's artifacts remove the
   ability that would clash with theirs (darkness for illuminates, heals +4 for cures).
-- **Blacksmith** (`lua/wc3/ui/blacksmith.lua`, ADR 0002 decision 21): right-click your
-  blacksmith hex, "Blacksmith...". Melting destroys a stash item and forges a random item
-  worth at most its points − `config.blacksmith_point_loss` (5), rolled in synced code from
-  the catalogue sorted by id; books never melt or come out. The whole stash is on the left and
-  the selected item on the right, with what melting it does. What can't be melted (potions and
-  books, and items with nothing 5 points cheaper to forge) is grey at the bottom and says why
-  when selected. After a melt the dialog reopens with the forged item on top and selected, so it
-  can be melted again; a click within 0.4 s of reopening is ignored, or a double click would
-  melt it too. The dialog says the new item is weaker, never by how much. "Scrap" destroys any stash item,
-  potions and books included, for `config.blacksmith_scrap_pct` (25) % of its shop price before
-  discounts, without using a melt; melting only ever swaps an item for a worse one, so this is what
-  clears unwanted items. `config.blacksmith_melts_per_map` (4) melts per player per
-  map, counted in side variable `wc3_melts_left` (reset when the castle hexes are placed). The
-  hex position is kept in `wc3_forts_blacksmith` for save/load.
+- **Blacksmith** (`lua/wc3/ui/blacksmith.lua`, ADR 0002 decisions 21 and 24): right-click your
+  blacksmith hex, "Blacksmith...". Melt, Fuse and Scrap each use one smith charge,
+  `config.blacksmith_charges_per_map` (6) per player per map, counted in side variable
+  `wc3_melts_left` (its old name, for saves; reset when the castle hexes are placed). All rolls are
+  in synced code from the catalogue sorted by id; potions and books can only be scrapped.
+  - **Melt:** an item becomes a random one worth at most its points − `config.blacksmith_point_loss`
+    (5). An item with nothing that much cheaper can't be melted.
+  - **Fuse:** `config.fuse_count` (3) items become one. A random 45-75 % (`fuse_pct_min/max`) of
+    their points together is the aim, and the result is one of the `fuse_choices` (20) items
+    nearest to it, all equally likely, never one put in. The nearest 20 rather than a range of points:
+    so few items are worth the most that three strong ones would always give the same one. No item
+    comes out more than 5 % of the time (`wc3_ui_blacksmith` works out the exact odds).
+  - **Scrap:** any item for `config.blacksmith_scrap_pct` (25) % of its shop price before discounts.
+  - The stash is on the left, the selected item on the right, the three slots of Fuse below. After an
+    action the dialog reopens with the forged item on top and selected; a click within 0.4 s of
+    reopening is ignored, or a double click would act on it too. Points are never shown: the dialog
+    says weaker or usually better.
+  - The hex position is kept in `wc3_forts_blacksmith` for save/load.
 - **Item popups** (`lua/wc3/ui/item_popup.lua`): the item with Leave it here /
   Pick up and "Always pick up without asking" (kept per computer in `wc2_utils.global_vars.skip_pickup_dialog`, which really persists since 0.35, the Wocopedia setting WC2's pickup question already uses), and
   "What does this item do?". Built and tested; wired in when drops and ground items land.
@@ -891,7 +905,9 @@ escapes a GUI2 callback ends the whole test run with exit code 0 (so `ui.show` c
 inside the callback and re-raises it, and the runner only counts a pass whose log ends
 "all checks passed"); and widget properties such as `enabled` can't be read back, so
 dialogs record what tests need in `ctx`. A listbox row must be a `toggle_panel`: a plain
-`panel` row crashes the engine. Tests run at the start event and fire `unit placed` themselves where they need it.
+`panel` row crashes the engine. Never set the text of a `scroll_label` inside a hidden box: once the window
+has been drawn, a long text there can throw a bare "std::exception" (tests don't draw, so they miss it). Switch
+the boxes first, then fill the one on show. Tests run at the start event and fire `unit placed` themselves where they need it.
 
 ## Technical notes
 

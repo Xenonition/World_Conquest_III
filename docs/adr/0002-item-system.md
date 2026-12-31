@@ -145,6 +145,10 @@ Decided at the audit review (2026-12-27), from `docs/item-audit/`:
     then one of its items is picked at random. Enemies without items drop nothing. Numbers
     are `config.enemy_item_*`, first guesses: carry 10–30% by scenario, +30% per extra item,
     points cap 25–60 by scenario, drop 50%.
+24. **Fuse, and smith charges.** (2026-12-31, William.) Three weapons or gear become one random
+    item worth 45-75% of their points together, picked from the 20 nearest so nobody can work out
+    how to make a given item. Melt, Fuse and Scrap each use a smith charge, 6 per map; this
+    replaces decision 21's 4 melts and free scrapping.
 
 ## Open
 

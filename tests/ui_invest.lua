@@ -4,37 +4,61 @@ local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_ui_in
 t.run(function()
 	t.stub("wc3", false)
 	t.stub("wc2_color", { tc_text = function(s) return tostring(s) end, tc_image = function(s) return s end })
-	wesnoth.dofile("~add-ons/World_Conquest_III/lua/game_mechanics/invest/invest_show_dialog.lua")
-	local show = rawget(_G, "wc2_show_invest_dialog")
+	local ROOT = "~add-ons/World_Conquest_III/lua/"
+	local show = wesnoth.dofile(ROOT .. "game_mechanics/invest/invest_show_dialog.lua")
+	local function kinds(list)
+		local out = {}
+		for i, r in ipairs(list) do out[i] = r.pick .. (r.type and ":" .. r.type or "") end
+		return table.concat(out, ",")
+	end
 
 	t.expect("invest", function(_, ctx)
-		local picks = {}
-		for _, r in ipairs(ctx.rows) do picks[#picks + 1] = r.pick end
-		table.sort(picks)
-		t.check(table.concat(picks, ",") == "gold,hero,hero", "hero offers and supplies listed, got " .. table.concat(picks, ","))
+		t.check(kinds(ctx.rows) == "gold,hero:Spearman,hero:Swordsman", "supplies and heroes listed, got " .. kinds(ctx.rows))
 		-- a hero's detail explains it: stats, attacks, abilities and specials
-		for i, r in ipairs(ctx.rows) do
-			if r.pick == "hero" then
-				ctx.select(i)
-				t.check(ctx.detail:find("Attacks", 1, true), "hero detail lists its attacks: " .. ctx.detail)
-			end
-		end
-		ctx.select(1)
-		return -1 -- OK on the first entry
+		ctx.select(2)
+		t.check(ctx.detail:find("Attacks", 1, true), "hero detail lists its attacks: " .. ctx.detail)
+		ctx.toggle(2)
+		t.check(kinds(ctx.picked) == "hero:Spearman" and ctx.summary:find("1 of 2"), "one chosen: " .. ctx.summary)
+		ctx.toggle(3)
+		t.check(kinds(ctx.picked) == "hero:Swordsman", "a second hero replaces the first, got " .. kinds(ctx.picked))
+		return -1 -- one is missing: Done must not count
 	end)
-	local res = show { heroes_available = { "Spearman", "Swordsman" }, gold_available = true,
-		pick_number = 2, pick_total = 2, picked_name = "Deathwhirl" }
-	t.check(res.pick == "hero" or res.pick == "gold", "a pick came back, got " .. tostring(res.pick))
-	t.check(res.name and res.name ~= "", "the pick carries its name for the tracker")
+	t.expect("invest", function(_, ctx)
+		t.check(kinds(ctx.picked) == "hero:Swordsman", "it opens again with the pick kept, got " .. kinds(ctx.picked))
+		ctx.toggle(3)
+		t.check(#ctx.picked == 0, "a pick can be put back")
+		ctx.toggle(3) ctx.toggle(1)
+		return -2 -- nor can Escape skip it
+	end)
+	t.expect("invest", function() return -1 end)
+	local res = show { heroes_available = { "Spearman", "Swordsman" }, gold_available = true, picks = 2 }
+	t.check(kinds(res) == "hero:Swordsman,gold", "both picks come back, got " .. kinds(res))
 
 	-- item offers are item ids, shown with their card
-	rawset(_G, "wc3", { items = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/items.lua") })
+	rawset(_G, "wc3", { items = wesnoth.dofile(ROOT .. "wc3/items.lua") })
 	t.expect("invest", function(_, ctx)
-		t.check(#ctx.rows == 1 and ctx.rows[1].pick == "item" and ctx.rows[1].name == "Adamant armor",
-			"the item offer is listed by name, got " .. tostring(ctx.rows[1] and ctx.rows[1].name))
+		t.check(#ctx.rows == 3 and ctx.rows[2].name == "Adamant armor", "the item offer is listed by name, got " .. tostring(ctx.rows[2].name))
+		ctx.select(2)
 		t.check(ctx.detail:find("stash", 1, true), "its detail is the card plus where it goes")
+		ctx.toggle(1) ctx.toggle(2) ctx.toggle(3)
+		t.check(kinds(ctx.picked) == "item:adamant_armor,hero:Spearman", "a third kind replaces the oldest pick, got " .. kinds(ctx.picked))
 		return -1
 	end)
-	local r2 = show { items_available = { "adamant_armor" }, pick_number = 1, pick_total = 2 }
-	t.check(r2.pick == "item" and r2.type == "adamant_armor", "picking it returns the item id")
+	show { gold_available = true, items_available = { "adamant_armor" }, heroes_available = { "Spearman" }, picks = 2 }
+
+	-- the synced part: every pick is given, once (Pathfinder: one pick)
+	local given, asked = {}, nil
+	rawset(_G, "wc2_scenario", { is_human_side = function() return true end, scenario_num = function() return 1 end })
+	rawset(_G, "wc2_training", { list_available = function() return { 3 } end, inc_level = function(_s, i) given[#given + 1] = "training " .. i end })
+	rawset(_G, "wc3", { items = { get = function() return {} end, give = function(_s, id) given[#given + 1] = "item " .. id end },
+		doctrines = { invest_picks = function() return 2 end } })
+	local invest = wesnoth.dofile(ROOT .. "game_mechanics/invest/invest.lua")
+	wesnoth.sides[1].variables.wc3_invest_items = "a,b,c"
+	rawset(_G, "wc2_show_invest_dialog", function(args)
+		asked = args.picks
+		return { { pick = "training", type = 3 }, { pick = "item", type = "b" } }
+	end)
+	invest.invest()
+	t.check(asked == 2 and table.concat(given, ",") == "training 3,item b", "both picks are given: " .. table.concat(given, ","))
+	t.check(wesnoth.sides[1].variables.wc3_invest_items == "a,c", "the item leaves the offers")
 end)

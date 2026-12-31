@@ -239,4 +239,19 @@ t.run(function()
 		t.check(#wc3.items.equipped(vet) == 0, "without items")
 	end
 	t.check(P.read(1).last_doctrine == vars.wc3_doctrine and P.read(1).offer_doctrines == offered, "remembered, and the offer stays")
+
+	-- quit and start again: the same offer, the last picks marked but not chosen
+	vars.wc3_run = nil
+	t.expect("run", function(_, ctx)
+		local marked, chosen = {}, 0
+		for _, row in ipairs(ctx.tabs[1].rows) do
+			if row.last then marked[#marked + 1] = row.id end
+			if ctx.tabs[1].chosen(row) then chosen = chosen + 1 end
+		end
+		t.check(#marked == 2 and marked[1] == split(offered)[2], "last time's picks are marked: " .. table.concat(marked, ","))
+		t.check(chosen == 0, "and nothing is chosen yet, got " .. chosen)
+		return -1
+	end)
+	R.open(true)
+	t.check(vars.wc3_doctrine == nil and vars.wc3_tenets == nil, "so nothing is taken without a choice")
 end)

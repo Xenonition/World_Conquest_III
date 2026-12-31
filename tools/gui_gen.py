@@ -38,7 +38,7 @@ def textbox(i):
 
 
 def scroll(i):
-    return f'[scroll_label]\nid = "{i}"\nlabel = ""\nuse_markup = true\n[/scroll_label]'
+    return f'[scroll_label]\nid = "{i}"\nlabel = ""\nuse_markup = true\nvertical_scrollbar_mode = "auto"\n[/scroll_label]'
 
 
 def detail_pane(i, width=600, height=380, share=2):

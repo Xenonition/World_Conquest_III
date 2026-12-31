@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.36.0 — 2026-12-31
+
+- Blacksmith: new **Fuse**. Put in 3 weapons or gear from your stash and get 1 random one, usually better than any of them if
+  they are about equally good. You can't steer it towards one item.
+- Blacksmith: Melt, Fuse and Scrap now each use a **smith charge**, 6 per map. Melt had 4 of its own and Scrap was free.
+- Fixed the WoCopedia sometimes closing with a "std::exception" error when you click an entry with a long text.
+- Invest is one window: choose both offers there and press Done, instead of one window after the other. You can put a choice
+  back before you confirm. The rule is the same: two offers of different kinds.
+- "Prepare your run" no longer starts with your last Doctrine and Tenets chosen. They are marked "Last time" instead.
+- Books that teach something (The Fencer's Study, Tome of Bards and 13 more) now list the upgrades they add after the unit's
+  last level, with numbers, wherever items are described. They only said "Teaches: Quick mastery of fencing". The WoCopedia's
+  upgrades after the last level also give the numbers of extra attacks and the specials of new ones.
+- Item cards say more, and 27 no longer show a wrong number (the effects were right, the text wasn't):
+  - Devastating blow, absorbs and suck give the item's own strength. They said 5%, 3 HP and 1 HP on every item. Shield, absorb and
+    Deathaura had the same mistake in the WoCopedia.
+  - Extra attacks give their damage, type and specials, new attacks their specials, and both say when they only work on
+    your own attack.
+  - Items not every unit can use say what they need, before you try them on.
+  - Potion of Vitality says it heals fully, and lightning damage that no unit resists it.
+  - Lawful, chaotic, royalty and one aura are explained once instead of up to three times.
+- Long descriptions no longer lose the end of a line behind the scroll bar.
+
 ## 0.35.0 — 2026-12-30
 
 - Campaigns can now build on each other. Three new checkboxes in Create Game, under Custom Options, each off until the host

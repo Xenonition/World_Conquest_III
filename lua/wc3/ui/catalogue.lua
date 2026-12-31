@@ -95,10 +95,11 @@ local function show_once(d, state, ctx)
 		local function show_entry(e)
 			current = e
 			ctx.current = e and e.key
-			local text = e and catalogue.text_of(d, e) or ""
-			dialog.detail.label, dialog.detail_full.label = text, text
 			dialog.links.selected_index = 1
 			fill_links()
+			-- only the box on show, once it is on show: a long text set in a hidden one makes the engine throw
+			-- ("std::exception", 1.18) while it fits the window around it
+			dialog[#(e and e.related() or {}) == 0 and "detail_full" or "detail"].label = e and catalogue.text_of(d, e) or ""
 			dialog.back_btn.enabled = #history > 0
 			dialog.change_btn.visible = e and e.setting ~= nil or false
 			dialog.help_btn.visible = e and e.help_topic ~= nil or false

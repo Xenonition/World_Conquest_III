@@ -15,7 +15,7 @@ local function strip(s) return (str(s):gsub("<[^>]*>", "")) end
 local function named(block, out, seen, kind)
 	for _i, c in ipairs(block or {}) do
 		local cfg = c[2]
-		local name = strip(cfg.name)
+		local name = strip(short.name(cfg))
 		if c[1] ~= "filter" and name ~= "" and not seen[name] then
 			seen[name] = true
 			-- the short stat line where there is one (ui/short.lua), else the WML description
