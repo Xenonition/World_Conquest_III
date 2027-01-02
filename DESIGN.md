@@ -566,7 +566,9 @@ Art: `images/units/wc3-bosses/` (unit sprites and the phylactery) and
 
 Own pictures for shop upgrades, map sites (`images/scenery/wc3-*.png`) and the WoCopedia (`images/icons/wc3-*.png`,
 `images/icons/wc3-legacies/<legacy id>.png`) come from the `spritegen` tool, profile `wesnoth-item`: 72x72, 24 colours,
-map pictures with a soft ground shadow.
+map pictures with a soft ground shadow. Buildings must match mainline's view: 2:1 isometric (ground edges 26.6 degrees from
+horizontal, uprights vertical, no perspective), lit from the upper right, shadow to the left. The four map sites were
+generated from a plain isometric block model given to Flux 2 Klein as a reference image.
 
 ### Factions
 
