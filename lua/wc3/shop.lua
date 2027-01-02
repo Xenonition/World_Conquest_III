@@ -151,8 +151,8 @@ function shop.build_upgrade_list(side_num)
 		  more_detail = string.format(tostring(_ "Adds %d smith charges per map to the blacksmith you have. There is still one blacksmith hex."), config.blacksmith_charges_more) },
 		{ id = "cannon", name = _ "Cannon", desc = _ "Castle hex: a unit starting there flies for a turn", icon = "scenery/wc3-cannon.png",
 		  detail = _ "Places a cannon hex next to your keep on every map. A unit that starts its turn on it flies until the turn ends: all terrain except walls costs it 1 move. Leaders are too heavy.\n\nIf it ends the turn where it can't stand, like a footman over deep water, it lands on the nearest free hex.\n\nEach further one adds another cannon." },
-		{ id = "conscription", name = _ "Conscription", desc = _ "Recruit at a village you hold", icon = "icons/crossed_sword_and_hammer.png",
-		  detail = string.format(tostring(_ "When one of your units starts its turn on a village you own, move it off and right-click the village to recruit a unit there, at its normal price. The recruit can move next turn, like any other.\n\nNot with an enemy within %d hexes, and once per turn. Each further one allows one more per turn."), config.conscription_enemy_distance) },
+		{ id = "village_levy", name = _ "Village Levy", desc = _ "Recruit at a village you hold", icon = "icons/crossed_sword_and_hammer.png",
+		  detail = string.format(tostring(_ "When one of your units starts its turn on a village you own, move it off and right-click the village to recruit a unit there, at its normal price. The recruit can move next turn, like any other.\n\nNot with an enemy within %d hexes, and once per turn. Each further one allows one more per turn."), config.levy_enemy_distance) },
 	}
 	for _, def in ipairs(defs) do
 		table.insert(items, {

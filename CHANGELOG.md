@@ -8,7 +8,7 @@ Three things that make merfolk, nagas and slow units more useful. All are first 
   different every time. Land units treat a ford as grass. Merfolk and nagas get 60% defense there.
 - New shop upgrade **Cannon** (80 gold): a castle hex on every map. A unit that starts its turn on it flies for that turn.
   Not for leaders.
-- New shop upgrade **Conscription** (100 gold): recruit at a village. Start a turn with a unit on a village you own, move it
+- New shop upgrade **Village Levy** (100 gold): recruit at a village. Start a turn with a unit on a village you own, move it
   off and right-click the village. Once a turn per purchase, and not with an enemy within 3 hexes.
 - The WoCopedia's Game mechanics explain all three.
 - Shop castle hexes are no longer placed outside the map when a castle is at its edge.

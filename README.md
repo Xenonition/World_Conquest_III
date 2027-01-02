@@ -41,7 +41,7 @@ and buffs, and a final boss. 1–4 players, five random maps.
   a coalition army from every faction. The more your units on the map, their items and buffs are worth, the bigger that
   army is and the more items it carries.
 - **The Outriders:** a mobile faction of riders, flyers and skirmishers.
-- **Fords, Cannon, Conscription:** ponds and pools where merfolk and nagas fight well, a castle hex that lets a unit fly for a
+- **Fords, Cannon, Village Levy:** ponds and pools where merfolk and nagas fight well, a castle hex that lets a unit fly for a
   turn, and recruiting at villages you hold.
 - **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
   special, training, shrine buff and legacy, with clickable related entries; max-level units

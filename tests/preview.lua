@@ -134,10 +134,10 @@ function previews.shop_heroes() shop("heroes") end
 function previews.shop_upgrades() shop("upgrades") end
 function previews.shop_cannon() shop("cannon") end
 
-function previews.conscription()
+function previews.village_levy()
 	local side = wesnoth.sides[1]
 	side.recruit, side.gold = { "Merman Fighter", "Spearman", "Mage", "Horseman", "Heavy Infantryman" }, 21
-	wesnoth.dofile(ROOT .. "wc3/conscription.lua").choose(1)
+	wesnoth.dofile(ROOT .. "wc3/village_levy.lua").choose(1)
 end
 
 -- just after a melt

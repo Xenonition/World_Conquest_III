@@ -96,7 +96,7 @@ function du.build_invest_summary(side_num)
 			{ id = "barracks", name = _ "Barracks" },
 			{ id = "training_ground", name = _ "Training Grounds" },
 			{ id = "cannon", name = _ "Cannons" },
-			{ id = "conscription", name = _ "Conscription" },
+			{ id = "village_levy", name = _ "Village Levy" },
 		}
 		for _, def in ipairs(upgrade_defs) do
 			local count = wc3.upgrades.get_count(side_num, def.id)

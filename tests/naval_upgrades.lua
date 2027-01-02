@@ -1,4 +1,4 @@
--- Test: the Cannon and Conscription upgrades. Run by tests/naval_upgrades.cfg.
+-- Test: the Cannon and Village Levy upgrades. Run by tests/naval_upgrades.cfg.
 local t = wesnoth.dofile("~add-ons/World_Conquest_III/tests/lib.lua")("wc3_naval_upgrades")
 local ROOT = "~add-ons/World_Conquest_III/lua/"
 
@@ -21,8 +21,8 @@ t.run(function()
 	upgrades.init(config)
 	local cannon = wesnoth.dofile(ROOT .. "wc3/cannon.lua")
 	cannon.init(upgrades)
-	local conscription = wesnoth.dofile(ROOT .. "wc3/conscription.lua")
-	conscription.init(config, upgrades)
+	local village_levy = wesnoth.dofile(ROOT .. "wc3/village_levy.lua")
+	village_levy.init(config, upgrades)
 	local fire = wesnoth.game_events.fire
 	local map, side = wesnoth.current.map, wesnoth.sides[1]
 	local function unit(id) return wesnoth.units.get(id) end
@@ -86,7 +86,7 @@ t.run(function()
 	t.check(not cannon.can_fly(leader, 1) and not cannon.can_fly(put("foe", "Spearman", a.x, a.y, 2), 1), "no leaders, no enemies")
 	unit("foe"):erase() unit("fish"):erase() unit("foot"):erase()
 
-	-- conscription: a village far from everybody
+	-- village_levy: a village far from everybody
 	local v
 	for _, h in ipairs(wesnoth.map.find { x = "2-20", y = "2-20" }) do
 		local near = wesnoth.units.find_on_map { wml.tag.filter_location { x = h[1], y = h[2], radius = 4 } }
@@ -100,19 +100,19 @@ t.run(function()
 	put("guard", "Spearman", x, y)
 	fire("turn refresh")
 	unit("guard"):to_map(x + 1, y)
-	t.check(not conscription.can(1, x, y), "nothing without the upgrade")
-	upgrades.purchase(1, "conscription")
-	t.check(not conscription.can(1, x, y), "nor when nobody started the turn there")
+	t.check(not village_levy.can(1, x, y), "nothing without the upgrade")
+	upgrades.purchase(1, "village_levy")
+	t.check(not village_levy.can(1, x, y), "nor when nobody started the turn there")
 	unit("guard"):to_map(x, y)
 	fire("turn refresh")
-	t.check(not conscription.can(1, x, y), "not while the village is occupied")
+	t.check(not village_levy.can(1, x, y), "not while the village is occupied")
 	unit("guard"):to_map(x + 1, y)
-	t.check(conscription.can(1, x, y), "once it stepped off")
-	put("foe", "Spearman", x, y + config.conscription_enemy_distance, 2)
-	t.check(not conscription.can(1, x, y), "not with an enemy near")
+	t.check(village_levy.can(1, x, y), "once it stepped off")
+	put("foe", "Spearman", x, y + config.levy_enemy_distance, 2)
+	t.check(not village_levy.can(1, x, y), "not with an enemy near")
 	unit("foe"):erase()
 	wesnoth.map.set_owner(x, y, 2)
-	t.check(not conscription.can(1, x, y), "not in somebody else's village")
+	t.check(not village_levy.can(1, x, y), "not in somebody else's village")
 	wesnoth.map.set_owner(x, y, 1)
 
 	t.expect("pick", function(_, ctx)
@@ -120,26 +120,26 @@ t.run(function()
 		ctx.select(2)
 		return -1
 	end)
-	local picked = conscription.choose(1)
+	local picked = village_levy.choose(1)
 	t.check(picked == "Spearman" or picked == "Mage", "picks a type, got " .. tostring(picked))
 	local fired = 0
 	wesnoth.game_events.add_repeating("recruit", function() fired = fired + 1 end)
-	t.check(not conscription.recruit(1, "Troll", x, y), "only from the recruit list")
-	local r = conscription.recruit(1, "Mage", x, y)
+	t.check(not village_levy.recruit(1, "Troll", x, y), "only from the recruit list")
+	local r = village_levy.recruit(1, "Mage", x, y)
 	if t.check(r, "it recruits") then
 		t.check(r.type == "Mage" and r.moves == 0 and r.attacks_left == 0, "a mage that can't act yet")
 		t.check(side.gold == 100 - wesnoth.unit_types.Mage.cost, "at the normal price, " .. side.gold .. " left")
 		t.check(fired == 1 and r.max_moves > wesnoth.unit_types.Mage.max_moves, "with a recruit event and its training")
 		r:erase()
 	end
-	t.check(not conscription.can(1, x, y), "one a turn")
-	upgrades.purchase(1, "conscription")
-	t.check(conscription.can(1, x, y), "two with two")
+	t.check(not village_levy.can(1, x, y), "one a turn")
+	upgrades.purchase(1, "village_levy")
+	t.check(village_levy.can(1, x, y), "two with two")
 	side.gold = 5
-	t.check(not conscription.recruit(1, "Mage", x, y) and side.gold == 5, "not without the gold")
+	t.check(not village_levy.recruit(1, "Mage", x, y) and side.gold == 5, "not without the gold")
 	t.expect("pick", function(_, ctx)
 		t.check(ctx.rows[1].disabled and ctx.rows[2].disabled, "what you can't pay for is greyed out")
 		return -1
 	end)
-	t.check(conscription.choose(1) == nil, "and can't be picked")
+	t.check(village_levy.choose(1) == nil, "and can't be picked")
 end)

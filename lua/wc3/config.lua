@@ -114,7 +114,7 @@ config.upgrade_prices = {
 	training_ground = 90,
 	blacksmith = 100,
 	cannon = 80,
-	conscription = 100,
+	village_levy = 100,
 }
 -- Upgrades whose second and later purchases do something else than the first: those start from this price
 config.upgrade_more_prices = { blacksmith = 50 }
@@ -132,8 +132,8 @@ config.fuse_choices = 20
 -- Scrapping a stash item there pays this % of its shop price
 config.blacksmith_scrap_pct = 25
 config.upgrade_price_escalation = 1.6
--- Conscription (conscription.lua): no recruiting at a village with an enemy this close
-config.conscription_enemy_distance = 3
+-- Village Levy (village_levy.lua): no recruiting at a village with an enemy this close
+config.levy_enemy_distance = 3
 -- Fords in generated maps (lua/map/postgeneration_utils/fords.lua). Chances in %, lengths and distances in hexes.
 config.fords = {
 	castle_distance = 3,       -- no ford closer than this to any castle hex
