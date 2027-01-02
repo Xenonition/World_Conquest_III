@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.39.1 — 2027-01-02
 
 - The Mercenary Camp, the Trading Post and Prepare your run have a **WoCopedia** button too. It opens at the unit, item or
   Doctrine you have selected; close it and you are back where you were, with your picks kept.
