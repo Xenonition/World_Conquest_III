@@ -151,17 +151,18 @@ function shop.build_upgrade_list(side_num)
 		  more_detail = string.format(tostring(_ "Adds %d smith charges per map to the blacksmith you have. There is still one blacksmith hex."), config.blacksmith_charges_more) },
 		{ id = "cannon", name = _ "Cannon", desc = _ "Castle hex: a unit starting there flies for a turn", icon = "scenery/wc3-cannon.png",
 		  detail = _ "Places a cannon hex next to your keep on every map. A unit that starts its turn on it flies until the turn ends: all terrain except walls costs it 1 move. Leaders are too heavy.\n\nIf it ends the turn where it can't stand, like a footman over deep water, it lands on the nearest free hex.\n\nEach further one adds another cannon." },
-		{ id = "village_levy", name = _ "Village Levy", desc = _ "Recruit at a village you hold", icon = "icons/wc3-village-levy.png",
-		  detail = string.format(tostring(_ "When one of your units starts its turn on a village you own, move it off and right-click the village to recruit a unit there, at its normal price. The recruit can move next turn, like any other.\n\nNot with an enemy within %d hexes, and once per turn. Each further one allows one more per turn."), config.levy_enemy_distance) },
+		{ id = "village_levy", name = _ "Village Levy", desc = _ "Recruit at any empty village you own", icon = "icons/wc3-village-levy.png",
+		  detail = _ "Right-click any empty village you own to recruit a unit there, at its normal price. As many as you can pay for, every turn, wherever your leader is. The recruit can move next turn, like any other." },
 	}
 	for _, def in ipairs(defs) do
+		local owned, once = shop.upgrades.get_count(side_num, def.id), config.upgrade_once[def.id]
 		table.insert(items, {
 			category = "upgrade", id = def.id,
 			name = def.name, description = def.desc,
 			icon = def.icon,
 			detail = def.detail,
 			price = shop.upgrades.get_price(side_num, def.id),
-			owned = shop.upgrades.get_count(side_num, def.id),
+			owned = owned, once = once, sold = once and owned > 0 or nil,
 			more_desc = def.more_desc, more_detail = def.more_detail, -- once it is owned
 		})
 	end
@@ -178,7 +179,9 @@ function shop.detail_text(item)
 		local again = item.owned > 0 and item.more_detail
 		local lines = { tostring(again or item.detail), "" }
 		lines[#lines + 1] = string.format(tostring(_ "You have %d"), item.owned)
-		if again or not item.more_detail then
+		if item.once then
+			lines[#lines + 1] = ui.color(ui.MUTED, _ "You can only buy this once.")
+		elseif again or not item.more_detail then
 			lines[#lines + 1] = ui.color(ui.MUTED, string.format(tostring(_ "Each one you buy makes the next cost %d%% more."),
 				math.floor((shop.config.upgrade_price_escalation - 1) * 100 + 0.5)))
 		end
@@ -278,7 +281,7 @@ function shop.choose(side_num, all_items, discount)
 			bought[#bought + 1] = { item = item, price = price_of(item), base = item.price }
 			if item.category == "upgrade" then
 				item.owned = item.owned + 1
-				item.price = shop.upgrades.price_at(item.id, item.owned)
+				if item.once then item.sold = true else item.price = shop.upgrades.price_at(item.id, item.owned) end
 			else
 				item.sold = true
 			end

@@ -42,7 +42,7 @@ and buffs, and a final boss. 1–4 players, five random maps.
   army is and the more items it carries.
 - **The Outriders:** a mobile faction of riders, flyers and skirmishers.
 - **Fords, Cannon, Village Levy:** ponds and pools where merfolk and nagas fight well, a castle hex that lets a unit fly for a
-  turn, and recruiting at villages you hold.
+  turn, and recruiting at any village you own.
 - **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
   special, training, shrine buff and legacy, with clickable related entries; max-level units
   list their AMLA options. The windows where you choose or buy something have a button for it too.

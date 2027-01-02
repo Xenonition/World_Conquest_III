@@ -22,7 +22,7 @@ t.run(function()
 	local cannon = wesnoth.dofile(ROOT .. "wc3/cannon.lua")
 	cannon.init(upgrades)
 	local village_levy = wesnoth.dofile(ROOT .. "wc3/village_levy.lua")
-	village_levy.init(config, upgrades)
+	village_levy.init(upgrades)
 	local fire = wesnoth.game_events.fire
 	local map, side = wesnoth.current.map, wesnoth.sides[1]
 	local function unit(id) return wesnoth.units.get(id) end
@@ -97,19 +97,14 @@ t.run(function()
 	wesnoth.map.set_owner(x, y, 1)
 	side.recruit, side.gold = { "Spearman", "Mage" }, 100
 	wc2_training.set_level(1, 2, 2) -- movement: certain to show
-	put("guard", "Spearman", x, y)
-	fire("turn refresh")
-	unit("guard"):to_map(x + 1, y)
 	t.check(not village_levy.can(1, x, y), "nothing without the upgrade")
 	upgrades.purchase(1, "village_levy")
-	t.check(not village_levy.can(1, x, y), "nor when nobody started the turn there")
-	unit("guard"):to_map(x, y)
-	fire("turn refresh")
+	t.check(village_levy.can(1, x, y), "with it, any empty village you own")
+	put("guard", "Spearman", x, y)
 	t.check(not village_levy.can(1, x, y), "not while the village is occupied")
 	unit("guard"):to_map(x + 1, y)
-	t.check(village_levy.can(1, x, y), "once it stepped off")
-	put("foe", "Spearman", x, y + config.levy_enemy_distance, 2)
-	t.check(not village_levy.can(1, x, y), "not with an enemy near")
+	put("foe", "Spearman", x, y + 1, 2)
+	t.check(village_levy.can(1, x, y), "also with an enemy next to it")
 	unit("foe"):erase()
 	wesnoth.map.set_owner(x, y, 2)
 	t.check(not village_levy.can(1, x, y), "not in somebody else's village")
@@ -132,9 +127,11 @@ t.run(function()
 		t.check(fired == 1 and r.max_moves > wesnoth.unit_types.Mage.max_moves, "with a recruit event and its training")
 		r:erase()
 	end
-	t.check(not village_levy.can(1, x, y), "one a turn")
-	upgrades.purchase(1, "village_levy")
-	t.check(village_levy.can(1, x, y), "two with two")
+	side.gold = 100
+	r = village_levy.recruit(1, "Spearman", x, y)
+	if t.check(r, "and again in the same turn") then r:erase() end
+	map[{ x + 2, y }] = "Gg"
+	t.check(not village_levy.can(1, x + 2, y), "not where there is no village")
 	side.gold = 5
 	t.check(not village_levy.recruit(1, "Mage", x, y) and side.gold == 5, "not without the gold")
 	t.expect("pick", function(_, ctx)

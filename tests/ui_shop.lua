@@ -95,6 +95,32 @@ t.run(function()
 	shop.show_for_side(1)
 	t.check(wesnoth.sides[1].gold == before and #items.stash(1) == stash, "buy, undo, leave: nothing changed")
 
+	-- Village Levy is bought once; the others can be bought again
+	wesnoth.sides[1].gold = 1000
+	local function levy(ctx)
+		ctx.tab("upgrades")
+		for i, it in ipairs(ctx.shown) do if it.id == "village_levy" then ctx.select(i) return it end end
+	end
+	t.expect("shop", function(_, ctx)
+		local it = levy(ctx)
+		t.check(it.price == config.upgrade_prices.village_levy and not it.sold, "on sale, " .. it.price .. " gold")
+		ctx.buy() ctx.buy()
+		t.check(it.sold and #ctx.bought == 1, "a second one can't be bought")
+		ctx.undo()
+		t.check(not it.sold and it.owned == 0 and ctx.gold() == 1000, "Undo puts it back on sale")
+		return -2
+	end)
+	shop.show_for_side(1)
+	upgrades.get_count = function(_, id) return id == "village_levy" and 1 or 0 end
+	t.expect("shop", function(_, ctx)
+		t.check(levy(ctx).sold, "once you have it, it is sold")
+		ctx.buy()
+		t.check(#ctx.bought == 0 and not ctx.shown[1].sold, "and only that one")
+		return -2
+	end)
+	shop.show_for_side(1)
+	upgrades.get_count = function() return 0 end
+
 	-- the WoCopedia button: the real catalogue at the selected item, then the shop as it was
 	wesnoth.sides[1].gold = 500
 	wc3.catalogue = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/catalogue.lua")

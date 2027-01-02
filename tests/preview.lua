@@ -126,6 +126,7 @@ local function shop(tab)
 		ctx.tab(tab)
 		if tab == "upgrades" then ctx.select(8) end -- the one with its own text once owned
 		if tab == "cannon" then ctx.tab("upgrades") ctx.select(9) end
+		if tab == "levy" then ctx.tab("upgrades") ctx.select(10) end
 	end)
 end
 function previews.shop() shop("items") end
@@ -133,6 +134,7 @@ function previews.shop_training() shop("training") end
 function previews.shop_heroes() shop("heroes") end
 function previews.shop_upgrades() shop("upgrades") end
 function previews.shop_cannon() shop("cannon") end
+function previews.shop_levy() shop("levy") end
 
 function previews.village_levy()
 	local side = wesnoth.sides[1]

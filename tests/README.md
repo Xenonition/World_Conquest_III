@@ -36,14 +36,14 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_item_popup` | Pick up / leave, Don't ask again, the reminder popup |
 | `wc3_ui_merc` | Mercenary camp: three offers, affordability, the selected unit's abilities and specials explained, hire, leave; trading post: the same with item cards; the WoCopedia button and back in both |
 | `wc3_ui_respec` | Alter advancement's question: Change it / Keep it reach WML |
-| `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade; the WoCopedia button and back: tab, row, purchases and gold kept |
+| `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade, one that is bought once; the WoCopedia button and back: tab, row, purchases and gold kept |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
 | `wc3_leader_keep` | Real AI turns: an enemy leader stays on its keep although a kill is in reach (and leaves without the rule), attacks what is next to it, walks back when away; the commander stays near the keep, attacks what comes close, walks back, and takes over on the keep when the leader dies |
 | `wc3_boss_ai` | Real AI turns: the final boss marches with its army (and stays behind without the rules), ignores a bait away from it, attacks enemies close to the army or to itself, and goes for the player's leader when the army is nearly gone |
 | `wc3_target_value` | Values of items, books, buffs, leaders and the caps; setting one changes nothing else on the unit; real AI turns: a geared hero and a leader are attacked before a plain unit, an armoured one isn't; the boss army counts items and buffs |
 | `wc3_free_units` | Reinforcements and Barracks units come from the recruit list and get the side's training |
 | `wc3_fords` | Fords: three real maps made by the real generator, in the engine's map generation environment, and 40 made-up ones: size, distance to castles, none touch, only plain ground, by chance |
-| `wc3_naval_upgrades` | Cannon: hexes placed and remembered, flight, landing out of the sea, no leaders. Village Levy: every condition, price, recruit event and training, the window |
+| `wc3_naval_upgrades` | Cannon: hexes placed and remembered, flight, landing out of the sea, no leaders. Village Levy: where it works, again in one turn, price, recruit event and training, the window |
 | `wc3_cannon_turn` | A cannon flight over a real end of turn: the engine ends it and the unit comes down on land |
 | `wc3_knockback` | A real knockback attack: a survivor is knocked one hex back, a killed unit dies where it stood and no unit is left at 0 HP or less |
 | `wc3_boss_landing` | Final boss landing and its army: bought within budget for a weak, average and very rich party, mixed, with items, all on the map; the risen Lich keeps its items; sites at the edge, away from players, varied, by ship on an island, never where players can't walk; one AI-played round per boss (warning first, whole host lands together, moves that turn); a pre-0.26 save's arena |

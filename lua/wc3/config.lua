@@ -114,8 +114,10 @@ config.upgrade_prices = {
 	training_ground = 90,
 	blacksmith = 100,
 	cannon = 80,
-	village_levy = 100,
+	village_levy = 200,
 }
+-- Upgrades that can only be bought once
+config.upgrade_once = { village_levy = true }
 -- Upgrades whose second and later purchases do something else than the first: those start from this price
 config.upgrade_more_prices = { blacksmith = 50 }
 -- Blacksmith (ADR 0002, decision 21): a melted item becomes a random item worth at most its
@@ -132,8 +134,6 @@ config.fuse_choices = 20
 -- Scrapping a stash item there pays this % of its shop price
 config.blacksmith_scrap_pct = 25
 config.upgrade_price_escalation = 1.6
--- Village Levy (village_levy.lua): no recruiting at a village with an enemy this close
-config.levy_enemy_distance = 3
 -- Fords in generated maps (lua/map/postgeneration_utils/fords.lua). Chances in %, lengths and distances in hexes.
 config.fords = {
 	castle_distance = 3,       -- no ford closer than this to any castle hex

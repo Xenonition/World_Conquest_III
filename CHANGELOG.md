@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Village Levy** is simpler and stronger: recruit at any empty village you own, as many units as you can pay for, even next
+  to an enemy. Nobody has to start the turn there any more. You buy it once, and it costs 200 gold (it was 100).
+
 ## 0.39.1 — 2027-01-02
 
 - The Mercenary Camp, the Trading Post and Prepare your run have a **WoCopedia** button too. It opens at the unit, item or
