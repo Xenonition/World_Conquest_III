@@ -81,6 +81,19 @@ function ui.show(name, layout, preshow, postshow, ctx)
 	return retval
 end
 
+ui.WOCOPEDIA = 20 -- return_value of the "WoCopedia" buttons (tools/gui_layouts.py)
+
+-- ui.show for a dialog with a "WoCopedia" button: the button closes it, shows the WoCopedia at key_fn()'s
+-- entry (nil: the front page) and opens the dialog again. preshow must restore what the player had done.
+-- (Not on top of the dialog: the WoCopedia can open the game's help, which isn't safe over a GUI2 dialog.)
+function ui.show_with_wocopedia(name, layout, preshow, ctx, side_num, key_fn)
+	while true do
+		local ret = ui.show(name, layout, preshow, nil, ctx)
+		if ret ~= ui.WOCOPEDIA then return ret end
+		wc3.catalogue.show(key_fn(), nil, nil, side_num)
+	end
+end
+
 -- Fills a listbox from rows; fill(row_widget, row) sets the row's widgets.
 function ui.fill_list(listbox, rows, fill)
 	if listbox.item_count > 0 then listbox:remove_items_at(1, listbox.item_count) end

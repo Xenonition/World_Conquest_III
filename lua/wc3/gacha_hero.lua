@@ -112,18 +112,20 @@ function gacha.show(side_num, discount_pct)
 	end
 
 	local ctx = {}
+	local selected = 1 -- kept when the window opens again
 	local function preshow(dialog)
 		local function gold_left()
 			return side.gold - gold_spent
 		end
 
 		local function show_detail()
-			local p = parts[dialog.part_list.selected_index or 0]
+			selected = dialog.part_list.selected_index or 1
+			local p = parts[selected]
 			dialog.detail.label = p and p.detail or ""
 			ctx.detail = p and p.detail or ""
 		end
 
-		local function update_display()
+		local function update_display(keep)
 			local gl = gold_left()
 			local probe = build_parts()
 			local ut = wesnoth.unit_types[hero_type]
@@ -136,7 +138,7 @@ function gacha.show(side_num, discount_pct)
 				row.part_icon.label = p.icon
 				row.part_text.label = tostring(p.text) .. "\n" .. ui.small(ui.color(ui.MUTED, p.sub))
 			end)
-			dialog.part_list.selected_index = 1
+			dialog.part_list.selected_index = math.min(keep or 1, #parts)
 			show_detail()
 			ctx.parts = parts
 
@@ -188,16 +190,23 @@ function gacha.show(side_num, discount_pct)
 		ctx.reroll_all, ctx.reroll_bonuses, ctx.reroll_bigger = reroll_all, reroll_bonuses, reroll_bigger
 		ctx.select = function(i) dialog.part_list.selected_index = i; show_detail() end
 
-		update_display()
+		update_display(selected)
 	end
 
 	local d_wml = ui.layout("gacha_dialog.cfg")
 	ctx.state = function() return hero_type, buffs, gold_spent end
-	local ret = ui.show("gacha", d_wml, preshow, nil, ctx)
+	ctx.selected = function() return selected end
+	local function show()
+		return ui.show_with_wocopedia("gacha", d_wml, preshow, ctx, side_num, function()
+			return selected == 1 and "unit:" .. hero_type or "buff:" .. buffs[selected - 1]
+		end)
+	end
+	local ret = show()
 	-- the debug button closes the dialog (return value 2); reopen it with the picks
 	while ret == 2 do
 		hero_type, buffs = gacha_debug.edit(hero_type, buffs)
-		ret = ui.show("gacha", d_wml, preshow, nil, ctx)
+		selected = 1
+		ret = show()
 	end
 
 	if ret == 1 then

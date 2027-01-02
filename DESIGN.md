@@ -213,7 +213,7 @@ the right: an item's card, a hero's stats, attacks, abilities and weapon special
 descriptions (`lua/wc3/ui/explain.lua`), training before and after. "Team bonuses" shows the
 team's bonuses in the same pane. Both picks are made in this one window (0.35.1; one window after the other before) and
 sent as one synced choice: "Choose" marks an offer, a second one of the same kind replaces the first, and "Done" works once
-all picks are made. Pathfinder: one pick.
+all picks are made. Pathfinder: one pick. A "WoCopedia" button looks the selected offer up (see *The WoCopedia is a catalogue*).
 
 ### Between campaigns: Doctrines, Heirlooms, Veterans
 
@@ -807,6 +807,12 @@ So far:
     e.g. `BoMS`) is left out, as is LotI's `backup_amla` workaround. Types without LotI's
     `LotI_era_has_predefined AMLAs` dummy also list the generic armour/dodge/movement AMLAs
     LotI adds at runtime (`loti/_main.cfg`, `catalogue.GENERIC_AMLAS`: keep in step).
+  - **From other windows:** Invest, Build a Hero and the Shop have a "WoCopedia" button
+    (`ui.show_with_wocopedia`, `lua/wc3/ui/common.lua`): it closes the window, shows the WoCopedia at the
+    selected item, hero, training or bonus (shop upgrades and supplies: the front page), then opens the window again
+    with picks, purchases, roll, gold, tab and row kept. Not on top of the window, because "Open in Wesnoth help"
+    isn't safe over a GUI2 dialog. It is shown for the player who is choosing (`side_num`), which in hotseat
+    may not be the viewing side.
   - **Lists:** 100 entries a page; items can be filtered by kind. An entry's links ("Read more")
     show their category and a count, at most 100 at once, and from 7 links on a menu narrows them
     to units, items, abilities or weapon specials.

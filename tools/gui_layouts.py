@@ -36,6 +36,7 @@ def shop():
         row(cell(tabs)),
         row(cell(grid(row(cell(size_lock(rows, "min(440, screen_width / 3)", SHOP_H), top=True), cell(detail, top=True))))),
         row(fill(grid(row(fill(at_least(label("cart_label", wrap=90), "min(680, screen_width / 2)")),
+                          cell(button("woco_btn", "WoCopedia", 20), align="right"),
                           cell(button("undo_btn", "Undo last"), align="right"),
                           cell(button("ok", "Done shopping"), align="right"))))),
     )
@@ -130,6 +131,7 @@ def gacha():
         row(fill(grid(row(cell(hero), fill(parts, grow=1), fill(detail_pane("detail"), grow=2), grow=1))), grow=1),
         row(hbox(button("reroll_all_btn", "Reroll all"), button("reroll_bonuses_btn", "Reroll bonuses"),
                  button("reroll_bigger_btn", "Bigger"), button("debug_pick_btn", "Debug: edit roll", 2),
+                 button("woco_btn", "WoCopedia", 20),
                  button("accept_btn", "Accept", 1), button("cancel", "Leave"), align="right")),
     )
     return "gacha_dialog.cfg", dialog(
@@ -151,6 +153,7 @@ def invest():
         row(cell(at_least(label("intro"), "min(900, screen_width - 120)"))),
         row(cell(grid(row(cell(size_lock(offers, "min(400, screen_width / 3)", height), top=True), cell(detail, top=True))))),
         row(fill(grid(row(fill(at_least(label("summary", wrap=100), "min(700, screen_width / 2)")),
+                          cell(button("woco_btn", "WoCopedia", 20), align="right"),
                           cell(button("status_btn", "Team bonuses"), align="right"), cell(button("ok", "Done"), align="right"))))),
     )
     return "invest_dialog.cfg", dialog(

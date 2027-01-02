@@ -189,6 +189,7 @@ function shop.choose(side_num, all_items, discount)
 	local start_gold = wesnoth.sides[side_num].gold
 	local bought = {}
 	local tab, shown = 1, {}
+	local selected = 1 -- kept, like the tab, when the window opens again
 	local ctx = { bought = bought }
 
 	local function gold()
@@ -208,7 +209,8 @@ function shop.choose(side_num, all_items, discount)
 			or discount < 0 and ui.color(ui.RED, string.format(tostring(_ "Everything costs %d%% more (Deadline)"), -discount)) or ""
 
 		local function update_detail()
-			local item = shown[list.selected_index or 0]
+			selected = list.selected_index or 1
+			local item = shown[selected]
 			dialog.buy_btn.visible = item and "visible" or "hidden"
 			if not item then
 				dialog.detail_icon.label = ""
@@ -293,7 +295,7 @@ function shop.choose(side_num, all_items, discount)
 		list.on_modified = update_detail
 		dialog.buy_btn.on_button_click = buy
 		dialog.undo_btn.on_button_click = undo
-		fill()
+		fill(selected)
 
 		ctx.buy, ctx.undo, ctx.gold = buy, undo, gold
 		ctx.select = function(i) list.selected_index = i; update_detail() end
@@ -304,7 +306,12 @@ function shop.choose(side_num, all_items, discount)
 		end
 	end
 
-	ui.show("shop", ui.layout("shop_dialog.cfg"), preshow, nil, ctx)
+	local KEY = { wc3 = "item:", hero = "unit:", training = "training:" }
+	ctx.selected = function() return selected, TABS[tab] end
+	ui.show_with_wocopedia("shop", ui.layout("shop_dialog.cfg"), preshow, ctx, side_num, function()
+		local item = shown[selected]
+		return item and KEY[item.category] and KEY[item.category] .. item.id
+	end)
 	return bought
 end
 

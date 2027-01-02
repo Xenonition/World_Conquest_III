@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Invest, Build a Hero and the Shop have a **WoCopedia** button. It opens at the item, hero, training or bonus you have
+  selected; close it and you are back where you were, with your picks, purchases and rolled hero kept.
+
 ## 0.37.0 — 2026-12-31
 
 - The Blacksmith can be bought more than once. The first gives the smith hex and 4 smith charges per map (it was 6), each

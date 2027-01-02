@@ -14,6 +14,7 @@ local LINK_CAP = 100 -- links shown at once; the menu above them narrows them do
 local LINK_KINDS = { nil, "units", "items", "abilities", "specials", "other" } -- the menu's options, in order
 local NAMED = { units = true, items = true, abilities = true, specials = true }
 local data -- built once per game
+local for_side -- whose trainings and Doctrines to show; nil: the viewing side
 
 function M.sources()
 	local w = rawget(_G, "wc3") or {}
@@ -22,7 +23,8 @@ function M.sources()
 	return {
 		items = w.items, config = w.config, unit_pool = w.unit_pool, doctrines = w.doctrines,
 		training = rawget(_G, "wc2_training"), era = rawget(_G, "wc2_era"),
-		side = wesnoth.interface.get_viewing_side, -- asked each time: hotseat players share this data
+		-- asked each time: hotseat players share this data
+		side = function() return for_side or wesnoth.interface.get_viewing_side() end,
 		settings = {
 			pickup_confirm = utils and utils.global_vars and global_flag(
 				function() return not utils.global_vars.skip_pickup_dialog end,
@@ -240,9 +242,11 @@ end
 
 -- Opens the catalogue, at entry `key` if given. "Open in Wesnoth help" closes it, shows the
 -- game's help page (an older, separate window that can't open over a GUI2 dialog safely),
--- then reopens the catalogue where it was.
-function M.show(key, d, ctx)
+-- then reopens the catalogue where it was. side_num: the player it is for, when that may not be the
+-- viewing side (hotseat, windows shown after a map).
+function M.show(key, d, ctx, side_num)
 	d = d or M.data()
+	for_side = side_num
 	local state = { key = key }
 	for _i = 1, 20 do
 		state = show_once(d, state, ctx or {})

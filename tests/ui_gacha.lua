@@ -75,9 +75,32 @@ t.run(function()
 		local ht, buffs = ctx.state()
 		t.check(ht == "Elvish Fighter", "edited hero type, got " .. tostring(ht))
 		t.check(#buffs == 1 and tostring(pool[buffs[1]].name):find("^Ability:"), "edited bonus list")
+		t.check(ctx.selected() == 1, "an edited roll starts at the hero")
+		ctx.select(2)
+		return 20 -- WoCopedia
+	end)
+	local looked
+	wc3.catalogue = { show = function(key) looked = key end }
+	local spent
+	t.expect("gacha", function(_, ctx)
+		local ht, buffs, gold = ctx.state()
+		t.check(looked == "buff:" .. buffs[1], "the WoCopedia opens at the bonus, got " .. tostring(looked))
+		t.check(ht == "Elvish Fighter" and #buffs == 1 and gold == 0, "looking something up rolls nothing and costs nothing")
+		t.check(ctx.selected() == 2, "and comes back to the same row, got " .. ctx.selected())
+		ctx.reroll_all()
+		ctx.select(1)
+		ht, buffs, spent = ctx.state()
+		looked = { ht, table.concat(buffs, ","), spent }
+		t.check(spent > 0, "a reroll costs gold")
+		wc3.catalogue.show = function(key) t.check(key == "unit:" .. ht, "the hero row opens the unit, got " .. tostring(key)) end
+		return 20
+	end)
+	t.expect("gacha", function(_, ctx)
+		local ht, buffs, gold = ctx.state()
+		t.check(ht == looked[1] and table.concat(buffs, ",") == looked[2] and gold == looked[3], "the reroll and its price are kept")
 		return 1 -- Accept
 	end)
 	local res = gacha.show(1, 0)
-	t.check(res.unit_type == "Elvish Fighter", "result hero type, got " .. tostring(res.unit_type))
-	t.check(res.total_cost > 0, "accepting costs gold")
+	t.check(res.unit_type == "Spearman", "result hero type, got " .. tostring(res.unit_type))
+	t.check(res.total_cost > spent, "accepting costs gold on top of the reroll")
 end)

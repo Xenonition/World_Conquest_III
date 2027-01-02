@@ -42,9 +42,22 @@ t.run(function()
 		t.check(ctx.detail:find("stash", 1, true), "its detail is the card plus where it goes")
 		ctx.toggle(1) ctx.toggle(2) ctx.toggle(3)
 		t.check(kinds(ctx.picked) == "item:adamant_armor,hero:Spearman", "a third kind replaces the oldest pick, got " .. kinds(ctx.picked))
-		return -1
+		ctx.select(1)
+		return 20 -- WoCopedia: supplies have no entry
 	end)
+	local looked = {}
+	wc3.catalogue = { show = function(key, _d, _c, side) looked[#looked + 1] = tostring(key) .. "/" .. side end }
+	for i = 2, 3 do
+		t.expect("invest", function(_, ctx)
+			t.check(ctx.selected() == i - 1, "the WoCopedia comes back to the same row, got " .. ctx.selected())
+			t.check(kinds(ctx.picked) == "item:adamant_armor,hero:Spearman", "and the picks are kept, got " .. kinds(ctx.picked))
+			ctx.select(i)
+			return 20
+		end)
+	end
+	t.expect("invest", function() return -1 end)
 	show { gold_available = true, items_available = { "adamant_armor" }, heroes_available = { "Spearman" }, picks = 2 }
+	t.check(table.concat(looked, ",") == "nil/1,item:adamant_armor/1,unit:Spearman/1", "the WoCopedia opens at the selected offer: " .. table.concat(looked, ","))
 
 	-- the synced part: every pick is given, once (Pathfinder: one pick)
 	local given, asked = {}, nil

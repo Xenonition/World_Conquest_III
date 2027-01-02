@@ -94,4 +94,46 @@ t.run(function()
 	t.expect("shop", function(_, ctx) ctx.buy(); ctx.undo(); ctx.undo(); return -2 end)
 	shop.show_for_side(1)
 	t.check(wesnoth.sides[1].gold == before and #items.stash(1) == stash, "buy, undo, leave: nothing changed")
+
+	-- the WoCopedia button: the real catalogue at the selected item, then the shop as it was
+	wesnoth.sides[1].gold = 500
+	wc3.catalogue = wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/ui/catalogue.lua")
+	local id, left
+	t.expect("shop", function(_, ctx)
+		ctx.select(1)
+		ctx.buy()
+		ctx.select(3)
+		id, left = ctx.shown[3].id, ctx.gold()
+		return 20
+	end)
+	t.expect("catalogue", function(_, ctx)
+		t.check(ctx.current == "item:" .. id, "the WoCopedia opens at the item, got " .. tostring(ctx.current))
+		return -2
+	end)
+	t.expect("shop", function(_, ctx)
+		t.check(ctx.selected() == 3 and ctx.shown[1].sold and ctx.gold() == left, "same row, purchase and gold")
+		ctx.tab("upgrades")
+		ctx.select(2)
+		return 20
+	end)
+	t.expect("catalogue", function(_, ctx)
+		t.check(ctx.current and not ctx.current:find("^item:"), "an upgrade opens the front page, got " .. tostring(ctx.current))
+		return -2
+	end)
+	t.expect("shop", function(_, ctx)
+		local row, tab = ctx.selected()
+		t.check(row == 2 and tab == "upgrades", "same tab and row, got " .. tostring(tab) .. " " .. row)
+		ctx.undo()
+		t.check(ctx.gold() == 500, "Undo still works after the WoCopedia")
+		return -2
+	end)
+	shop.show_for_side(1)
+	t.check(wesnoth.sides[1].gold == 500 and #items.stash(1) == stash, "looking things up costs nothing")
+
+	-- hotseat: it shows the player it was opened for, not whoever is looking at the map
+	t.expect("catalogue", function()
+		t.check(wc3.catalogue.sources().side() == 2, "the WoCopedia is player 2's")
+		return -2
+	end)
+	wc3.catalogue.show(nil, nil, nil, 2)
 end)

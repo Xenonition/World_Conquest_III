@@ -31,12 +31,12 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_gui_smoke` | Every `gui/*.cfg` dialog layout builds |
 | `wc3_ui_blacksmith` | Blacksmith: meltable rule, forge candidates, melt, scrap, fuse and its odds, smith charges |
 | `wc3_ui_debug` | Debug panel: every page and nearly every action, item search / filter / sort, undo leaves nothing behind after every buff, each AI tactic forced, labels; the unit pool files types under their real level and draws dead ends less often; enemy supply villages without a leader on them; the sync check's fingerprint and differences |
-| `wc3_ui_gacha` | Gacha: one row for the hero and one per bonus, the hero row explaining its own specials; a bonus the hero already has is noted; debug button opens the editor; hero type, bonus filter, add/remove, accept |
-| `wc3_ui_invest` | Invest: entries listed, two picks of different kinds in one window, both given |
+| `wc3_ui_gacha` | Gacha: one row for the hero and one per bonus, the hero row explaining its own specials; a bonus the hero already has is noted; debug button opens the editor; hero type, bonus filter, add/remove, accept; the WoCopedia button keeps the roll and the gold spent |
+| `wc3_ui_invest` | Invest: entries listed, two picks of different kinds in one window, both given; the WoCopedia button opens the selected offer and keeps the picks |
 | `wc3_ui_item_popup` | Pick up / leave, Don't ask again, the reminder popup |
 | `wc3_ui_merc` | Mercenary camp: three offers, affordability, the selected unit's abilities and specials explained, hire, leave; trading post: the same with item cards |
 | `wc3_ui_respec` | Alter advancement's question: Change it / Keep it reach WML |
-| `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade |
+| `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade; the WoCopedia button and back: tab, row, purchases and gold kept |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |
 | `wc3_leader_keep` | Real AI turns: an enemy leader stays on its keep although a kill is in reach (and leaves without the rule), attacks what is next to it, walks back when away; the commander stays near the keep, attacks what comes close, walks back, and takes over on the keep when the leader dies |
 | `wc3_boss_ai` | Real AI turns: the final boss marches with its army (and stays behind without the rules), ignores a bait away from it, attacks enemies close to the army or to itself, and goes for the player's leader when the army is nearly gone |

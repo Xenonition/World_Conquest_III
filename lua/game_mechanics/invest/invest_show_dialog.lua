@@ -57,6 +57,7 @@ function wc2_show_invest_dialog(args)
 	end
 	local need = math.min(args.picks or 2, kind_count)
 	local picked = {} -- rows, oldest first
+	local selected = 1 -- kept when the window opens again
 	local ctx = { rows = rows, picked = picked, need = need }
 
 	local function chosen(r)
@@ -92,7 +93,8 @@ function wc2_show_invest_dialog(args)
 			dialog.ok.enabled = #picked == need
 		end
 		local function show_detail()
-			local r = rows[list.selected_index or 0]
+			selected = list.selected_index or 1
+			local r = rows[selected]
 			if r and r.detail_type and not r.detail then r.detail = explain.unit_type(r.detail_type) end
 			ctx.detail = r and r.detail or ""
 			dialog.detail.label = ctx.detail
@@ -114,14 +116,21 @@ function wc2_show_invest_dialog(args)
 		end
 		ctx.select = function(i) list.selected_index = i; show_detail() end
 		ctx.toggle = function(i) ctx.select(i); toggle(rows[i]); show_picks(); show_detail() end
-		if #rows > 0 then list.selected_index = 1 end
+		if #rows > 0 then list.selected_index = selected end
 		show_picks()
 		show_detail()
 	end
 
+	local KEY = { item = "item:", hero = "unit:", training = "training:" }
+	local function wocopedia_key()
+		local r = rows[selected]
+		return r and KEY[r.pick] and KEY[r.pick] .. r.type
+	end
+	ctx.selected = function() return selected end
+
 	-- Escape can't skip it: it opens again with the picks made so far
 	repeat
-		local ret = ui.show("invest", ui.layout("invest_dialog.cfg"), preshow, nil, ctx)
+		local ret = ui.show_with_wocopedia("invest", ui.layout("invest_dialog.cfg"), preshow, ctx, side_num, wocopedia_key)
 	until ret == ui.OK and #picked == need
 
 	local res = {}
