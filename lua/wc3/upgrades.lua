@@ -179,7 +179,7 @@ function upgrades.apply_castle_hexes(side_num)
 		wesnoth.map.set_owner(loc, side_num, false)
 		wesnoth.wml_actions.item {
 			x = loc.x, y = loc.y,
-			image = "scenery/well.png",
+			image = "scenery/wc3-supply.png",
 			z_order = -5,
 		}
 		wesnoth.wml_actions.label { x = loc.x, y = loc.y, text = _ "Supply" }
@@ -193,7 +193,7 @@ function upgrades.apply_castle_hexes(side_num)
 		table.insert(fortifications[side_num].barracks, { x = loc.x, y = loc.y })
 		wesnoth.wml_actions.item {
 			x = loc.x, y = loc.y,
-			image = "scenery/tent-shop-weapons.png",
+			image = "scenery/wc3-barracks.png",
 			z_order = -5,
 		}
 		wesnoth.wml_actions.label { x = loc.x, y = loc.y, text = _ "Barracks" }

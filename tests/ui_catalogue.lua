@@ -45,6 +45,13 @@ t.run(function()
 			for _, k in ipairs(e.related()) do t.check(d.by_key[k], e.key .. " links to missing " .. k) end
 		end
 	end
+	-- every picture is a real file (the training stub's isn't)
+	for cat, list in pairs(d.entries) do
+		for _, e in ipairs(cat ~= "trainings" and list or {}) do
+			local file = tostring(e.icon or ""):match("^[^~]*")
+			t.check(filesystem.have_asset("images", file), e.key .. " has no picture: " .. file)
+		end
+	end
 	t.note(string.format("every text built in %.2f s, longest %d lines", os.clock() - clock, worst))
 
 	-- no two weapon specials with different meanings share a name (parry, pierce, suck once did);

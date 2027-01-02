@@ -11,6 +11,8 @@ Three things that make merfolk, nagas and slow units more useful. All are first 
 - New shop upgrade **Village Levy** (100 gold): recruit at a village. Start a turn with a unit on a village you own, move it
   off and right-click the village. Once a turn per purchase, and not with an enemy within 3 hexes.
 - The WoCopedia's Game mechanics explain all three.
+- New pictures: most shop upgrades, the Guarded Hoard, Trading Post, Ancient Shrine and Trade Caravan, and in the WoCopedia
+  one for each legacy, kind of shrine buff and mechanics page.
 - Shop castle hexes are no longer placed outside the map when a castle is at its edge.
 
 ## 0.38.0 — 2027-01-02

@@ -31,7 +31,7 @@ poi.types = {
 		-- "ruins" is the id saves know; shown as the Guarded Hoard since 0.18.0
 		id = "ruins",
 		name = _ "Guarded Hoard",
-		image = "items/chest.png",
+		image = "scenery/wc3-hoard.png",
 		weight = 3,
 	},
 	{
@@ -44,19 +44,19 @@ poi.types = {
 		-- 0.23: like the mercenary camp, for items
 		id = "trading_post",
 		name = _ "Trading Post",
-		image = "scenery/tent-shop-weapons.png",
+		image = "scenery/wc3-trading.png",
 		weight = 2,
 	},
 	{
 		id = "shrine",
 		name = _ "Ancient Shrine",
-		image = "scenery/temple1.png",
+		image = "scenery/wc3-shrine.png",
 		weight = 2,
 	},
 	{
 		id = "caravan",
 		name = _ "Trade Caravan",
-		image = "units/human-peasants/ruffian.png",
+		image = "scenery/wc3-caravan.png",
 		weight = 1,
 		min_scenario = 2,
 	},
@@ -353,7 +353,7 @@ on_event("wc2_drop_pickup", function(ec)
 		wesnoth.wml_actions.message {
 			speaker = "narrator", caption = _ "Ancient Ruins",
 			message = _ "The dead stir as you disturb the ruins! Destroy the guardian to claim its treasure.",
-			image = "scenery/castle-ruins.png",
+			image = "scenery/wc3-hoard.png",
 		}
 		return
 	end
@@ -464,7 +464,7 @@ function poi.ruins_reward(side_num, x, y)
 		wesnoth.wml_actions.message {
 			speaker = "narrator", caption = _ "Guarded Hoard",
 			message = _ "The guardian falls, and its hoard yields a relic of power!",
-			image = "items/chest.png",
+			image = "scenery/wc3-hoard.png",
 		}
 		if wc3.item_drops.reward(side_num, x, y) then return end
 	end
@@ -478,7 +478,7 @@ function poi.ruins_reward(side_num, x, y)
 	wesnoth.wml_actions.message {
 		speaker = "narrator", caption = _ "Guarded Hoard",
 		message = string.format(tostring(_ "The guardian falls, and its hoard holds %d gold."), gold),
-		image = "items/chest.png",
+		image = "scenery/wc3-hoard.png",
 	}
 end
 
@@ -506,7 +506,7 @@ local function shrine_reward(unit)
 	wesnoth.wml_actions.message {
 		speaker = "narrator", caption = _ "Ancient Shrine",
 		message = string.format(tostring(_ "The shrine's power flows into %s: %s!"), unit.name, buff.name),
-		image = "scenery/temple1.png",
+		image = "scenery/wc3-shrine.png",
 	}
 	if buff.trait then
 		unit:add_modification("trait", buff.trait)
@@ -649,7 +649,7 @@ function poi.activate(unit, poi_type)
 		wesnoth.wml_actions.message {
 			speaker = "narrator", caption = _ "Trade Caravan",
 			message = _ "A merchant caravan asks for your protection. Escort them to your castle for a reward!",
-			image = "units/human-peasants/ruffian.png",
+			image = "scenery/wc3-caravan.png",
 		}
 		local spawn_hex = nil
 		for _, hex in ipairs(adjacent_hexes(unit)) do
@@ -692,13 +692,13 @@ local function caravan_reward(u, cx)
 		wesnoth.wml_actions.message {
 			speaker = "narrator", caption = _ "Caravan Arrived!",
 			message = string.format(tostring(_ "The caravan reached safety! The merchants pay you %d gold for your protection."), gold),
-			image = "units/human-peasants/ruffian.png",
+			image = "scenery/wc3-caravan.png",
 		}
 	elseif roll <= weights.gold + weights.artifact and wc3.item_drops then
 		wesnoth.wml_actions.message {
 			speaker = "narrator", caption = _ "Caravan Arrived!",
 			message = _ "The caravan reached safety! The merchants reward you with a rare item.",
-			image = "units/human-peasants/ruffian.png",
+			image = "scenery/wc3-caravan.png",
 		}
 		if not wc3.item_drops.reward(u.side, cx.x1, cx.y1) then
 			local gold = config.caravan_gold_reward_base + (scenario_num * config.caravan_gold_reward_per_scenario)
@@ -706,7 +706,7 @@ local function caravan_reward(u, cx)
 			wesnoth.wml_actions.message {
 				speaker = "narrator", caption = _ "Caravan Arrived!",
 				message = string.format(tostring(_ "The caravan reached safety! The merchants pay you %d gold for your protection."), gold),
-				image = "units/human-peasants/ruffian.png",
+				image = "scenery/wc3-caravan.png",
 			}
 		end
 	else
@@ -717,7 +717,7 @@ local function caravan_reward(u, cx)
 				wesnoth.wml_actions.message {
 					speaker = "narrator", caption = _ "Caravan Arrived!",
 					message = _ "The caravan reached safety! A traveling master among the merchants offers to train your troops.",
-					image = "units/human-peasants/ruffian.png",
+					image = "scenery/wc3-caravan.png",
 				}
 				wc2_training.give_bonus(u.side, { x1 = cx.x1, y1 = cx.y1 }, amount, traintype)
 				gave_training = true
@@ -729,7 +729,7 @@ local function caravan_reward(u, cx)
 			wesnoth.wml_actions.message {
 				speaker = "narrator", caption = _ "Caravan Arrived!",
 				message = string.format(tostring(_ "The caravan reached safety! The merchants pay you %d gold for your protection."), gold),
-				image = "units/human-peasants/ruffian.png",
+				image = "scenery/wc3-caravan.png",
 			}
 		end
 	end
@@ -785,7 +785,7 @@ on_event("die", function()
 		wesnoth.wml_actions.message {
 			speaker = "narrator", caption = _ "Caravan Lost",
 			message = _ "The trade caravan has been destroyed. The merchants and their goods are lost.",
-			image = "units/human-peasants/ruffian.png",
+			image = "scenery/wc3-caravan.png",
 		}
 	end
 end)

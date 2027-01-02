@@ -38,6 +38,21 @@ local function by_name(a, b)
 	return a.key < b.key
 end
 
+-- A shrine buff's picture, by a word of its name (config.shrine_buffs; not translated)
+local BUFF_ICONS = {
+	{ "Hitpoints", "icons/potion_red_medium.png" }, { "Movement", "icons/boots_elven.png" }, { "XP", "icons/book.png" },
+	{ "Blade", "attacks/sword-steel.png" }, { "Impact", "attacks/mace.png" }, { "Pierce", "attacks/spear.png" },
+	{ "Fire", "attacks/fireball.png" }, { "Cold", "attacks/iceball.png" }, { "Arcane", "attacks/lightbeam.png" },
+	{ "Ability", "icons/wc3-page-ability.png" }, { "Melee:", "icons/wc3-page-special.png" },
+	{ "Ranged:", "icons/wc3-page-special.png" }, { "Melee", "attacks/sword-human.png" }, { "Ranged", "attacks/bow.png" },
+}
+local function buff_icon(buff)
+	for _i, b in ipairs(BUFF_ICONS) do
+		if str(buff.name):find(b[1], 1, true) then return b[2] end
+	end
+	return "items/altar.png"
+end
+
 -------------------------------------------------------------------------------
 -- Building
 -------------------------------------------------------------------------------
@@ -75,7 +90,7 @@ function catalogue.build(src)
 		if not cfg.id or cfg.id == "" or not cfg.name or str(cfg.name) == "" then return nil end
 		local key = variant_key("ability:" .. cfg.id, str(cfg.name))
 		local e = by_key[key] or add { key = key, cat = "abilities", name = str(cfg.name),
-			icon = "icons/potion_green_small.png", desc = str(cfg.description),
+			icon = "icons/wc3-page-ability.png", desc = str(cfg.description),
 			search = str(cfg.description), short = short.of("ability", tag, cfg) }
 		if e.desc == "" and cfg.description then e.desc = str(cfg.description) end
 		return key
@@ -85,7 +100,7 @@ function catalogue.build(src)
 		local name = str(short.name(cfg))
 		local key = variant_key("special:" .. cfg.id, name)
 		local e = by_key[key] or add { key = key, cat = "specials", name = name,
-			icon = "icons/potion_red_small.png", desc = str(cfg.description),
+			icon = "icons/wc3-page-special.png", desc = str(cfg.description),
 			search = str(cfg.description), short = short.of("special", tag, cfg) }
 		if e.desc == "" and cfg.description then e.desc = str(cfg.description) end
 		return key
@@ -115,7 +130,7 @@ function catalogue.build(src)
 	-- Game mechanics: rules pages
 	local mech = catalogue.mechanics_pages(src)
 	for i, p in ipairs(mech) do
-		add { key = "mechanics:" .. i, cat = "mechanics", name = p.title, icon = "help/closed_section.png",
+		add { key = "mechanics:" .. i, cat = "mechanics", name = p.title, icon = p.icon,
 			text = caption(p.title) .. "\n\n" .. p.text, search = strip(p.text), order = i }
 	end
 
@@ -210,7 +225,7 @@ function catalogue.build(src)
 		local name = catalogue.legacy_name(lid, legacy_steps[lid])
 		local text = catalogue.legacy_text(name, legacy_steps[lid])
 		add { key = "legacy:" .. lid, cat = "legacies", name = name, order = i,
-			icon = "units/unknown-unit-cropped.png", text = text, search = strip(text) }
+			icon = "icons/wc3-legacies/" .. lid .. ".png", text = text, search = strip(text) }
 	end
 
 	-- Trainings
@@ -252,7 +267,7 @@ function catalogue.build(src)
 		end
 		for k in pairs(abil) do lines[#lines + 1] = strip(by_key[k].name) .. ": " .. strip(by_key[k].short or by_key[k].desc) end
 		local e = add { key = "buff:" .. i, cat = "buffs", name = str(buff.name), order = i,
-			sub = string.format(tostring(_ "weight %d"), buff.weight or 1), icon = "items/altar.png",
+			sub = string.format(tostring(_ "weight %d"), buff.weight or 1), icon = buff_icon(buff),
 			text = caption(buff.name) .. "\n\n" .. table.concat(lines, "\n") .. "\n\n"
 				.. ui.color(ui.MUTED, tostring(_ "Shrines and the gacha give one of these at random; the weight is how often, relative to the others.")),
 			search = table.concat(lines, " ") }
@@ -673,20 +688,20 @@ end
 function catalogue.mechanics_pages(src)
 	local config = src.config or {}
 	return {
-		{ title = _ "General", text = table.concat({
+		{ title = _ "General", icon = "icons/wc3-page-general.png", text = table.concat({
 			tostring(_ "<b>Gold carryover</b>: 15%, split evenly between players; none if negative. The early finish bonus beats village control."),
 			tostring(_ "<b>Autorecall</b>: <b>heroic</b> units are recalled free at each scenario start (up to castle size)."),
 			tostring(_ "<b>Recall cost</b>: lower for units costing under 17 gold."),
 			tostring(_ "<b>Upkeep</b>: none for <b>heroic</b> units and units holding a loyal item."),
 			tostring(_ "<b>Bonus points</b>: 1 per player on each map. A player unit picks it up: an item, a unit or training."),
 		}, "\n\n") },
-		{ title = _ "Training", text = table.concat({
+		{ title = _ "Training", icon = "items/dummy.png", text = table.concat({
 			tostring(_ "Applies to units recruited after you get it, never to older ones. The Trainings category lists every level; yours in green."),
 			tostring(_ "<b>Each recruit</b> rolls separately; a unit that got some has the <b>trained</b> trait."),
 			tostring(_ "<b>Army discipline</b>: scenarios 1-3, each training level you own gives a 2-4% chance that a trainer is advanced (2 levels). From scenario 4 all are."),
 		}, "\n\n") },
-		{ title = _ "Factions", text = tostring(_ "Each faction pairs two mainline factions: one with a healer (Drakes, Dunefolk, Rebels, Loyalists), one without (Orcs, Dwarves, Undead). Recruits come in pairs: sometimes you must recruit one to unlock the other. Heroes, deserters and random leaders depend on the faction; items don't.") },
-		{ title = _ "Items: slots and the stash", text = table.concat({
+		{ title = _ "Factions", icon = "icons/wc3-page-factions.png", text = tostring(_ "Each faction pairs two mainline factions: one with a healer (Drakes, Dunefolk, Rebels, Loyalists), one without (Orcs, Dwarves, Undead). Recruits come in pairs: sometimes you must recruit one to unlock the other. Heroes, deserters and random leaders depend on the faction; items don't.") },
+		{ title = _ "Items: slots and the stash", icon = "icons/wc3-page-items.png", text = table.concat({
 			tostring(_ "From invest, the shop, map events and enemies. They wait in your stash. The Items category lists them all."),
 			tostring(_ "<b>Slots</b>: 1 per level, max 4. Level 0: none."),
 			tostring(_ "<b>Equip</b>: right-click a unit, Items..., pick, Equip."),
@@ -697,7 +712,7 @@ function catalogue.mechanics_pages(src)
 			tostring(_ "<b>Counter-attacks</b>: set on the Items screen."),
 			tostring(_ "<b>Enemies</b> carry items too and may drop one when killed."),
 		}, "\n\n") },
-		{ title = _ "Items: effects explained", text = table.concat({
+		{ title = _ "Items: effects explained", icon = "icons/wc3-page-effects.png", text = table.concat({
 			tostring(_ "<b>Weapons</b>: a melee weapon boosts every non-magic melee attack, a ranged one every non-magic ranged attack, a legendary one all non-magic attacks."),
 			tostring(_ "<b>Magic attacks</b>: ranged fire, cold and arcane, plus spell-like ones (ensnare, thorns). Only bonuses that name magic attacks reach them."),
 			tostring(_ "<b>Non-magic attacks</b>: all others."),
@@ -714,15 +729,15 @@ function catalogue.mechanics_pages(src)
 			tostring(_ "<b>Set bonus</b>: extra effects while it also wears the named item."),
 			tostring(_ "<b>% bonuses</b> on one attack multiply, in equip order."),
 		}, "\n\n") },
-		{ title = _ "Fords", text = table.concat({
+		{ title = _ "Fords", icon = "icons/wc3-page-fords.png", text = table.concat({
 			tostring(_ "Patches of very shallow water on land: ponds beside villages, inlets from the sea and pools on the way to the enemy. Every map has different ones."),
 			tostring(_ "<b>Land units</b>: a ford is the same as grass. It doesn't slow them down or make them easier to hit."),
 			tostring(_ "<b>Merfolk and nagas</b>: a ford is shallow water, so it costs 1 move and gives them 60% defense, against 30% on grass."),
 		}, "\n\n") },
-		{ title = _ "Cannon and Village Levy", text = string.format(tostring(
+		{ title = _ "Cannon and Village Levy", icon = "scenery/wc3-cannon.png", text = string.format(tostring(
 			_ "Two upgrades from the shop.\n\n<b>Cannon</b>: a castle hex on every map. A unit that starts its turn there (not a leader) flies until the turn ends: all terrain except walls costs it 1 move. If it ends the turn where it can't stand, it lands on the nearest free hex.\n\n<b>Village Levy</b>: recruit at a village. One of your units must start its turn on a village you own, then move off; right-click the village to recruit there at the normal price. Once per turn for each purchase, and not with an enemy within %d hexes."),
 			config.levy_enemy_distance or 3) },
-		{ title = _ "Blacksmith", text = string.format(tostring(
+		{ title = _ "Blacksmith", icon = "items/anvil.png", text = string.format(tostring(
 			_ "Bought in the shop. A blacksmith hex sits next to your keep on every map: right-click it to work on items in your stash. You have %d smith charges per map, and %d more for each further Blacksmith you buy. Everything below uses one.\n\n<b>Melt</b>: an item becomes a random lower-quality one. The lowest-quality items can't be melted.\n\n<b>Fuse</b>: %d items become one random item, usually better than any of them if they are about equally good. A strong item with weak ones gives less.\n\n<b>Scrap</b>: any item for %d%% of its shop price.\n\nPotions and books can only be scrapped."),
 			config.blacksmith_charges_first or 4, config.blacksmith_charges_more or 3, config.fuse_count or 3, config.blacksmith_scrap_pct or 25) },
 	}

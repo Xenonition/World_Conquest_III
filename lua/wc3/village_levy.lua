@@ -105,7 +105,7 @@ function village_levy.init(config_mod, upgrades_mod)
 	wc2_utils.menu_item {
 		id = "3_WC3_Village_Levy",
 		description = _ "Raise a levy here...",
-		image = "icons/crossed_sword_and_hammer.png~SCALE(25,25)",
+		image = "icons/wc3-village-levy.png~SCALE(25,25)",
 		synced = true,
 		filter = function(x, y)
 			local side_num = wesnoth.current.side

@@ -562,8 +562,11 @@ on the map (phylactery units, lieutenants tagged with a `wc3_lieutenant` unit va
 save/load needs no extra restore logic. The debug panel can force which boss spawns.
 
 Art: `images/units/wc3-bosses/` (unit sprites and the phylactery) and
-`images/portraits/wc3-bosses/` (portraits) currently hold mainline placeholders; replacing
-the files swaps the art without code changes.
+`images/portraits/wc3-bosses/` (portraits); replacing the files swaps the art without code changes.
+
+Own pictures for shop upgrades, map sites (`images/scenery/wc3-*.png`) and the WoCopedia (`images/icons/wc3-*.png`,
+`images/icons/wc3-legacies/<legacy id>.png`) come from the `spritegen` tool, profile `wesnoth-item`: 72x72, 24 colours,
+map pictures with a soft ground shadow.
 
 ### Factions
 
@@ -1091,7 +1094,6 @@ warnings: `ICON_THREE`, `ICON_FOUR`, `IMAGE_ONE`, `WC2_CAMPAIGN_NEW`, `WC2_SCENA
 ## Open items
 
 - Deferred design: a story-driven unit mechanic.
-- Boss art: custom sprites and portraits to replace the placeholders.
 - Deferred bug, likely base WC2 or the engine: a player keep with a short castle. A 2p
   scenario 1 map (0.23.0) gave player 2 two castle hexes instead of four; the engine's
   generator places castle_size − 1 (4) around every keep, so a later step overwrote two with
