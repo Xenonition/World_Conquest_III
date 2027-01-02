@@ -4,9 +4,12 @@
 
 - **Village Levy** is simpler and stronger: recruit at any empty village you own, as many units as you can pay for, even next
   to an enemy. Nobody has to start the turn there any more. You buy it once, and it costs 200 gold (it was 100).
+- **Cannon**: the unit it shoots also gets 3 more moves for that turn. You can only buy one; if you had more, one is left.
 - New **Your army** button in Invest, the Shop and the Trading Post: your stash and all your units, recall list included, with
   the items they wear and their free slots. With an item selected, the units that can use it come first and the others say why
   they can't.
+- Fixed: with some versions of the prices and item data, every player would have been told that their game differs from the
+  others', although it was the same.
 
 ## 0.39.1 — 2027-01-02
 

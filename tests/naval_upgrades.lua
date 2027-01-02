@@ -20,7 +20,7 @@ t.run(function()
 	local upgrades = wesnoth.dofile(ROOT .. "wc3/upgrades.lua")
 	upgrades.init(config)
 	local cannon = wesnoth.dofile(ROOT .. "wc3/cannon.lua")
-	cannon.init(upgrades)
+	cannon.init(config, upgrades)
 	local village_levy = wesnoth.dofile(ROOT .. "wc3/village_levy.lua")
 	village_levy.init(upgrades)
 	local fire = wesnoth.game_events.fire
@@ -38,26 +38,27 @@ t.run(function()
 	for _, h in ipairs(wesnoth.map.find { include_borders = true }) do map[h] = "Gg" end -- the test map is all castle
 	map[{ leader.x, leader.y }] = "Kh"
 
-	-- placing: two cannons, remembered over a reload
+	-- placing: one cannon even for a save with two, remembered over a reload
 	upgrades.purchase(1, "cannon") upgrades.purchase(1, "cannon")
 	wml.variables.wc2_player_count = 1
 	fire("wc2_start")
 	local forts = upgrades.forts_of(1, "cannon")
-	t.check(#forts == 2 and tostring(map[{ forts[1].x, forts[1].y }]) == "Ch", "two cannon hexes, got " .. #forts)
+	t.check(#forts == 1 and tostring(map[{ forts[1].x, forts[1].y }]) == "Ch", "one cannon hex, got " .. #forts)
 	local a = forts[1]
 	fire("preload")
-	t.check(#upgrades.forts_of(1, "cannon") == 2 and upgrades.forts_of(1, "cannon")[1].x == a.x, "still there after loading")
+	t.check(#upgrades.forts_of(1, "cannon") == 1 and upgrades.forts_of(1, "cannon")[1].x == a.x, "still there after loading")
 
 	-- flight
 	local u = put("foot", "Spearman", a.x, a.y)
 	u.hitpoints, u.experience = 20, 7
 	local plain = { deep = u:movement_on("Wo"), hill = u:movement_on("Hh"), wall = u:movement_on("Xu") }
-	local max_hp = u.max_hitpoints
+	local max_hp, max_moves = u.max_hitpoints, u.max_moves
 	t.check(plain.deep > 90, "a spearman can't cross deep water")
 	fire("turn refresh")
 	u = unit("foot")
 	t.check(u:movement_on("Wo") == 1 and u:movement_on("Mm") == 1 and u:movement_on("Qxu") == 1 and u:movement_on("Uu") == 1, "it flies")
 	t.check(u:movement_on("Xu") == plain.wall, "but not through walls")
+	t.check(u.max_moves == max_moves + 3 and u.moves == u.max_moves, "with 3 more moves, " .. u.moves .. "/" .. u.max_moves)
 	t.check(u.hitpoints == 20 and u.experience == 7, "HP and XP are its own")
 	local function engine_turn_end() -- what the engine does before "side turn end"
 		for _, w in ipairs(wesnoth.units.find_on_map { side = 1 }) do w:remove_modifications({ id = "wc3_cannon" }, "object") end
@@ -74,6 +75,7 @@ t.run(function()
 	t.check(u:movement_on(map[{ u.x, u.y }]) <= u.max_moves, "it came down where it can stand: " .. tostring(map[{ u.x, u.y }]))
 	t.check(wesnoth.map.distance_between(sea, { u.x, u.y }) == 3, "on the nearest such hex, " .. wesnoth.map.distance_between(sea, { u.x, u.y }) .. " away")
 	t.check(u:movement_on("Wo") == plain.deep and u:movement_on("Hh") == plain.hill, "and walks again")
+	t.check(u.max_moves == max_moves and u.moves <= max_moves, "without the extra moves, " .. u.moves .. "/" .. u.max_moves)
 	t.check(u.hitpoints == 20 and u.max_hitpoints == max_hp and not u.variables.wc3_cannon_flight, "nothing else changed, HP " .. u.hitpoints)
 	-- a merman may stay in the sea; a leader and another side's unit don't fly
 	local m = put("fish", "Merman Fighter", a.x, a.y)

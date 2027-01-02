@@ -117,7 +117,9 @@ config.upgrade_prices = {
 	village_levy = 200,
 }
 -- Upgrades that can only be bought once
-config.upgrade_once = { village_levy = true }
+config.upgrade_once = { cannon = true, village_levy = true }
+-- Cannon (cannon.lua): a unit it shoots has this many more moves that turn
+config.cannon_moves = 3
 -- Upgrades whose second and later purchases do something else than the first: those start from this price
 config.upgrade_more_prices = { blacksmith = 50 }
 -- Blacksmith (ADR 0002, decision 21): a melted item becomes a random item worth at most its

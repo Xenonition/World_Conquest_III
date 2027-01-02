@@ -36,7 +36,8 @@ local function hash(value)
 		end
 	end
 	walk(value)
-	return string.format("%08x", h)
+	-- the letter keeps it text: a hash of digits only came back from WML as a number and "differed"
+	return string.format("h%08x", h)
 end
 sync_check._hash = hash -- for tests
 

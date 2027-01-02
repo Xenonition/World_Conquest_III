@@ -357,7 +357,7 @@ the stash. Also 3 trainings (`shop_training_slots`; 40 + 8/scenario) and 6 heroe
 | Training Ground | 90 | Castle hex; non-leaders ending a turn there gain 4 XP |
 | Blacksmith | 100, then 50 (`upgrade_more_prices`, ×1.6 from there) | First: a castle hex next to the keep each map; right-click it to melt, fuse or scrap stash items (below), 4 smith charges per map. Each further one: +3 charges, no second hex |
 
-| Cannon | 80 | Castle hex (`lua/wc3/cannon.lua`). A non-leader that starts its turn there gets an object with `duration="turn end"`: all terrain but walls costs 1 move. The engine takes it off before "side turn end", where a unit that can't stand on its hex moves to the nearest free one it can, without damage |
+| Cannon | 80 | Castle hex (`lua/wc3/cannon.lua`). A non-leader that starts its turn there gets an object with `duration="turn end"`: all terrain but walls costs 1 move, and +3 moves (`config.cannon_moves`). One cannon, bought once (0.40; before, each purchase added one). The engine takes it off before "side turn end", where a unit that can't stand on its hex moves to the nearest free one it can, without damage |
 | Village Levy | 200 | Recruit at any empty village you own (`lua/wc3/village_levy.lua`): right-click it, recruit list, normal price, as many as you can pay for. Bought once (`config.upgrade_once`). Until 0.39.1 it cost 100, a unit had to start its turn there, once a turn per purchase and no enemy within 3 hexes. The engine recruits only onto castle linked to a leader's keep, so the unit is created and a "recruit" event fired: training, pairs, Doctrines and invest work as usual |
 
 Upgrades are always shown (not randomized) so players can plan multi-map strategies.

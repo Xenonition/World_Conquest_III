@@ -133,7 +133,7 @@ function upgrades.apply_castle_hexes(side_num)
 	local barracks_count = upgrades.get_count(side_num, "barracks")
 	local training_count = upgrades.get_count(side_num, "training_ground")
 	local smith_count = math.min(upgrades.get_count(side_num, "blacksmith"), 1)
-	local cannon_count = upgrades.get_count(side_num, "cannon")
+	local cannon_count = math.min(upgrades.get_count(side_num, "cannon"), 1)
 
 	if castle_count + supply_count + barracks_count + training_count + smith_count + cannon_count == 0 then
 		return

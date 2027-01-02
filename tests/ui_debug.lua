@@ -244,6 +244,7 @@ t.run(function()
 	t.check(#sync.differences(mine, other) == 2, "version and items differ")
 	t.check(#sync.differences(mine, { fp = mine.fp }) == 3, "an older version sends only its unit list")
 	local h = sync._hash
+	t.check(h({}):match("^h%x+$"), "never looks like a number, which WML would turn it into")
 	t.check(h({ a = 1, b = { 2, 3 } }) == h({ b = { 2, 3 }, a = 1 }), "key order doesn't matter")
 	t.check(h({ a = 1, b = { 2, 3 } }) ~= h({ a = 1, b = { 3, 2 } }), "values do")
 

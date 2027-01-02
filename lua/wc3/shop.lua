@@ -149,8 +149,8 @@ function shop.build_upgrade_list(side_num)
 			config.fuse_count, config.blacksmith_scrap_pct, config.blacksmith_charges_first, config.blacksmith_charges_more, config.upgrade_more_prices.blacksmith),
 		  more_desc = string.format(tostring(_ "+%d smith charges per map"), config.blacksmith_charges_more),
 		  more_detail = string.format(tostring(_ "Adds %d smith charges per map to the blacksmith you have. There is still one blacksmith hex."), config.blacksmith_charges_more) },
-		{ id = "cannon", name = _ "Cannon", desc = _ "Castle hex: a unit starting there flies for a turn", icon = "scenery/wc3-cannon.png",
-		  detail = _ "Places a cannon hex next to your keep on every map. A unit that starts its turn on it flies until the turn ends: all terrain except walls costs it 1 move. Leaders are too heavy.\n\nIf it ends the turn where it can't stand, like a footman over deep water, it lands on the nearest free hex.\n\nEach further one adds another cannon." },
+		{ id = "cannon", name = _ "Cannon", desc = string.format(tostring(_ "Castle hex: a unit starting there flies for a turn, +%d moves"), config.cannon_moves), icon = "scenery/wc3-cannon.png",
+		  detail = string.format(tostring(_ "Places a cannon hex next to your keep on every map. A unit that starts its turn on it flies until the turn ends: it has %d more moves, and all terrain except walls costs it 1. Leaders are too heavy.\n\nIf it ends the turn where it can't stand, like a footman over deep water, it lands on the nearest free hex."), config.cannon_moves) },
 		{ id = "village_levy", name = _ "Village Levy", desc = _ "Recruit at any empty village you own", icon = "icons/wc3-village-levy.png",
 		  detail = _ "Right-click any empty village you own to recruit a unit there, at its normal price. As many as you can pay for, every turn, wherever your leader is. The recruit can move next turn, like any other." },
 	}

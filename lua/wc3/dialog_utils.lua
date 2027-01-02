@@ -95,7 +95,7 @@ function du.build_invest_summary(side_num)
 			{ id = "reinforcements", name = _ "Reinforcements" },
 			{ id = "barracks", name = _ "Barracks" },
 			{ id = "training_ground", name = _ "Training Grounds" },
-			{ id = "cannon", name = _ "Cannons" },
+			{ id = "cannon", name = _ "Cannon" },
 			{ id = "village_levy", name = _ "Village Levy" },
 		}
 		for _, def in ipairs(upgrade_defs) do
