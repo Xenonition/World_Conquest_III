@@ -81,16 +81,19 @@ function ui.show(name, layout, preshow, postshow, ctx)
 	return retval
 end
 
-ui.WOCOPEDIA = 20 -- return_value of the "WoCopedia" buttons (tools/gui_layouts.py)
+ui.WOCOPEDIA, ui.ARMY = 20, 21 -- return_value of the "WoCopedia" and "Your army" buttons (tools/gui_layouts.py)
 
 -- ui.show for a dialog with a "WoCopedia" button: the button closes it, shows the WoCopedia at key_fn()'s
 -- entry (nil: the front page) and opens the dialog again. preshow must restore what the player had done.
 -- (Not on top of the dialog: the WoCopedia can open the game's help, which isn't safe over a GUI2 dialog.)
-function ui.show_with_wocopedia(name, layout, preshow, ctx, side_num, key_fn)
+-- army_fn, for a dialog that also has a "Your army" button: returns the selected item and the ids of items on their
+-- way to the stash (lua/wc3/ui/army.lua).
+function ui.show_with_wocopedia(name, layout, preshow, ctx, side_num, key_fn, army_fn)
 	while true do
 		local ret = ui.show(name, layout, preshow, nil, ctx)
-		if ret ~= ui.WOCOPEDIA then return ret end
-		wc3.catalogue.show(key_fn(), nil, nil, side_num)
+		if ret == ui.WOCOPEDIA then wc3.catalogue.show(key_fn(), nil, nil, side_num)
+		elseif ret == ui.ARMY and army_fn then wc3.army.show(side_num, army_fn())
+		else return ret end
 	end
 end
 

@@ -145,7 +145,7 @@ function poi.trade_choose(offers, gold_now, side_num)
 	ctx.selected = function() return selected end
 	local res = ui.show_with_wocopedia("trading_post", ui.layout("trading_post_dialog.cfg"), preshow, ctx, side_num, function()
 		return pick and "item:" .. pick.id
-	end)
+	end, function() return pick and pick.item end)
 	if res ~= ui.OK or not pick or gold_now < pick.cost then return { buy = "" } end
 	return { buy = pick.id .. ":" .. tostring(pick.cost) }
 end

@@ -126,11 +126,17 @@ function wc2_show_invest_dialog(args)
 		local r = rows[selected]
 		return r and KEY[r.pick] and KEY[r.pick] .. r.type
 	end
+	local function army_item()
+		local r, coming = rows[selected], {}
+		for _i, p in ipairs(picked) do if p.pick == "item" then coming[#coming + 1] = p.type end end
+		return r and r.pick == "item" and wc3.items.get(r.type) or nil, coming
+	end
 	ctx.selected = function() return selected end
 
 	-- Escape can't skip it: it opens again with the picks made so far
 	repeat
-		local ret = ui.show_with_wocopedia("invest", ui.layout("invest_dialog.cfg"), preshow, ctx, side_num, wocopedia_key)
+		local ret = ui.show_with_wocopedia("invest", ui.layout("invest_dialog.cfg"), preshow, ctx, side_num, wocopedia_key,
+			army_item)
 	until ret == ui.OK and #picked == need
 
 	local res = {}

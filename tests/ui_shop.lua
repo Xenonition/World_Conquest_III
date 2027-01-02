@@ -136,8 +136,16 @@ t.run(function()
 		t.check(ctx.current == "item:" .. id, "the WoCopedia opens at the item, got " .. tostring(ctx.current))
 		return -2
 	end)
+	local army_item, army_coming
+	wc3.army = { show = function(_side, item, coming) army_item, army_coming = item, coming end }
 	t.expect("shop", function(_, ctx)
 		t.check(ctx.selected() == 3 and ctx.shown[1].sold and ctx.gold() == left, "same row, purchase and gold")
+		return 21 -- Your army
+	end)
+	t.expect("shop", function(_, ctx)
+		t.check(army_item and army_item.id == id and #army_coming == 1 and army_coming[1] == ctx.shown[1].id,
+			"Your army gets the selected item and what is bought")
+		t.check(ctx.selected() == 3 and ctx.shown[1].sold and ctx.gold() == left, "and comes back the same way")
 		ctx.tab("upgrades")
 		ctx.select(2)
 		return 20

@@ -4,6 +4,9 @@
 
 - **Village Levy** is simpler and stronger: recruit at any empty village you own, as many units as you can pay for, even next
   to an enemy. Nobody has to start the turn there any more. You buy it once, and it costs 200 gold (it was 100).
+- New **Your army** button in Invest, the Shop and the Trading Post: your stash and all your units, recall list included, with
+  the items they wear and their free slots. With an item selected, the units that can use it come first and the others say why
+  they can't.
 
 ## 0.39.1 — 2027-01-02
 

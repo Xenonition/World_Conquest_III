@@ -93,6 +93,7 @@ wc3.respec_confirm = wesnoth.dofile("./wc3/ui/respec.lua").confirm
 -- the WoCopedia: a searchable catalogue of rules, items, units, abilities, specials, trainings...
 wc3.catalogue = wesnoth.dofile("./wc3/ui/catalogue.lua")
 wc3.catalogue.register()
+wc3.army = wesnoth.dofile("./wc3/ui/army.lua")
 
 wc2_scenario = wesnoth.dofile("./campaign/scenario.lua")
 wesnoth.dofile("./campaign/autorecall.lua")

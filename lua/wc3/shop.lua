@@ -318,6 +318,10 @@ function shop.choose(side_num, all_items, discount)
 	ui.show_with_wocopedia("shop", ui.layout("shop_dialog.cfg"), preshow, ctx, side_num, function()
 		local item = shown[selected]
 		return item and KEY[item.category] and KEY[item.category] .. item.id
+	end, function()
+		local item, coming = shown[selected], {}
+		for _i, b in ipairs(bought) do if b.item.category == "wc3" then coming[#coming + 1] = b.item.id end end
+		return item and item.category == "wc3" and wc3.items.get(item.id) or nil, coming
 	end)
 	return bought
 end

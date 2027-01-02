@@ -36,6 +36,7 @@ def shop():
         row(cell(tabs)),
         row(cell(grid(row(cell(size_lock(rows, "min(440, screen_width / 3)", SHOP_H), top=True), cell(detail, top=True))))),
         row(fill(grid(row(fill(at_least(label("cart_label", wrap=90), "min(680, screen_width / 2)")),
+                          cell(button("army_btn", "Your army", 21), align="right"),
                           cell(button("woco_btn", "WoCopedia", 20), align="right"),
                           cell(button("undo_btn", "Undo last"), align="right"),
                           cell(button("ok", "Done shopping"), align="right"))))),
@@ -103,7 +104,7 @@ def blacksmith():
         body, linked_groups=("m_icon",), width=1240, height=720)
 
 
-def offers_with_detail(ok_label):
+def offers_with_detail(ok_label, *buttons):
     """The merc camp and the trading post: offers with prices on the left, the selected one on the right."""
     offers = listbox("offer_list", "offer_panel", cell(image("offer_icon", "o_icon")),
                      cell(label("offer_text"), grow=1), cell(label("offer_price"), align="right"))
@@ -111,7 +112,7 @@ def offers_with_detail(ok_label):
         row(cell(grid(row(cell(label("title", "title"), grow=1), cell(label("gold_label", "gold"), align="right"))))),
         row(cell(label("intro"))),
         row(fill(grid(row(fill(offers, grow=1), fill(detail_pane("detail"), grow=2), grow=1))), grow=1),
-        row(hbox(label("note"), button("woco_btn", "WoCopedia", 20), button("ok", ok_label), button("cancel", "Leave"), align="right")),
+        row(hbox(label("note"), *buttons, button("woco_btn", "WoCopedia", 20), button("ok", ok_label), button("cancel", "Leave"), align="right")),
     )
 
 
@@ -153,6 +154,7 @@ def invest():
         row(cell(at_least(label("intro"), "min(900, screen_width - 120)"))),
         row(cell(grid(row(cell(size_lock(offers, "min(400, screen_width / 3)", height), top=True), cell(detail, top=True))))),
         row(fill(grid(row(fill(at_least(label("summary", wrap=100), "min(700, screen_width / 2)")),
+                          cell(button("army_btn", "Your army", 21), align="right"),
                           cell(button("woco_btn", "WoCopedia", 20), align="right"),
                           cell(button("status_btn", "Team bonuses"), align="right"), cell(button("ok", "Done"), align="right"))))),
     )
@@ -165,7 +167,24 @@ def invest():
 def trading_post():
     return "trading_post_dialog.cfg", dialog(
         "Trading post (lua/wc3/poi.lua): three items for sale, the selected one's card on the right.",
-        offers_with_detail("Buy"), linked_groups=("o_icon",), width=1200, height=720)
+        offers_with_detail("Buy", button("army_btn", "Your army", 21)), linked_groups=("o_icon",), width=1200, height=720)
+
+
+def army():
+    units = listbox("army_list", "army_panel", cell(image("army_icon", "a_icon")), cell(label("army_text", wrap=38), grow=1),
+                    cell(label("army_note", wrap=24), align="right"))
+    height = "min(520, screen_height - 230)"
+    detail = grid(row(cell(at_least(label("detail_name", wrap=50), "min(400, screen_width / 3)"))),
+                  row(cell(size_lock(scroll("detail"), "min(500, screen_width - 680)", height + " - 40"))))
+    body = grid(
+        title_row(),
+        row(cell(at_least(label("hint", wrap=130), "min(900, screen_width - 120)"))),
+        row(cell(grid(row(cell(size_lock(units, "min(580, screen_width / 2)", height), top=True), cell(detail, top=True))))),
+        row(cell(button("ok", "Back"), align="right")),
+    )
+    return "army_dialog.cfg", dialog(
+        "Your army (lua/wc3/ui/army.lua): the stash and every unit with its items on the left, the selected one "
+        "explained on the right. To look only.", body, linked_groups=("a_icon",), width=1200, height=720)
 
 
 def item_popup():
@@ -330,7 +349,7 @@ def run():
         width=1240, height=800)
 
 
-LAYOUTS = [run, shop, unit_items, unit_finder, blacksmith, merc, trading_post, gacha, invest, item_popup, confirm, debug_panel, catalogue]
+LAYOUTS = [run, shop, unit_items, unit_finder, blacksmith, merc, trading_post, gacha, invest, army, item_popup, confirm, debug_panel, catalogue]
 
 if __name__ == "__main__":
     root = os.path.join(os.path.dirname(__file__), "..", "gui")

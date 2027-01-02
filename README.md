@@ -46,6 +46,7 @@ and buffs, and a final boss. 1–4 players, five random maps.
 - **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
   special, training, shrine buff and legacy, with clickable related entries; max-level units
   list their AMLA options. The windows where you choose or buy something have a button for it too.
+- **Your army:** while you choose items, a button shows your stash, what every unit wears and who can use the item you look at.
 - **The Wildcard:** a faction whose recruits and leader are rolled at campaign start: one slot
   per role (healer, flier, cavalry, mage, specialist, archer, tank, fighter), most a swapping
   pair, three a single unit.

@@ -831,6 +831,11 @@ So far:
     with picks, purchases, roll, gold, tab, row and ticks kept. Not on top of the window, because "Open in Wesnoth help"
     isn't safe over a GUI2 dialog. It is shown for the player who is choosing (`side_num`), which in hotseat
     may not be the viewing side.
+  - **Your army** (`lua/wc3/ui/army.lua`, 0.40): the same function opens it from a second button in Invest, the Shop and the
+    Trading Post: the stash and every unit, recall list included, with worn items and free slots. With an item selected, units are
+    ranked by `items.unusable_reason` (the Items window's check): free slot, full slots, can't use it. Items bought or picked
+    but not given yet are listed as on their way. To look only: nothing chosen reaches the stash until the window closes, and
+    equipping would need synced code.
   - **Lists:** 100 entries a page; items can be filtered by kind. An entry's links ("Read more")
     show their category and a count, at most 100 at once, and from 7 links on a menu narrows them
     to units, items, abilities or weapon specials.

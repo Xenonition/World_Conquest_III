@@ -35,6 +35,7 @@ mklink /J "<scratch>\data\add-ons\World_Conquest_III" "<worktree>"
 | `wc3_ui_invest` | Invest: entries listed, two picks of different kinds in one window, both given; the WoCopedia button opens the selected offer and keeps the picks |
 | `wc3_ui_item_popup` | Pick up / leave, Don't ask again, the reminder popup |
 | `wc3_ui_merc` | Mercenary camp: three offers, affordability, the selected unit's abilities and specials explained, hire, leave; trading post: the same with item cards; the WoCopedia button and back in both |
+| `wc3_ui_army` | Your army: units on the map and recall list, who can use an item and in what order, the stash with what is on its way, opening it from the trading post and back |
 | `wc3_ui_respec` | Alter advancement's question: Change it / Keep it reach WML |
 | `wc3_ui_shop` | Shop: tabs, WC3 items (points hidden), buying an item and an upgrade, one that is bought once; the WoCopedia button and back: tab, row, purchases and gold kept |
 | `wc3_ai_guard` | AI leader guard: equal-HP candidates don't error and ties go by id |

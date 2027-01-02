@@ -136,6 +136,24 @@ function previews.shop_upgrades() shop("upgrades") end
 function previews.shop_cannon() shop("cannon") end
 function previews.shop_levy() shop("levy") end
 
+-- "Your army", with a sword looked at and one on its way
+local function army(item, drive)
+	wesnoth.dofile(ROOT .. "wc3/item_effects.lua")
+	local worn = { ["Elvish Captain"] = { "deathwhirl", "adamant_armor" }, ["White Mage"] = { "lucky_farmers_amulet" }, Troll = { "leather_armour" } }
+	for i, type in ipairs { "Elvish Captain", "White Mage", "Troll", "Spearman", "Mage", "Elvish Shaman", "Peasant", "Merman Fighter", "Swordsman" } do
+		local u = wesnoth.units.create { type = type, side = 1, id = "army" .. i, generate_name = true }
+		for _, id in ipairs(worn[type] or {}) do wc3.items.equip(u, id) end
+		if i > 6 then u:to_recall() else u:to_map(3 + i, 5) end
+	end
+	for _, id in ipairs { "leather_armour", "healing_potion", "potion_of_authority" } do wc3.items.give(1, id) end
+	with_ctx(function()
+		wesnoth.dofile(ROOT .. "wc3/ui/army.lua").show(1, item and wc3.items.get(item), { "axe_of_perun" })
+	end, drive or function() end)
+end
+function previews.army() army() end
+function previews.army_item() army("axe_of_perun") end
+function previews.army_unit() army("axe_of_perun", function(ctx) ctx.select(#ctx.rows - 1) end) end
+
 function previews.village_levy()
 	local side = wesnoth.sides[1]
 	side.recruit, side.gold = { "Merman Fighter", "Spearman", "Mage", "Horseman", "Heavy Infantryman" }, 21

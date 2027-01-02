@@ -55,7 +55,14 @@ t.run(function()
 			return 20
 		end)
 	end
-	t.expect("invest", function() return -1 end)
+	local army_item, army_coming
+	wc3.army = { show = function(_side, item, coming) army_item, army_coming = item, coming end }
+	t.expect("invest", function(_, ctx) ctx.select(2) return 21 end) -- Your army
+	t.expect("invest", function(_, ctx)
+		t.check(army_item and army_item.id == "adamant_armor" and table.concat(army_coming, ",") == "adamant_armor", "Your army gets the item and the pick")
+		t.check(ctx.selected() == 2 and kinds(ctx.picked) == "item:adamant_armor,hero:Spearman", "and the picks are kept")
+		return -1
+	end)
 	show { gold_available = true, items_available = { "adamant_armor" }, heroes_available = { "Spearman" }, picks = 2 }
 	t.check(table.concat(looked, ",") == "nil/1,item:adamant_armor/1,unit:Spearman/1", "the WoCopedia opens at the selected offer: " .. table.concat(looked, ","))
 
