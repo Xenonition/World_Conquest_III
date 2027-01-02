@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.39.0 — 2027-01-02
 
 Three things that make merfolk, nagas and slow units more useful. All are first versions: tell us how they play.
 
