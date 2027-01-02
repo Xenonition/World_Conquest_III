@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.38.0 — 2027-01-02
 
 - Invest, Build a Hero and the Shop have a **WoCopedia** button. It opens at the item, hero, training or bonus you have
   selected; close it and you are back where you were, with your picks, purchases and rolled hero kept.
