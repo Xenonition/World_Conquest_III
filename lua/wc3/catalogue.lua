@@ -714,6 +714,14 @@ function catalogue.mechanics_pages(src)
 			tostring(_ "<b>Set bonus</b>: extra effects while it also wears the named item."),
 			tostring(_ "<b>% bonuses</b> on one attack multiply, in equip order."),
 		}, "\n\n") },
+		{ title = _ "Fords", text = table.concat({
+			tostring(_ "Patches of very shallow water on land: ponds beside villages, inlets from the sea and pools on the way to the enemy. Every map has different ones."),
+			tostring(_ "<b>Land units</b>: a ford is the same as grass. It doesn't slow them down or make them easier to hit."),
+			tostring(_ "<b>Merfolk and nagas</b>: a ford is shallow water, so it costs 1 move and gives them 60% defense, against 30% on grass."),
+		}, "\n\n") },
+		{ title = _ "Cannon and Conscription", text = string.format(tostring(
+			_ "Two upgrades from the shop.\n\n<b>Cannon</b>: a castle hex on every map. A unit that starts its turn there (not a leader) flies until the turn ends: all terrain except walls costs it 1 move. If it ends the turn where it can't stand, it lands on the nearest free hex.\n\n<b>Conscription</b>: recruit at a village. One of your units must start its turn on a village you own, then move off; right-click the village to recruit there at the normal price. Once per turn for each purchase, and not with an enemy within %d hexes."),
+			config.conscription_enemy_distance or 3) },
 		{ title = _ "Blacksmith", text = string.format(tostring(
 			_ "Bought in the shop. A blacksmith hex sits next to your keep on every map: right-click it to work on items in your stash. You have %d smith charges per map, and %d more for each further Blacksmith you buy. Everything below uses one.\n\n<b>Melt</b>: an item becomes a random lower-quality one. The lowest-quality items can't be melted.\n\n<b>Fuse</b>: %d items become one random item, usually better than any of them if they are about equally good. A strong item with weak ones gives less.\n\n<b>Scrap</b>: any item for %d%% of its shop price.\n\nPotions and books can only be scrapped."),
 			config.blacksmith_charges_first or 4, config.blacksmith_charges_more or 3, config.fuse_count or 3, config.blacksmith_scrap_pct or 25) },

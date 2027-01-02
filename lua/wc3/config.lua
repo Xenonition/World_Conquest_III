@@ -113,6 +113,8 @@ config.upgrade_prices = {
 	barracks = 120,
 	training_ground = 90,
 	blacksmith = 100,
+	cannon = 80,
+	conscription = 100,
 }
 -- Upgrades whose second and later purchases do something else than the first: those start from this price
 config.upgrade_more_prices = { blacksmith = 50 }
@@ -130,6 +132,20 @@ config.fuse_choices = 20
 -- Scrapping a stash item there pays this % of its shop price
 config.blacksmith_scrap_pct = 25
 config.upgrade_price_escalation = 1.6
+-- Conscription (conscription.lua): no recruiting at a village with an enemy this close
+config.conscription_enemy_distance = 3
+-- Fords in generated maps (lua/map/postgeneration_utils/fords.lua). Chances in %, lengths and distances in hexes.
+config.fords = {
+	castle_distance = 3,       -- no ford closer than this to any castle hex
+	pond_chance = 30,          -- per village: a pond of 1 or 2 hexes beside it
+	inlet_chance = 50,         -- per try: an inlet from the sea
+	inlet_tries_min = 2,
+	inlet_hexes_per_try = 600, -- bigger maps get one try per this many hexes
+	inlet_length = { 3, 5 },
+	pool_hexes_each = 130,     -- one pool of 2 or 3 hexes per this many hexes of map, give or take half
+	pools_max = 15,
+	pool_way_distance = 3,     -- how far pools may be from the ways between players and enemies
+}
 -- Quartermaster: each purchase cuts the side's recall cost (WC2: unit cost + 3, max 20) by this much
 config.quartermaster_recall_discount = 3
 config.quartermaster_min_recall = 5

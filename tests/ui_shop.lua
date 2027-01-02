@@ -40,7 +40,7 @@ t.run(function()
 		ctx.buy()
 		t.check(ctx.shown[1].sold, "bought item shows as sold")
 		ctx.tab("upgrades")
-		t.check(#ctx.shown == 8 and ctx.shown[1].category == "upgrade", "Upgrades tab lists 8 upgrades, got " .. #ctx.shown)
+		t.check(#ctx.shown == 10 and ctx.shown[1].category == "upgrade", "Upgrades tab lists 10 upgrades, got " .. #ctx.shown)
 		ctx.select(1)
 		ctx.buy()
 		-- Undo forgets the last purchase and gives the gold back

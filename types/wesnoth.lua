@@ -8,7 +8,7 @@
 
 ---@class wesnoth
 ---@field current wesnoth.current
----@field sides wesnoth.side[]
+---@field sides wesnoth.side[]|wesnoth.sides
 ---@field unit_types table<string, wesnoth.unit_type>
 ---@field races table<string, wesnoth.race>
 ---@field scenario wesnoth.scenario_info
@@ -149,6 +149,7 @@ function _units.chance_to_be_hit(u, terrain) end
 ---@field id string
 ---@field cost integer
 ---@field status table<string, boolean>
+---@field extra_recruit string[] what this leader can recruit besides its side
 ---@field advances_to string[]
 ---@field attacks wesnoth.attack_type[]
 local _unit = {}
@@ -242,6 +243,9 @@ function _map.find(filter) end
 ---@return integer
 function _map.distance_between(loc1, loc2, x2, y2) end
 
+---@return integer? side nil (or 0) when nobody owns it
+function _map.get_owner(x, y) end
+
 ---@param loc wesnoth.location|integer[]
 ---@param side integer
 ---@param fire_event boolean?
@@ -320,7 +324,7 @@ function _events.add(cfg) end
 ---@param x integer?
 ---@param y integer?
 ---@return boolean
-function _events.fire(name, x, y) end
+function _events.fire(name, x, y, x2, y2) end
 
 -----------------------------------------------------------
 -- Sync

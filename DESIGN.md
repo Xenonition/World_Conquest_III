@@ -179,6 +179,16 @@ that had walked out alone. Four fixes:
   roll picked it. A save made mid-map before this change can still hold that tactic in its slot; it runs
   out normally at the next reassessment.
 
+### Fords
+
+Merfolk and nagas were a poor pick: on 18 maps from saves a Merman needed 7.1 turns to an enemy keep (Spearman 5.6), and most
+water lies at the map edge. `lua/map/postgeneration_utils/fords.lua` runs after every map type's script and turns some plain
+ground into ford (`Wwf`: grass or shallow water, whichever is better for the unit, so land units lose and gain nothing).
+Three kinds, all by chance (`config.fords`): ponds beside villages (30% each), inlets from the sea (3-5 hexes), pools of 2-3
+hexes near the ways between player and enemy keeps (15 at most). At least 3 hexes from any castle, and no two fords touch, so players
+can't hold a line of them against the AI. Hexes named in the scenario's events (bonus points) stay as they are. They give
+places to fight, not speed (about 6.9 turns); the Cannon is for that. Only new maps have them.
+
 ### Points of interest (POIs)
 
 3 POIs per map, +1 every two scenarios, placed during map generation. (Until 0.18.0, 4
@@ -346,6 +356,9 @@ the stash. Also 3 trainings (`shop_training_slots`; 40 + 8/scenario) and 6 heroe
 | Barracks | 120 | Castle hex that spawns a free recruit every 4 turns |
 | Training Ground | 90 | Castle hex; non-leaders ending a turn there gain 4 XP |
 | Blacksmith | 100, then 50 (`upgrade_more_prices`, ×1.6 from there) | First: a castle hex next to the keep each map; right-click it to melt, fuse or scrap stash items (below), 4 smith charges per map. Each further one: +3 charges, no second hex |
+
+| Cannon | 80 | Castle hex (`lua/wc3/cannon.lua`). A non-leader that starts its turn there gets an object with `duration="turn end"`: all terrain but walls costs 1 move. The engine takes it off before "side turn end", where a unit that can't stand on its hex moves to the nearest free one it can, without damage |
+| Conscription | 100 | Recruit at a village (`lua/wc3/conscription.lua`). A unit that starts its turn on an owned village makes it ready (`wc3_conscript_ready`); once it stepped off, right-click the village: recruit list, normal price, one a turn per purchase, no enemy within `config.conscription_enemy_distance` (3). The engine recruits only onto castle linked to a leader's keep, so the unit is created and a "recruit" event fired: training, pairs, Doctrines and invest work as usual. Enemy distance counts hidden units too |
 
 Upgrades are always shown (not randomized) so players can plan multi-map strategies.
 Fortification locations are mirrored into side variables so they survive save/load.

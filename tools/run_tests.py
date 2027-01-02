@@ -14,7 +14,7 @@ import re
 import subprocess
 import sys
 
-TESTS = ["wc3_objectives", "wc3_run_start", "wc3_items_slice", "wc3_gui_smoke", "wc3_ui_unit_items", "wc3_ui_shop", "wc3_ui_gacha", "wc3_ui_unit_finder", "wc3_ui_blacksmith", "wc3_ui_merc", "wc3_ui_invest", "wc3_ui_item_popup", "wc3_ui_respec", "wc3_ui_catalogue", "wc3_ui_debug", "wc3_items_catalog", "wc3_item_drops", "wc3_artifact_items", "wc3_wildcard", "wc3_knockback", "wc3_boss_landing", "wc3_free_units"]
+TESTS = ["wc3_objectives", "wc3_run_start", "wc3_items_slice", "wc3_gui_smoke", "wc3_ui_unit_items", "wc3_ui_shop", "wc3_ui_gacha", "wc3_ui_unit_finder", "wc3_ui_blacksmith", "wc3_ui_merc", "wc3_ui_invest", "wc3_ui_item_popup", "wc3_ui_respec", "wc3_ui_catalogue", "wc3_ui_debug", "wc3_items_catalog", "wc3_item_drops", "wc3_artifact_items", "wc3_wildcard", "wc3_knockback", "wc3_boss_landing", "wc3_free_units", "wc3_fords", "wc3_naval_upgrades", "wc3_cannon_turn"]
 # real AI turns: only after changing how the AI behaves, or what it reads (values, sides)
 AI_TESTS = ["wc3_ai_guard", "wc3_leader_keep", "wc3_boss_ai", "wc3_target_value"]
 DEFAULT_EXE = r"D:\SteamLibrary\steamapps\common\wesnoth\wesnoth.exe"

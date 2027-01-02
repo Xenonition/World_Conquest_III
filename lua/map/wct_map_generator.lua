@@ -56,6 +56,9 @@ local function run_postgeneration(map_data, id, scenario_content, nplayers, nhum
 	fun()
 	print_time("postegen end")
 	wct_fix_impassible_item_spawn()
+	-- WC3: ponds, inlets and pools for merfolk and nagas
+	wesnoth.dofile("./postgeneration_utils/fords.lua").place(_G.map, _G.scenario_data,
+		wesnoth.dofile("~add-ons/World_Conquest_III/lua/wc3/config.lua").fords)
 	local map = _G.map.data
 	_G.map = nil
 	_G.prestart_event = nil

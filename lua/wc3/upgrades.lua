@@ -27,10 +27,11 @@ end
 
 local function persist_side(side_num)
 	local vars = wesnoth.sides[side_num].variables
-	local forts = fortifications[side_num] or { barracks = {}, training = {}, blacksmith = {} }
+	local forts = fortifications[side_num] or { barracks = {}, training = {}, blacksmith = {}, cannon = {} }
 	vars["wc3_forts_barracks"] = encode_locs(forts.barracks)
 	vars["wc3_forts_training"] = encode_locs(forts.training)
 	vars["wc3_forts_blacksmith"] = encode_locs(forts.blacksmith or {})
+	vars["wc3_forts_cannon"] = encode_locs(forts.cannon or {})
 	vars["wc3_pending_reinf"] = (upgrades.pending_reinforcements or {})[side_num] or 0
 end
 
@@ -45,6 +46,7 @@ on_event("preload", function()
 				barracks = decode_locs(vars["wc3_forts_barracks"]),
 				training = decode_locs(vars["wc3_forts_training"]),
 				blacksmith = decode_locs(vars["wc3_forts_blacksmith"]),
+				cannon = decode_locs(vars["wc3_forts_cannon"]),
 			}
 			local reinf = vars["wc3_pending_reinf"] or 0
 			if reinf > 0 then
@@ -75,6 +77,11 @@ function upgrades.smith_charges(side_num)
 	local count = upgrades.get_count(side_num, "blacksmith")
 	if count <= 0 then return 0 end
 	return upgrades.config.blacksmith_charges_first + upgrades.config.blacksmith_charges_more * (count - 1)
+end
+
+-- The side's special hexes of one kind this map: { { x =, y = }, ... }
+function upgrades.forts_of(side_num, kind)
+	return (fortifications[side_num] or {})[kind] or {}
 end
 
 -- The side's blacksmith hex this map, or nil
@@ -118,7 +125,7 @@ function upgrades.apply_for_side(side_num)
 end
 
 function upgrades.apply_castle_hexes(side_num)
-	fortifications[side_num] = { barracks = {}, training = {}, blacksmith = {} }
+	fortifications[side_num] = { barracks = {}, training = {}, blacksmith = {}, cannon = {} }
 	wesnoth.sides[side_num].variables.wc3_melts_left = upgrades.smith_charges(side_num)
 
 	local castle_count = upgrades.get_count(side_num, "castle_hex")
@@ -126,8 +133,9 @@ function upgrades.apply_castle_hexes(side_num)
 	local barracks_count = upgrades.get_count(side_num, "barracks")
 	local training_count = upgrades.get_count(side_num, "training_ground")
 	local smith_count = math.min(upgrades.get_count(side_num, "blacksmith"), 1)
+	local cannon_count = upgrades.get_count(side_num, "cannon")
 
-	if castle_count + supply_count + barracks_count + training_count + smith_count == 0 then
+	if castle_count + supply_count + barracks_count + training_count + smith_count + cannon_count == 0 then
 		return
 	end
 
@@ -149,7 +157,8 @@ function upgrades.apply_castle_hexes(side_num)
 		local adj_list = { wesnoth.map.get_adjacent_hexes(hex) }
 		for _, adj in ipairs(adj_list) do
 			local terrain = wesnoth.current.map[adj]
-			if terrain and not tostring(terrain):match("[CK]") then
+			-- (the border around the map has terrain too)
+			if terrain and wesnoth.current.map:on_board(adj) and not tostring(terrain):match("[CK]") then
 				local coord_key = adj.x .. "," .. adj.y
 				if not seen[coord_key] then
 					seen[coord_key] = true
@@ -216,6 +225,20 @@ function upgrades.apply_castle_hexes(side_num)
 			z_order = -5,
 		}
 		wesnoth.wml_actions.label { x = loc.x, y = loc.y, text = _ "Blacksmith" }
+	end
+
+	for i = 1, cannon_count do
+		if placed >= #expansion_candidates then break end
+		placed = placed + 1
+		local loc = expansion_candidates[placed]
+		wesnoth.current.map[loc] = "Ch"
+		table.insert(fortifications[side_num].cannon, { x = loc.x, y = loc.y })
+		wesnoth.wml_actions.item {
+			x = loc.x, y = loc.y,
+			image = "scenery/wc3-cannon.png",
+			z_order = -5,
+		}
+		wesnoth.wml_actions.label { x = loc.x, y = loc.y, text = _ "Cannon" }
 	end
 
 	for i = 1, castle_count do

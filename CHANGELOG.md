@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+Three things that make merfolk, nagas and slow units more useful. All are first versions: tell us how they play.
+
+- **Fords** in new maps: ponds beside some villages, short inlets from the sea and small pools on the way to the enemy,
+  different every time. Land units treat a ford as grass. Merfolk and nagas get 60% defense there.
+- New shop upgrade **Cannon** (80 gold): a castle hex on every map. A unit that starts its turn on it flies for that turn.
+  Not for leaders.
+- New shop upgrade **Conscription** (100 gold): recruit at a village. Start a turn with a unit on a village you own, move it
+  off and right-click the village. Once a turn per purchase, and not with an enemy within 3 hexes.
+- The WoCopedia's Game mechanics explain all three.
+- Shop castle hexes are no longer placed outside the map when a castle is at its edge.
+
 ## 0.38.0 — 2027-01-02
 
 - Invest, Build a Hero and the Shop have a **WoCopedia** button. It opens at the item, hero, training or bonus you have
