@@ -62,13 +62,14 @@ poi.types = {
 	},
 }
 
--- The mercenary camp dialog (local). offers: { type_id, utype, cost }. Returns the flat
+-- The mercenary camp dialog (local). offers: { type_id, utype, cost }; side_num: the visitor. Returns the flat
 -- result { hire = "type:cost" } or { hire = "" } when the player leaves.
-function poi.merc_choose(offers, gold_now)
+function poi.merc_choose(offers, gold_now, side_num)
 	local ui = wesnoth.dofile("./ui/common.lua")
 	local explain = wesnoth.dofile("./ui/explain.lua")
 	local du = wc3.dialog_utils
 	local hire_target
+	local selected = 1 -- kept when the window opens again
 	local ctx = { offers = offers }
 	local function preshow(dialog)
 		dialog.title.label = _ "Mercenary Camp"
@@ -86,18 +87,22 @@ function poi.merc_choose(offers, gold_now)
 			row.offer_price.label = gold_now >= o.cost and ui.color(ui.GOLD, price) or du.gray(price)
 		end)
 		local function update()
-			hire_target = offers[list.selected_index or 0]
+			selected = list.selected_index or 1
+			hire_target = offers[selected]
 			ctx.detail = hire_target and explain.unit_type(hire_target.type_id) or ""
 			dialog.detail.label = ctx.detail
 			dialog.ok.enabled = hire_target ~= nil and gold_now >= hire_target.cost
 			ctx.can_hire = hire_target ~= nil and gold_now >= hire_target.cost
 		end
 		list.on_modified = update
-		if #offers > 0 then list.selected_index = 1 end
+		if #offers > 0 then list.selected_index = selected end
 		update()
 		ctx.select = function(i) list.selected_index = i; update() end
 	end
-	local d_res = ui.show("merc", ui.layout("merc_dialog.cfg"), preshow, nil, ctx)
+	ctx.selected = function() return selected end
+	local d_res = ui.show_with_wocopedia("merc", ui.layout("merc_dialog.cfg"), preshow, ctx, side_num, function()
+		return hire_target and "unit:" .. hire_target.type_id
+	end)
 	if d_res ~= ui.OK or not hire_target or gold_now < hire_target.cost then
 		return { hire = "" }
 	end
@@ -106,10 +111,11 @@ end
 
 -- The trading post dialog (local). offers: { id, item, cost }. Returns { buy = "id:cost" } or
 -- { buy = "" } when the player leaves.
-function poi.trade_choose(offers, gold_now)
+function poi.trade_choose(offers, gold_now, side_num)
 	local ui = wesnoth.dofile("./ui/common.lua")
 	local du = wc3.dialog_utils
 	local pick
+	local selected = 1 -- kept when the window opens again
 	local ctx = { offers = offers }
 	local function preshow(dialog)
 		dialog.title.label = _ "Trading Post"
@@ -124,18 +130,22 @@ function poi.trade_choose(offers, gold_now)
 			row.offer_price.label = gold_now >= o.cost and ui.color(ui.GOLD, price) or du.gray(price)
 		end)
 		local function update()
-			pick = offers[list.selected_index or 0]
+			selected = list.selected_index or 1
+			pick = offers[selected]
 			ctx.detail = pick and wc3.items.card(pick.item) or ""
 			dialog.detail.label = ctx.detail
 			dialog.ok.enabled = pick ~= nil and gold_now >= pick.cost
 			ctx.can_buy = pick ~= nil and gold_now >= pick.cost
 		end
 		list.on_modified = update
-		if #offers > 0 then list.selected_index = 1 end
+		if #offers > 0 then list.selected_index = selected end
 		update()
 		ctx.select = function(i) list.selected_index = i; update() end
 	end
-	local res = ui.show("trading_post", ui.layout("trading_post_dialog.cfg"), preshow, nil, ctx)
+	ctx.selected = function() return selected end
+	local res = ui.show_with_wocopedia("trading_post", ui.layout("trading_post_dialog.cfg"), preshow, ctx, side_num, function()
+		return pick and "item:" .. pick.id
+	end)
 	if res ~= ui.OK or not pick or gold_now < pick.cost then return { buy = "" } end
 	return { buy = pick.id .. ":" .. tostring(pick.cost) }
 end
@@ -578,7 +588,7 @@ function poi.activate(unit, poi_type)
 		if #offers == 0 then return false end
 
 		local res = wesnoth.sync.evaluate_single(_ "Mercenary Camp", function()
-			return poi.merc_choose(offers, side.gold)
+			return poi.merc_choose(offers, side.gold, unit.side)
 		end, function() return { hire = "" } end, unit.side)
 
 		local hire_str = res.hire or ""
@@ -635,7 +645,7 @@ function poi.activate(unit, poi_type)
 		end
 		if #offers == 0 then return false end
 		local res = wesnoth.sync.evaluate_single(_ "Trading Post", function()
-			return poi.trade_choose(offers, side.gold)
+			return poi.trade_choose(offers, side.gold, unit.side)
 		end, function() return { buy = "" } end, unit.side)
 		local id, cost_str = tostring(res.buy or ""):match("^(.-):(.+)$")
 		local cost = tonumber(cost_str)

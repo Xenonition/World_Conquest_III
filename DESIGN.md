@@ -825,10 +825,10 @@ So far:
     e.g. `BoMS`) is left out, as is LotI's `backup_amla` workaround. Types without LotI's
     `LotI_era_has_predefined AMLAs` dummy also list the generic armour/dodge/movement AMLAs
     LotI adds at runtime (`loti/_main.cfg`, `catalogue.GENERIC_AMLAS`: keep in step).
-  - **From other windows:** Invest, Build a Hero and the Shop have a "WoCopedia" button
-    (`ui.show_with_wocopedia`, `lua/wc3/ui/common.lua`): it closes the window, shows the WoCopedia at the
-    selected item, hero, training or bonus (shop upgrades and supplies: the front page), then opens the window again
-    with picks, purchases, roll, gold, tab and row kept. Not on top of the window, because "Open in Wesnoth help"
+  - **From other windows:** Invest, Build a Hero, the Shop, Prepare your run, the Mercenary Camp and the Trading Post have a
+    "WoCopedia" button (`ui.show_with_wocopedia`, `lua/wc3/ui/common.lua`): it closes the window, shows the WoCopedia at the
+    selected item, unit, training, bonus or Doctrine (shop upgrades and supplies: the front page), then opens the window again
+    with picks, purchases, roll, gold, tab, row and ticks kept. Not on top of the window, because "Open in Wesnoth help"
     isn't safe over a GUI2 dialog. It is shown for the player who is choosing (`side_num`), which in hotseat
     may not be the viewing side.
   - **Lists:** 100 entries a page; items can be filtered by kind. An entry's links ("Read more")

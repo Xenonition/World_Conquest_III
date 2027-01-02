@@ -45,7 +45,7 @@ and buffs, and a final boss. 1–4 players, five random maps.
   turn, and recruiting at villages you hold.
 - **WoCopedia** (right-click): a searchable catalogue of every item, unit, ability, weapon
   special, training, shrine buff and legacy, with clickable related entries; max-level units
-  list their AMLA options. Invest, Build a Hero and the Shop have a button for it too.
+  list their AMLA options. The windows where you choose or buy something have a button for it too.
 - **The Wildcard:** a faction whose recruits and leader are rolled at campaign start: one slot
   per role (healer, flier, cavalry, mage, specialist, archer, tank, fighter), most a swapping
   pair, three a single unit.

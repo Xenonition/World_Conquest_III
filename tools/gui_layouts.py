@@ -111,7 +111,7 @@ def offers_with_detail(ok_label):
         row(cell(grid(row(cell(label("title", "title"), grow=1), cell(label("gold_label", "gold"), align="right"))))),
         row(cell(label("intro"))),
         row(fill(grid(row(fill(offers, grow=1), fill(detail_pane("detail"), grow=2), grow=1))), grow=1),
-        row(hbox(label("note"), button("ok", ok_label), button("cancel", "Leave"), align="right")),
+        row(hbox(label("note"), button("woco_btn", "WoCopedia", 20), button("ok", ok_label), button("cancel", "Leave"), align="right")),
     )
 
 
@@ -321,6 +321,7 @@ def run():
         row(cell(at_least(label("hint", wrap=130), "min(1000, screen_width - 120)"))),
         row(cell(grid(row(cell(size_lock(rows, "min(420, screen_width / 3)", height), top=True), cell(detail, top=True))))),
         row(fill(grid(row(fill(at_least(label("summary", wrap=100), "min(800, screen_width / 2)")),
+                          cell(button("woco_btn", "WoCopedia", 20), align="right"),
                           cell(button("ok", "Start the run"), align="right"))))),
     )
     return "run_dialog.cfg", dialog(

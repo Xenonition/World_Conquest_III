@@ -215,6 +215,24 @@ t.run(function()
 		t.check(ctx.detail:find("Elvish Fighter"), "says what it comes back as: " .. ctx.detail)
 		t.check(#ctx.bonuses == 3 and ctx.bonuses[1].on, "its bonuses can be ticked")
 		ctx.bonuses[2].set(false)
+		return 20 -- WoCopedia
+	end)
+	local looked = {}
+	wc3.catalogue = { show = function(key, _d, _c, side) looked[#looked + 1] = tostring(key) .. "/" .. math.tointeger(side) end }
+	t.expect("run", function(_, ctx)
+		local row, tab = ctx.selected()
+		t.check(tab == 3 and row == 1, "the WoCopedia comes back to the same tab and row, got " .. tab .. " " .. row)
+		t.check(ctx.tabs[3].chosen(ctx.tabs[3].rows[1]) and ctx.bonuses[1].on and not ctx.bonuses[2].on, "with the picks and ticks")
+		ctx.tab(2)
+		return 20
+	end)
+	t.expect("run", function(_, ctx)
+		ctx.tab(1) ctx.select(2)
+		return 20
+	end)
+	t.expect("run", function(_, ctx)
+		local row, tab = ctx.selected()
+		t.check(tab == 1 and row == 2, "the second row too, got " .. tab .. " " .. row)
 		return -1
 	end)
 	local choose = wc3.run_window.choose
@@ -224,6 +242,8 @@ t.run(function()
 		return ok and res or {}
 	end
 	R.open(true)
+	t.check(#looked == 3 and looked[1] == "unit:Elvish Fighter/1" and looked[2]:find("^item:")
+		and looked[3] == "doctrine:" .. split(offered)[2] .. "/1", "the WoCopedia opens at the selected row: " .. table.concat(looked, ", "))
 	t.check(vars.wc3_doctrine == split(offered)[2], "the doctrine is the side's: " .. tostring(vars.wc3_doctrine))
 	t.check(#split(vars.wc3_tenets) == 1, "one tenet: " .. tostring(vars.wc3_tenets))
 	t.check(#wc3.items.stash(1) == stash + 1, "the heirloom is in the stash")

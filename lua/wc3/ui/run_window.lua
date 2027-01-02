@@ -2,8 +2,8 @@
 -- shows the window to one player and returns their picks (lua/wc3/run_start.lua applies them on every machine).
 --
 -- To add a mechanic: another entry in `tabs` below. rows: { id, name, sub, icon, icon_name }; detail(row): the
--- text on the right; toggle(row) picks it or puts it back; chosen(row); summary(): its line at the bottom;
--- hint: the line under the tabs; empty: what to say without rows. bonuses(row) (optional): a tick list below
+-- text on the right; key(row): its WoCopedia entry; toggle(row) picks it or puts it back; chosen(row);
+-- summary(): its line at the bottom; hint: the line under the tabs; empty: what to say without rows. bonuses(row) (optional): a tick list below
 -- the text, { name, on, set(on) -> what it is now }.
 
 local _ = wesnoth.textdomain 'wesnoth-wc'
@@ -50,6 +50,7 @@ local function doctrine_tab(offer)
 		picked[#picked + 1] = row.id
 	end
 	function tab.detail(row) return D.text(D.get(row.id), ui) end
+	function tab.key(row) return "doctrine:" .. row.id end
 	function tab.summary()
 		local names = {}
 		for _i, big in ipairs { true, false } do
@@ -87,6 +88,7 @@ local function heirloom_tab(ids)
 		hint = _ "Bring one item from your last run. It goes to your stash.",
 		empty = _ "Nothing here yet. Win a map, and the items you have then are offered in your next campaign." }
 	function tab.detail(row) return wc3.items.card(wc3.items.get(row.id), nil, true) end
+	function tab.key(row) return "item:" .. row.id end
 	function tab.result(res) res.item = tab.picked() and tab.picked().id or nil end
 	return tab
 end
@@ -132,6 +134,7 @@ local function veteran_tab(units, side_num)
 		end
 		return row.text
 	end
+	function tab.key(row) return "unit:" .. row.rec.type end -- the type it comes back as
 	function tab.bonuses(row)
 		local list = {}
 		for i, n in ipairs(row.buffs) do
@@ -158,7 +161,7 @@ function window.choose(args)
 	if args.items then tabs[#tabs + 1] = heirloom_tab(args.items) end
 	if args.units then tabs[#tabs + 1] = veteran_tab(args.units, args.side) end
 
-	local current = 1
+	local current, selected = 1, 1 -- kept, like the picks, when the window opens again
 	local ctx = { tabs = tabs }
 	local function preshow(dialog)
 		local list = dialog.pick_list
@@ -166,7 +169,8 @@ function window.choose(args)
 
 		local function show_detail()
 			local tab = tabs[current]
-			local row = tab.rows[list.selected_index or 0]
+			selected = list.selected_index or 1
+			local row = tab.rows[selected]
 			dialog.choose_btn.visible = row and "visible" or "hidden"
 			local bonuses, header = {}, nil
 			if row and tab.bonuses then bonuses, header = tab.bonuses(row) end
@@ -226,13 +230,18 @@ function window.choose(args)
 		dialog.tab_list.on_modified = function() current = dialog.tab_list.selected_index or 1; fill() end
 		list.on_modified = show_detail
 		dialog.choose_btn.on_button_click = toggle
-		fill()
+		fill(selected)
 
 		ctx.toggle = toggle
 		ctx.select = function(i) list.selected_index = i; show_detail() end
 		ctx.tab = function(i) current = i; dialog.tab_list.selected_index = i; fill() end
 	end
-	ui.show("run", ui.layout("run_dialog.cfg"), preshow, nil, ctx)
+	ctx.selected = function() return selected, current end
+	ui.show_with_wocopedia("run", ui.layout("run_dialog.cfg"), preshow, ctx, args.side, function()
+		local tab = tabs[current]
+		local row = tab.rows[selected]
+		return row and tab.key(row)
+	end)
 
 	local res = {}
 	for _i, tab in ipairs(tabs) do tab.result(res) end

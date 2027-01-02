@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Mercenary Camp, the Trading Post and Prepare your run have a **WoCopedia** button too. It opens at the unit, item or
+  Doctrine you have selected; close it and you are back where you were, with your picks kept.
+
 ## 0.39.0 — 2027-01-02
 
 Three things that make merfolk, nagas and slow units more useful. All are first versions: tell us how they play.
